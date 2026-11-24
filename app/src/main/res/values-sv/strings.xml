@@ -345,7 +345,7 @@
     <string name="common_button_add">Lägg till</string>
     <string name="common_button_delete">Radera</string>
     <string name="common_button_reset_to_default">Återställ till standard</string>
-    <string name="common_service_url_placeholder">t.ex. https://ntfy.example.com</string>
+    <string name="common_service_url_placeholder">t.ex. https://ntfy.exempel.se</string>
     <string name="common_certificate_subject">Ämne</string>
     <string name="common_certificate_issuer">Utgivare</string>
     <string name="common_certificate_fingerprint">SHA-256-fingeravtryck</string>
