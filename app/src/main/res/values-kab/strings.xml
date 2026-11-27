@@ -73,7 +73,6 @@
     <string name="publish_dialog_tags_hint">Ticraḍ</string>
     <string name="publish_dialog_priority_hint">Tazwart</string>
     <string name="publish_dialog_button_publish">suffeɣ</string>
-    <string name="publish_dialog_upload_cancelled"></string>
     <string name="publish_dialog_chip_title">Azwel</string>
     <string name="publish_dialog_chip_tags">Ticraḍ</string>
     <string name="publish_dialog_chip_priority">Tazwart</string>
@@ -82,7 +81,6 @@
     <string name="publish_dialog_chip_markdown">Asenqes n ssuma</string>
     <string name="publish_dialog_chip_phone_call">Asiwel n tilifun</string>
     <string name="publish_dialog_email_hint">Imayl</string>
-    <string name="publish_dialog_attach_filename_hint"></string>
     <string name="publish_dialog_phone_call_hint">Asiwel n tilifun</string>
     <string name="message_bar_hint">Aru izen-inek·inem da</string>
     <string name="message_bar_expand_button_description">Ugar n iɣewwaṛen</string>
@@ -98,7 +96,6 @@
     <string name="notification_dialog_8h">8 n yesragen</string>
     <string name="connection_error_dialog_title">Tuccḍa n tuqqna</string>
     <string name="connection_error_dialog_retry_now">Ɛref̣ tikelt-nniḍen tura</string>
-    <string name="connection_error_dialog_retrying"></string>
     <string name="notification_popup_action_open">Ldin</string>
     <string name="notification_popup_action_browse">Snirem</string>
     <string name="notification_popup_action_download">Asider</string>
@@ -111,7 +108,6 @@
     <string name="settings_notifications_priority_default">ameslugen</string>
     <string name="settings_notifications_priority_high">afellay</string>
     <string name="settings_notifications_priority_max">afellay</string>
-    <string name="settings_notifications_auto_download_title"></string>
     <string name="settings_notifications_auto_delete_title">Sfeḍ</string>
     <string name="settings_notifications_auto_delete_never">Weṛǧin</string>
     <string name="settings_notifications_auto_delete_one_day">Seld yiwen n wass</string>
@@ -143,7 +139,6 @@
     <string name="settings_advanced_connection_alert_one_hour">Seld 1 n usrag</string>
     <string name="settings_advanced_export_logs_entry_copy_original">Nɣel ɣeṛ ɣef afus</string>
     <string name="settings_advanced_export_logs_copied_logs">Iɣmisen ttwaneɣlen ɣef afus</string>
-    <string name="settings_advanced_export_logs_uploading"></string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">Ih</string>
     <string name="settings_advanced_clear_logs_title">Sfeḍ aɣmis</string>
     <string name="settings_advanced_connection_protocol_entry_ws">Igrudam n tuqqna</string>
