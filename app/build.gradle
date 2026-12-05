@@ -146,4 +146,8 @@ dependencies {
     // Used by Markdown library, R8 complains if these are not here
     implementation "pl.droidsonroids.gif:android-gif-drawable:1.2.31"
     implementation "com.caverock:androidsvg:1.4"
+
+    // New bundled Conscrypt
+    implementation 'org.conscrypt:conscrypt-android:2.10.0'
+
 }
