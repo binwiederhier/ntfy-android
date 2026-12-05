@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:minHeight="56dp"
+    android:paddingStart="18dp"
+    android:paddingEnd="6dp"
+    android:background="?android:attr/selectableItemBackground">
+
+    <TextView
+        android:id="@+id/group_item_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        android:textAppearance="@style/TextAppearance.AppCompat.Medium"
+        android:textColor="?android:attr/textColorPrimary" />
+
+    <ImageButton
+        android:id="@+id/group_item_up"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/group_item_move_up"
+        android:src="@drawable/ic_expand_less_gray_24dp"
+        android:tint="?attr/colorOnSurfaceVariant" />
+
+    <ImageButton
+        android:id="@+id/group_item_down"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/group_item_move_down"
+        android:rotation="180"
+        android:src="@drawable/ic_expand_less_gray_24dp"
+        android:tint="?attr/colorOnSurfaceVariant" />
+
+    <ImageButton
+        android:id="@+id/group_item_delete"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/group_item_delete"
+        android:src="@drawable/ic_delete_white_20dp"
+        android:tint="?attr/colorOnSurfaceVariant" />
+
+</LinearLayout>

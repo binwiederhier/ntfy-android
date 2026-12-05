@@ -17,6 +17,7 @@ import com.google.android.material.textfield.TextInputLayout
 import io.heckel.ntfy.BuildConfig
 import io.heckel.ntfy.R
 import io.heckel.ntfy.db.Repository
+import io.heckel.ntfy.db.SubscriptionGroup
 import io.heckel.ntfy.db.User
 import io.heckel.ntfy.msg.ApiService
 import io.heckel.ntfy.util.CertUtil
@@ -55,6 +56,13 @@ class AddFragment : DialogFragment(), TrustedCertificateFragment.TrustedCertific
     private lateinit var subscribeProgress: ProgressBar
     private lateinit var subscribeErrorText: TextView
     private lateinit var subscribeErrorTextImage: View
+    private lateinit var subscribeGroupLayout: TextInputLayout
+    private lateinit var subscribeGroupText: AutoCompleteTextView
+
+    // Group dropdown: index 0 is always "Ungrouped" (null group ID)
+    private var groupIds: List<Long?> = listOf(null)
+    private var groupNames: List<String> = emptyList()
+    private var selectedGroupIndex = 0
 
     // Login page
     private lateinit var loginUsernameText: TextInputEditText
@@ -64,7 +72,7 @@ class AddFragment : DialogFragment(), TrustedCertificateFragment.TrustedCertific
     private lateinit var loginErrorTextImage: View
 
     interface SubscribeListener {
-        fun onSubscribe(topic: String, baseUrl: String, instant: Boolean)
+        fun onSubscribe(topic: String, baseUrl: String, instant: Boolean, groupId: Long?)
     }
 
     override fun onAttach(context: Context) {
@@ -126,6 +134,9 @@ class AddFragment : DialogFragment(), TrustedCertificateFragment.TrustedCertific
         subscribeErrorText.visibility = View.GONE
         subscribeErrorTextImage = view.findViewById(R.id.add_dialog_subscribe_error_text_image)
         subscribeErrorTextImage.visibility = View.GONE
+        subscribeGroupLayout = view.findViewById(R.id.add_dialog_subscribe_group_layout)
+        subscribeGroupText = view.findViewById(R.id.add_dialog_subscribe_group_text)
+        initGroupDropdown(emptyList())
 
         // Fields for "login page"
         loginUsernameText = view.findViewById(R.id.add_dialog_login_username)
@@ -156,6 +167,15 @@ class AddFragment : DialogFragment(), TrustedCertificateFragment.TrustedCertific
             val activity = activity ?: return@launch // We may have pressed "Cancel"
             activity.runOnUiThread {
                 initBaseUrlDropdown(baseUrls, subscribeBaseUrlText, subscribeBaseUrlLayout)
+            }
+        }
+
+        // Load groups for the (optional) group dropdown
+        lifecycleScope.launch(Dispatchers.IO) {
+            val groups = repository.getGroups()
+            val activity = activity ?: return@launch // We may have pressed "Cancel"
+            activity.runOnUiThread {
+                initGroupDropdown(groups)
             }
         }
 
@@ -430,9 +450,39 @@ class AddFragment : DialogFragment(), TrustedCertificateFragment.TrustedCertific
             val baseUrl = getBaseUrl()
             val topic = subscribeTopicText.text.toString()
             val instant = !BuildConfig.FIREBASE_AVAILABLE || baseUrl != appBaseUrl || subscribeInstantDeliveryCheckbox.isChecked
-            subscribeListener.onSubscribe(topic, baseUrl, instant)
+            subscribeListener.onSubscribe(topic, baseUrl, instant, selectedGroupId())
             dialog?.dismiss()
         }
+    }
+
+    private fun initGroupDropdown(groups: List<SubscriptionGroup>) {
+        if (!this::subscribeGroupText.isInitialized) {
+            return
+        }
+        val context = context ?: return
+        val previousGroupId = groupIds.getOrNull(selectedGroupIndex)
+        groupIds = listOf<Long?>(null) + groups.map { it.id }
+        groupNames = listOf(context.getString(R.string.main_group_ungrouped)) + groups.map { it.name }
+
+        // Only show the group dropdown once at least one group exists
+        subscribeGroupLayout.visibility = if (groups.isEmpty()) View.GONE else View.VISIBLE
+
+        val adapter = ArrayAdapter(context, android.R.layout.simple_list_item_1, groupNames)
+        subscribeGroupText.setAdapter(adapter)
+        subscribeGroupText.setOnItemClickListener { _, _, position, _ ->
+            selectedGroupIndex = position
+        }
+
+        // Preserve the selection by group ID (names can change while the dialog is open).
+        selectedGroupIndex = previousGroupId
+            ?.let { id -> groupIds.indexOf(id) }
+            ?.takeIf { it >= 0 }
+            ?: 0
+        subscribeGroupText.setText(groupNames[selectedGroupIndex], false)
+    }
+
+    private fun selectedGroupId(): Long? {
+        return groupIds.getOrNull(selectedGroupIndex)
     }
 
     private fun getBaseUrl(): String {
@@ -477,6 +527,7 @@ class AddFragment : DialogFragment(), TrustedCertificateFragment.TrustedCertific
     private fun enableSubscribeView(enable: Boolean) {
         subscribeTopicText.isEnabled = enable
         subscribeBaseUrlText.isEnabled = enable
+        subscribeGroupText.isEnabled = enable
         subscribeInstantDeliveryCheckbox.isEnabled = enable
         subscribeUseAnotherServerCheckbox.isEnabled = enable
         actionMenuItem.isEnabled = enable

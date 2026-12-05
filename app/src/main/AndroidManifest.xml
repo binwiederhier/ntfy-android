@@ -72,6 +72,15 @@
                     android:value=".ui.MainActivity"/>
         </activity>
 
+        <!-- Manage groups activity -->
+        <activity
+                android:name=".ui.ManageGroupsActivity"
+                android:parentActivityName=".ui.MainActivity">
+            <meta-data
+                    android:name="android.support.PARENT_ACTIVITY"
+                    android:value=".ui.MainActivity"/>
+        </activity>
+
         <!-- Detail settings activity -->
         <activity
                 android:name=".ui.DetailSettingsActivity"

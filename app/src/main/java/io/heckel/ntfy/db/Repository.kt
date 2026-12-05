@@ -12,6 +12,7 @@ import androidx.lifecycle.MediatorLiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.asLiveData
 import androidx.lifecycle.map
+import androidx.room.withTransaction
 import io.heckel.ntfy.msg.ApiService
 import io.heckel.ntfy.util.Log
 import io.heckel.ntfy.util.validUrl
@@ -19,7 +20,9 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 class Repository(private val sharedPrefs: SharedPreferences, database: Database) {
+    private val database = database
     private val subscriptionDao = database.subscriptionDao()
+    private val subscriptionGroupDao = database.subscriptionGroupDao()
     private val notificationDao = database.notificationDao()
     private val userDao = database.userDao()
     private val trustedCertificateDao = database.trustedCertificateDao()
@@ -102,6 +105,57 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         notificationDao.removeAll(subscription.id)
         subscriptionDao.remove(subscription.id)
         updateConnectionDetails(subscription.baseUrl, ConnectionState.NOT_APPLICABLE)
+    }
+
+    fun getGroupsLiveData(): LiveData<List<SubscriptionGroup>> {
+        return subscriptionGroupDao.listFlow().asLiveData()
+    }
+
+    suspend fun getGroups(): List<SubscriptionGroup> {
+        return subscriptionGroupDao.list()
+    }
+
+    suspend fun getGroup(groupId: Long): SubscriptionGroup? {
+        return subscriptionGroupDao.get(groupId)
+    }
+
+    suspend fun addGroup(name: String): Long {
+        val sortOrder = (subscriptionGroupDao.maxSortOrder() ?: -1) + 1
+        return subscriptionGroupDao.add(SubscriptionGroup(name = name, sortOrder = sortOrder))
+    }
+
+    suspend fun renameGroup(groupId: Long, name: String) {
+        val group = subscriptionGroupDao.get(groupId) ?: return
+        subscriptionGroupDao.update(group.copy(name = name))
+    }
+
+    suspend fun reorderGroups(groups: List<SubscriptionGroup>) {
+        subscriptionGroupDao.updateAll(groups)
+    }
+
+    /**
+     * Deletes a group. Subscriptions in the group are kept and become ungrouped.
+     */
+    suspend fun removeGroup(groupId: Long) {
+        database.withTransaction {
+            subscriptionGroupDao.clearGroup(groupId)
+            subscriptionGroupDao.remove(groupId)
+        }
+    }
+
+    suspend fun moveSubscriptionsToGroup(subscriptionIds: Collection<Long>, groupId: Long?) {
+        if (subscriptionIds.isEmpty()) {
+            return
+        }
+        subscriptionGroupDao.setGroup(subscriptionIds, groupId)
+    }
+
+    fun getCollapsedGroups(): Set<String> {
+        return sharedPrefs.getStringSet(SHARED_PREFS_COLLAPSED_GROUPS, emptySet()) ?: emptySet()
+    }
+
+    fun setCollapsedGroups(keys: Set<String>) {
+        sharedPrefs.edit { putStringSet(SHARED_PREFS_COLLAPSED_GROUPS, keys) }
     }
 
     suspend fun getNotifications(): List<Notification> {
@@ -561,6 +615,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
                 upAppId = s.upAppId,
                 upConnectorToken = s.upConnectorToken,
                 displayName = s.displayName,
+                groupId = s.groupId,
                 totalCount = s.totalCount,
                 newCount = s.newCount,
                 lastActive = s.lastActive,
@@ -588,6 +643,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
             upAppId = s.upAppId,
             upConnectorToken = s.upConnectorToken,
             displayName = s.displayName,
+            groupId = s.groupId,
             totalCount = s.totalCount,
             newCount = s.newCount,
             lastActive = s.lastActive,
@@ -666,6 +722,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         const val SHARED_PREFS_CONNECTION_ALERT_SECONDS = "ConnectionAlertSeconds"
         const val SHARED_PREFS_CONNECTION_ALERT_SNOOZE_UNTIL_TIME = "ConnectionAlertSnoozeUntilTime" // Timestamp in millis
         const val SHARED_PREFS_LAST_TOPICS = "LastTopics"
+        const val SHARED_PREFS_COLLAPSED_GROUPS = "CollapsedGroups" // Set of collapsed group keys in the main list
 
         private const val LAST_TOPICS_COUNT = 3
 

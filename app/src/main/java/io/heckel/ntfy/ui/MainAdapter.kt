@@ -21,27 +21,66 @@ import io.heckel.ntfy.util.readBitmapFromUriOrNull
 import java.text.DateFormat
 import java.util.*
 
+/**
+ * Rows rendered by [MainAdapter]. When no groups exist, the list consists only of [Item] rows and
+ * looks exactly like the ungrouped list used before groups were introduced.
+ */
+sealed class MainRow {
+    abstract val key: String
+
+    data class Header(
+        val groupId: Long?, // null = "Ungrouped" section
+        val name: String,
+        val topicCount: Int,
+        val newCount: Int,
+        val collapsed: Boolean
+    ) : MainRow() {
+        override val key: String
+            get() = if (groupId == null) "header-ungrouped" else "header-$groupId"
+    }
+
+    data class Item(val subscription: Subscription) : MainRow() {
+        override val key: String
+            get() = "subscription-${subscription.id}"
+    }
+}
+
 class MainAdapter(
     private val repository: Repository,
     private val onClick: (Subscription) -> Unit,
     private val onLongClick: (Subscription) -> Unit,
+    private val onHeaderClick: (Long?) -> Unit,
     private val countDrawable: Drawable,
     private val onPrimaryColor: Int
 ) :
-    ListAdapter<Subscription, MainAdapter.SubscriptionViewHolder>(TopicDiffCallback) {
+    ListAdapter<MainRow, RecyclerView.ViewHolder>(TopicDiffCallback) {
     val selected = mutableSetOf<Long>() // Subscription IDs
 
-    /* Creates and inflates view and return TopicViewHolder. */
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SubscriptionViewHolder {
-        val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.fragment_main_item, parent, false)
-        return SubscriptionViewHolder(view, repository, selected, onClick, onLongClick, countDrawable, onPrimaryColor)
+    override fun getItemViewType(position: Int): Int {
+        return when (getItem(position)) {
+            is MainRow.Header -> TYPE_HEADER
+            is MainRow.Item -> TYPE_ITEM
+        }
     }
 
-    /* Gets current topic and uses it to bind view. */
-    override fun onBindViewHolder(holder: SubscriptionViewHolder, position: Int) {
-        val subscription = getItem(position)
-        holder.bind(subscription)
+    /* Creates and inflates view and returns the matching view holder. */
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
+        return if (viewType == TYPE_HEADER) {
+            val view = inflater.inflate(R.layout.fragment_main_group_header, parent, false)
+            GroupHeaderViewHolder(view, onHeaderClick)
+        } else {
+            val view = inflater.inflate(R.layout.fragment_main_item, parent, false)
+            SubscriptionViewHolder(view, repository, selected, onClick, onLongClick, countDrawable, onPrimaryColor)
+        }
+    }
+
+    /* Gets current row and uses it to bind view. */
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        when (val row = getItem(position)) {
+            is MainRow.Header -> (holder as GroupHeaderViewHolder).bind(row)
+            is MainRow.Item -> (holder as SubscriptionViewHolder).bind(row.subscription)
+        }
     }
 
     fun toggleSelection(subscriptionId: Long) {
@@ -52,9 +91,47 @@ class MainAdapter(
         }
 
         if (selected.isNotEmpty()) {
-            val listIds = currentList.map { subscription -> subscription.id }
-            val subscriptionPosition = listIds.indexOf(subscriptionId)
-            notifyItemChanged(subscriptionPosition)
+            val subscriptionPosition = currentList.indexOfFirst { row ->
+                row is MainRow.Item && row.subscription.id == subscriptionId
+            }
+            if (subscriptionPosition >= 0) {
+                notifyItemChanged(subscriptionPosition)
+            }
+        }
+    }
+
+    /* ViewHolder for group headers, with expand/collapse arrow. */
+    class GroupHeaderViewHolder(
+        itemView: View,
+        private val onHeaderClick: (Long?) -> Unit
+    ) : RecyclerView.ViewHolder(itemView) {
+        private val nameView: TextView = itemView.findViewById(R.id.main_group_header_text)
+        private val countView: TextView = itemView.findViewById(R.id.main_group_header_count)
+        private val arrowView: ImageView = itemView.findViewById(R.id.main_group_header_arrow)
+
+        fun bind(row: MainRow.Header) {
+            val context: Context = itemView.context
+            nameView.text = row.name
+            val count = context.resources.getQuantityString(
+                R.plurals.main_group_header_count,
+                row.topicCount,
+                row.topicCount
+            )
+            countView.text = if (row.newCount > 0) {
+                context.getString(
+                    R.string.main_group_header_count_with_new,
+                    count,
+                    context.resources.getQuantityString(
+                        R.plurals.main_group_header_new_count,
+                        row.newCount,
+                        row.newCount
+                    )
+                )
+            } else {
+                count
+            }
+            arrowView.rotation = if (row.collapsed) 180f else 0f
+            itemView.setOnClickListener { onHeaderClick(row.groupId) }
         }
     }
 
@@ -143,17 +220,19 @@ class MainAdapter(
         }
     }
 
-    object TopicDiffCallback : DiffUtil.ItemCallback<Subscription>() {
-        override fun areItemsTheSame(oldItem: Subscription, newItem: Subscription): Boolean {
-            return oldItem.id == newItem.id
+    object TopicDiffCallback : DiffUtil.ItemCallback<MainRow>() {
+        override fun areItemsTheSame(oldItem: MainRow, newItem: MainRow): Boolean {
+            return oldItem.key == newItem.key
         }
 
-        override fun areContentsTheSame(oldItem: Subscription, newItem: Subscription): Boolean {
+        override fun areContentsTheSame(oldItem: MainRow, newItem: MainRow): Boolean {
             return oldItem == newItem
         }
     }
 
     companion object {
         const val TAG = "NtfyMainAdapter"
+        private const val TYPE_HEADER = 0
+        private const val TYPE_ITEM = 1
     }
 }

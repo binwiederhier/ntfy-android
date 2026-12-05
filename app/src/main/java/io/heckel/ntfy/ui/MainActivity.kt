@@ -52,6 +52,7 @@ import io.heckel.ntfy.R
 import io.heckel.ntfy.app.Application
 import io.heckel.ntfy.db.Repository
 import io.heckel.ntfy.db.Subscription
+import io.heckel.ntfy.db.SubscriptionGroup
 import io.heckel.ntfy.firebase.FirebaseMessenger
 import io.heckel.ntfy.msg.ApiService
 import io.heckel.ntfy.msg.DownloadManager
@@ -101,6 +102,13 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
     private lateinit var adapter: MainAdapter
     private lateinit var fab: FloatingActionButton
 
+    // Grouping
+    private var allSubscriptions: List<Subscription> = emptyList()
+    private var allGroups: List<SubscriptionGroup> = emptyList()
+    private val collapsedGroups = mutableSetOf<String>()
+    private var subscriptionsLoaded = false
+    private var groupsLoaded = false
+
     // Other stuff
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var workManager: WorkManager? = null // Context-dependent
@@ -125,6 +133,10 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
             return when (item.itemId) {
                 R.id.main_action_mode_delete -> {
                     onMultiDeleteClick()
+                    true
+                }
+                R.id.main_action_mode_move -> {
+                    onMoveToGroupClick()
                     true
                 }
                 else -> false
@@ -194,10 +206,12 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
         val onSubscriptionLongClick = { s: Subscription -> onSubscriptionItemLongClick(s) }
 
         mainList = findViewById(R.id.main_subscriptions_list)
+        collapsedGroups.addAll(repository.getCollapsedGroups())
         adapter = MainAdapter(
             repository,
             onSubscriptionClick,
             onSubscriptionLongClick,
+            { groupId -> onGroupHeaderClick(groupId) },
             ResourcesCompat.getDrawable(resources, R.drawable.ic_circle, theme)!!.apply {
                 setTint(Colors.primary(this@MainActivity))
             },
@@ -215,9 +229,10 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
 
         viewModel.list().observe(this) {
             it?.let { subscriptions ->
-                // Update main list
-                adapter.submitList(subscriptions as MutableList<Subscription>)
-                if (it.isEmpty()) {
+                allSubscriptions = subscriptions
+                subscriptionsLoaded = true
+                renderListRows()
+                if (subscriptions.isEmpty()) {
                     mainListContainer.visibility = View.GONE
                     noEntries.visibility = View.VISIBLE
                 } else {
@@ -236,6 +251,14 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
                 showHideWebSocketBanner(subscriptions)
                 showHideWebSocketReconnectBanner()
             }
+        }
+
+        // Re-render rows when groups are added, renamed, reordered or removed
+        repository.getGroupsLiveData().observe(this) { groups ->
+            allGroups = groups ?: emptyList()
+            groupsLoaded = true
+            pruneCollapsedGroups()
+            renderListRows()
         }
 
         // Add scrub terms to log (in case it gets exported) // FIXME this should be in Log.getFormatted
@@ -632,6 +655,10 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
                 startActivity(Intent(this, SettingsActivity::class.java))
                 true
             }
+            R.id.main_menu_manage_groups -> {
+                startActivity(Intent(this, ManageGroupsActivity::class.java))
+                true
+            }
             R.id.main_menu_report_bug -> {
                 startActivity(
                     Intent(Intent.ACTION_VIEW, getString(R.string.main_menu_report_bug_url).toUri())
@@ -698,8 +725,8 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
         newFragment.show(supportFragmentManager, AddFragment.TAG)
     }
 
-    override fun onSubscribe(topic: String, baseUrl: String, instant: Boolean) {
-        Log.d(TAG, "Adding subscription ${topicShortUrl(baseUrl, topic)} (instant = $instant)")
+    override fun onSubscribe(topic: String, baseUrl: String, instant: Boolean, groupId: Long?) {
+        Log.d(TAG, "Adding subscription ${topicShortUrl(baseUrl, topic)} (instant = $instant, groupId = $groupId)")
 
         // Add subscription to database
         val subscription = Subscription(
@@ -717,6 +744,7 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
             upAppId = null,
             upConnectorToken = null,
             displayName = null,
+            groupId = groupId,
             totalCount = 0,
             newCount = 0,
             lastActive = Date().time/1000
@@ -850,6 +878,102 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
                 .dangerButton()
         }
         dialog.show()
+    }
+
+    private fun onGroupHeaderClick(groupId: Long?) {
+        val key = MainRowBuilder.groupKey(groupId)
+        if (!collapsedGroups.add(key)) {
+            collapsedGroups.remove(key)
+        }
+        repository.setCollapsedGroups(collapsedGroups)
+        renderListRows()
+    }
+
+    /**
+     * Drops collapse state for groups that no longer exist, so the preference set does not grow
+     * forever when groups are deleted and re-created.
+     */
+    private fun pruneCollapsedGroups() {
+        val validKeys = allGroups.mapTo(mutableSetOf()) { MainRowBuilder.groupKey(it.id) }
+        validKeys.add(MainRowBuilder.UNGROUPED_KEY)
+        if (collapsedGroups.retainAll(validKeys)) {
+            repository.setCollapsedGroups(collapsedGroups)
+        }
+    }
+
+    private fun expandGroup(groupId: Long) {
+        if (collapsedGroups.remove(MainRowBuilder.groupKey(groupId))) {
+            repository.setCollapsedGroups(collapsedGroups)
+        }
+    }
+
+    private fun renderListRows() {
+        if (!this::adapter.isInitialized || !subscriptionsLoaded || !groupsLoaded) {
+            return
+        }
+        val rows = MainRowBuilder.build(
+            subscriptions = allSubscriptions,
+            groups = allGroups,
+            ungroupedLabel = getString(R.string.main_group_ungrouped),
+            collapsedKeys = collapsedGroups
+        )
+        adapter.submitList(rows)
+    }
+
+    private fun onMoveToGroupClick() {
+        val subscriptionIds = adapter.selected.toList()
+        if (subscriptionIds.isEmpty()) {
+            return
+        }
+        val groups = allGroups
+        val labels = groups.map { it.name } +
+                getString(R.string.group_move_new_group) +
+                getString(R.string.group_move_ungrouped)
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.group_move_title)
+            .setItems(labels.toTypedArray()) { _, which ->
+                when {
+                    which < groups.size -> moveSelectedToGroup(subscriptionIds, groups[which].id)
+                    which == groups.size -> showNewGroupAndMove(subscriptionIds)
+                    else -> moveSelectedToGroup(subscriptionIds, null)
+                }
+            }
+            .show()
+    }
+
+    private fun showNewGroupAndMove(subscriptionIds: List<Long>) {
+        GroupDialogs.showNameDialog(
+            context = this,
+            titleRes = R.string.group_dialog_title_new,
+            initialName = null,
+            existingNames = allGroups.map { it.name }
+        ) { name ->
+            lifecycleScope.launch(Dispatchers.IO) {
+                val groupId = repository.addGroup(name)
+                repository.moveSubscriptionsToGroup(subscriptionIds, groupId)
+                runOnUiThread {
+                    expandGroup(groupId)
+                    if (actionMode != null) {
+                        finishActionMode()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun moveSelectedToGroup(subscriptionIds: List<Long>, groupId: Long?) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            repository.moveSubscriptionsToGroup(subscriptionIds, groupId)
+            runOnUiThread {
+                if (groupId != null) {
+                    expandGroup(groupId)
+                }
+                if (actionMode != null) {
+                    finishActionMode()
+                }
+            }
+        }
     }
 
     private fun beginActionMode(subscription: Subscription) {
