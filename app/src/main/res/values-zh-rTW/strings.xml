@@ -486,39 +486,4 @@
     <string name="settings_advanced_connection_alert_twelve_hours">12 小時後</string>
     <string name="channel_subscriber_notification_no_network_title">等待網路連線</string>
     <string name="channel_subscriber_notification_no_network_text">當 Wi-Fi 或行動數據可用時通知將會恢復</string>
-
-    <!-- Subscription groups -->
-    <string name="main_menu_manage_groups_title">管理分組</string>
-    <string name="main_action_mode_menu_move_to_group">移動到分組</string>
-    <string name="main_group_header_toggle_description">展開或收合分組</string>
-    <plurals name="main_group_header_count">
-        <item quantity="other">%1$d 個主題</item>
-    </plurals>
-    <plurals name="main_group_header_new_count">
-        <item quantity="other">%1$d 則新通知</item>
-    </plurals>
-    <string name="main_group_header_count_with_new">%1$s · %2$s</string>
-    <string name="main_group_ungrouped">未分組</string>
-    <string name="manage_groups_title">管理分組</string>
-    <string name="manage_groups_no_groups_text">還沒有分組。\n點擊 + 按鈕建立一個。</string>
-    <string name="manage_groups_add_button_description">建立分組</string>
-    <string name="manage_groups_ungrouped_summary">未歸入任何分組的主題</string>
-    <string name="group_item_move_up">上移</string>
-    <string name="group_item_move_down">下移</string>
-    <string name="group_item_delete">刪除分組</string>
-    <string name="group_dialog_title_new">新增分組</string>
-    <string name="group_dialog_title_rename">重新命名分組</string>
-    <string name="group_dialog_name_hint">分組名稱</string>
-    <string name="group_dialog_save">儲存</string>
-    <string name="group_dialog_error_empty">請輸入分組名稱</string>
-    <string name="group_dialog_error_duplicate">已存在同名分組</string>
-    <string name="group_delete_title">刪除分組</string>
-    <string name="group_delete_message">刪除分組「%1$s」？其中的主題不會被刪除，會移動到「未分組」。</string>
-    <string name="group_delete_confirm">刪除</string>
-    <string name="group_move_title">移動到分組</string>
-    <string name="group_move_new_group">新增分組…</string>
-    <string name="group_move_ungrouped">移出分組</string>
-    <string name="add_dialog_group_hint">分組</string>
-    <string name="detail_settings_group_header">分組</string>
-    <string name="detail_settings_group_title">所屬分組</string>
 </resources>
