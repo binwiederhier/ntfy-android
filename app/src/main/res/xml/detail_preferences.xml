@@ -1,6 +1,15 @@
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto"
                   app:title="@string/detail_settings_title">
     <PreferenceCategory
+        app:key="@string/detail_settings_group_header_key"
+        app:title="@string/detail_settings_group_header"
+        app:isPreferenceVisible="false">
+        <Preference
+            app:key="@string/detail_settings_group_key"
+            app:title="@string/detail_settings_group_title"
+            app:isPreferenceVisible="false"/>
+    </PreferenceCategory>
+    <PreferenceCategory
         app:key="@string/detail_settings_notifications_header_key"
         app:title="@string/settings_notifications_header">
         <SwitchPreferenceCompat

@@ -44,11 +44,14 @@ data class Subscription(
     @ColumnInfo(name = "upConnectorToken") val upConnectorToken: String?, // UnifiedPush connector token
     @ColumnInfo(name = "displayName") val displayName: String?,
     @ColumnInfo(name = "dedicatedChannels") val dedicatedChannels: Boolean,
+    @ColumnInfo(name = "groupId") val groupId: Long? = null, // Null = ungrouped
     @Ignore val totalCount: Int = 0, // Total notifications
     @Ignore val newCount: Int = 0, // New notifications
     @Ignore val lastActive: Long = 0, // Unix timestamp
     @Ignore val connectionDetails: ConnectionDetails = ConnectionDetails()
 ) {
+    // Room needs a constructor that matches the persisted columns only (i.e. without the
+    // @Ignore properties above); it picks this one when generating the DAO code.
     constructor(
         id: Long,
         baseUrl: String,
@@ -58,12 +61,13 @@ data class Subscription(
         minPriority: Int,
         autoDelete: Long,
         insistent: Int,
-        lastNotificationId: String,
-        icon: String,
-        upAppId: String,
-        upConnectorToken: String,
+        lastNotificationId: String?,
+        icon: String?,
+        upAppId: String?,
+        upConnectorToken: String?,
         displayName: String?,
-        dedicatedChannels: Boolean
+        dedicatedChannels: Boolean,
+        groupId: Long?
     ) :
             this(
                 id,
@@ -80,12 +84,24 @@ data class Subscription(
                 upConnectorToken,
                 displayName,
                 dedicatedChannels,
+                groupId,
                 totalCount = 0,
                 newCount = 0,
                 lastActive = 0,
                 connectionDetails = ConnectionDetails()
             )
 }
+
+/**
+ * A user-defined group of subscriptions. Groups are purely a client-side concept; the ntfy
+ * server has no notion of them. A group can contain subscriptions from different servers.
+ */
+@Entity
+data class SubscriptionGroup(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "name") val name: String,
+    @ColumnInfo(name = "sortOrder") val sortOrder: Int = 0
+)
 
 enum class ConnectionState {
     NOT_APPLICABLE, CONNECTING, CONNECTED
@@ -137,6 +153,7 @@ data class SubscriptionWithMetadata(
     val upConnectorToken: String?,
     val displayName: String?,
     val dedicatedChannels: Boolean,
+    val groupId: Long?,
     val totalCount: Int,
     val newCount: Int,
     val lastActive: Long
@@ -299,9 +316,10 @@ data class LogEntry(
 }
 
 @androidx.room.Database(
-    version = 18,
+    version = 19,
     entities = [
         Subscription::class,
+        SubscriptionGroup::class,
         Notification::class,
         User::class,
         LogEntry::class,
@@ -313,6 +331,7 @@ data class LogEntry(
 @TypeConverters(Converters::class)
 abstract class Database : RoomDatabase() {
     abstract fun subscriptionDao(): SubscriptionDao
+    abstract fun subscriptionGroupDao(): SubscriptionGroupDao
     abstract fun notificationDao(): NotificationDao
     abstract fun userDao(): UserDao
     abstract fun customHeaderDao(): CustomHeaderDao
@@ -345,6 +364,7 @@ abstract class Database : RoomDatabase() {
                     .addMigrations(MIGRATION_15_16)
                     .addMigrations(MIGRATION_16_17)
                     .addMigrations(MIGRATION_17_18)
+                    .addMigrations(MIGRATION_18_19)
                     .fallbackToDestructiveMigration(true)
                     .build()
                 this.instance = instance
@@ -485,6 +505,13 @@ abstract class Database : RoomDatabase() {
                 db.execSQL("UPDATE Notification SET sequenceId = id WHERE sequenceId = ''")
             }
         }
+
+        private val MIGRATION_18_19 = object : Migration(18, 19) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `SubscriptionGroup` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL)")
+                db.execSQL("ALTER TABLE `Subscription` ADD COLUMN `groupId` INTEGER")
+            }
+        }
     }
 }
 
@@ -492,7 +519,7 @@ abstract class Database : RoomDatabase() {
 interface SubscriptionDao {
     @Query("""
         SELECT 
-          s.id, s.baseUrl, s.topic, s.instant, s.mutedUntil, s.minPriority, s.autoDelete, s.insistent, s.lastNotificationId, s.icon, s.upAppId, s.upConnectorToken, s.displayName, s.dedicatedChannels,
+          s.id, s.baseUrl, s.topic, s.instant, s.mutedUntil, s.minPriority, s.autoDelete, s.insistent, s.lastNotificationId, s.icon, s.upAppId, s.upConnectorToken, s.displayName, s.dedicatedChannels, s.groupId,
           COUNT(n.id) totalCount, 
           COUNT(CASE n.notificationId WHEN 0 THEN NULL ELSE n.id END) newCount, 
           IFNULL(MAX(n.timestamp),0) AS lastActive
@@ -505,7 +532,7 @@ interface SubscriptionDao {
 
     @Query("""
         SELECT 
-          s.id, s.baseUrl, s.topic, s.instant, s.mutedUntil, s.minPriority, s.autoDelete, s.insistent, s.lastNotificationId, s.icon, s.upAppId, s.upConnectorToken, s.displayName, s.dedicatedChannels,
+          s.id, s.baseUrl, s.topic, s.instant, s.mutedUntil, s.minPriority, s.autoDelete, s.insistent, s.lastNotificationId, s.icon, s.upAppId, s.upConnectorToken, s.displayName, s.dedicatedChannels, s.groupId,
           COUNT(n.id) totalCount, 
           COUNT(CASE n.notificationId WHEN 0 THEN NULL ELSE n.id END) newCount, 
           IFNULL(MAX(n.timestamp),0) AS lastActive
@@ -518,7 +545,7 @@ interface SubscriptionDao {
 
     @Query("""
         SELECT 
-          s.id, s.baseUrl, s.topic, s.instant, s.mutedUntil, s.minPriority, s.autoDelete, s.insistent, s.lastNotificationId, s.icon, s.upAppId, s.upConnectorToken, s.displayName, s.dedicatedChannels,
+          s.id, s.baseUrl, s.topic, s.instant, s.mutedUntil, s.minPriority, s.autoDelete, s.insistent, s.lastNotificationId, s.icon, s.upAppId, s.upConnectorToken, s.displayName, s.dedicatedChannels, s.groupId,
           COUNT(n.id) totalCount, 
           COUNT(CASE n.notificationId WHEN 0 THEN NULL ELSE n.id END) newCount, 
           IFNULL(MAX(n.timestamp),0) AS lastActive
@@ -531,7 +558,7 @@ interface SubscriptionDao {
 
     @Query("""
         SELECT 
-          s.id, s.baseUrl, s.topic, s.instant, s.mutedUntil, s.minPriority, s.autoDelete, s.insistent, s.lastNotificationId, s.icon, s.upAppId, s.upConnectorToken, s.displayName, s.dedicatedChannels,
+          s.id, s.baseUrl, s.topic, s.instant, s.mutedUntil, s.minPriority, s.autoDelete, s.insistent, s.lastNotificationId, s.icon, s.upAppId, s.upConnectorToken, s.displayName, s.dedicatedChannels, s.groupId,
           COUNT(n.id) totalCount, 
           COUNT(CASE n.notificationId WHEN 0 THEN NULL ELSE n.id END) newCount, 
           IFNULL(MAX(n.timestamp),0) AS lastActive
@@ -544,7 +571,7 @@ interface SubscriptionDao {
 
     @Query("""
         SELECT 
-          s.id, s.baseUrl, s.topic, s.instant, s.mutedUntil, s.minPriority, s.autoDelete, s.insistent, s.lastNotificationId, s.icon, s.upAppId, s.upConnectorToken, s.displayName, s.dedicatedChannels,
+          s.id, s.baseUrl, s.topic, s.instant, s.mutedUntil, s.minPriority, s.autoDelete, s.insistent, s.lastNotificationId, s.icon, s.upAppId, s.upConnectorToken, s.displayName, s.dedicatedChannels, s.groupId,
           COUNT(n.id) totalCount, 
           COUNT(CASE n.notificationId WHEN 0 THEN NULL ELSE n.id END) newCount, 
           IFNULL(MAX(n.timestamp),0) AS lastActive
@@ -580,6 +607,40 @@ interface SubscriptionDao {
 
     @Query("DELETE FROM subscription WHERE id = :subscriptionId")
     fun remove(subscriptionId: Long)
+}
+
+@Dao
+interface SubscriptionGroupDao {
+    @Query("SELECT * FROM SubscriptionGroup ORDER BY sortOrder ASC, id ASC")
+    fun listFlow(): Flow<List<SubscriptionGroup>>
+
+    @Query("SELECT * FROM SubscriptionGroup ORDER BY sortOrder ASC, id ASC")
+    suspend fun list(): List<SubscriptionGroup>
+
+    @Query("SELECT * FROM SubscriptionGroup WHERE id = :groupId")
+    suspend fun get(groupId: Long): SubscriptionGroup?
+
+    @Query("SELECT MAX(sortOrder) FROM SubscriptionGroup")
+    suspend fun maxSortOrder(): Int?
+
+    @Insert
+    suspend fun add(group: SubscriptionGroup): Long
+
+    @Update
+    suspend fun update(group: SubscriptionGroup)
+
+    @Update
+    suspend fun updateAll(groups: List<SubscriptionGroup>)
+
+    @Query("DELETE FROM SubscriptionGroup WHERE id = :groupId")
+    suspend fun remove(groupId: Long)
+
+    // Removing a group must never remove its subscriptions; they simply become ungrouped.
+    @Query("UPDATE Subscription SET groupId = NULL WHERE groupId = :groupId")
+    suspend fun clearGroup(groupId: Long)
+
+    @Query("UPDATE Subscription SET groupId = :groupId WHERE id IN (:subscriptionIds)")
+    suspend fun setGroup(subscriptionIds: Collection<Long>, groupId: Long?)
 }
 
 @Dao

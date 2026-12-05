@@ -73,12 +73,14 @@
     <string name="main_menu_notifications_disabled_forever">Notifications muted</string>
     <string name="main_menu_notifications_disabled_until">Notifications muted until %1$s</string>
     <string name="main_menu_settings_title">Settings</string>
+    <string name="main_menu_manage_groups_title">Manage groups</string>
     <string name="main_menu_report_bug_title">Report a bug</string>
     <string name="main_menu_docs_title">Read the docs</string>
     <string name="main_menu_rate_title">Rate the app ⭐</string>
 
     <!-- Main activity: Action mode -->
     <string name="main_action_mode_menu_unsubscribe">Unsubscribe</string>
+    <string name="main_action_mode_menu_move_to_group">Move to group</string>
     <string name="main_action_mode_delete_dialog_message">
         Unsubscribe from the selected topic(s) and
         permanently delete all notifications?
@@ -92,6 +94,40 @@
     <string name="main_item_status_reconnecting">reconnecting …</string>
     <string name="main_item_status_unified_push">%1$s (UnifiedPush)</string>
     <string name="main_item_date_yesterday">yesterday</string>
+
+    <!-- Main activity: Subscription groups -->
+    <string name="main_group_header_toggle_description">Expand or collapse group</string>
+    <plurals name="main_group_header_count">
+        <item quantity="one">%1$d topic</item>
+        <item quantity="other">%1$d topics</item>
+    </plurals>
+    <plurals name="main_group_header_new_count">
+        <item quantity="one">%1$d new</item>
+        <item quantity="other">%1$d new</item>
+    </plurals>
+    <string name="main_group_header_count_with_new">%1$s · %2$s</string>
+    <string name="main_group_ungrouped">Ungrouped</string>
+
+    <!-- Subscription groups: management and assignment -->
+    <string name="manage_groups_title">Manage groups</string>
+    <string name="manage_groups_no_groups_text">No groups yet.\nUse the + button to create one.</string>
+    <string name="manage_groups_add_button_description">Create group</string>
+    <string name="manage_groups_ungrouped_summary">Topics that are not in a group</string>
+    <string name="group_item_move_up">Move up</string>
+    <string name="group_item_move_down">Move down</string>
+    <string name="group_item_delete">Delete group</string>
+    <string name="group_dialog_title_new">New group</string>
+    <string name="group_dialog_title_rename">Rename group</string>
+    <string name="group_dialog_name_hint">Group name</string>
+    <string name="group_dialog_save">Save</string>
+    <string name="group_dialog_error_empty">Please enter a group name</string>
+    <string name="group_dialog_error_duplicate">A group with this name already exists</string>
+    <string name="group_delete_title">Delete group</string>
+    <string name="group_delete_message">Delete group &quot;%1$s&quot;? Its topics will not be deleted; they will be moved to &quot;Ungrouped&quot;.</string>
+    <string name="group_delete_confirm">Delete</string>
+    <string name="group_move_title">Move to group</string>
+    <string name="group_move_new_group">New group…</string>
+    <string name="group_move_ungrouped">Remove from group</string>
     <string name="main_add_button_description">Add subscription</string>
     <string name="main_no_subscriptions_text">It looks like you don\'t have any subscriptions yet.</string>
     <string name="main_how_to_intro">
@@ -129,6 +165,7 @@
         Once subscribed, you can PUT/POST notifications.
     </string>
     <string name="add_dialog_topic_name_hint">Topic name, e.g. phils_alerts</string>
+    <string name="add_dialog_group_hint">Group</string>
     <string name="add_dialog_use_another_server">Use another server</string>
     <string name="add_dialog_use_another_server_description">Enter service URLs below to subscribe to topics from other servers.</string>
     <string name="add_dialog_instant_delivery">Instant delivery in doze mode</string>
@@ -501,6 +538,8 @@
     <string name="detail_settings_notifications_open_channels_summary">Do Not Disturb (DND) override, sounds, etc.</string>
     <string name="detail_settings_notifications_insistent_max_priority_list_item_enabled">Keep alerting</string>
     <string name="detail_settings_notifications_insistent_max_priority_list_item_disabled">Alert only once</string>
+    <string name="detail_settings_group_header">Group</string>
+    <string name="detail_settings_group_title">Group</string>
     <string name="detail_settings_appearance_header">Appearance</string>
     <string name="detail_settings_appearance_icon_set_title">Subscription icon</string>
     <string name="detail_settings_appearance_icon_set_summary">Set an icon to be displayed in notifications</string>
