@@ -19,7 +19,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * Lets the user create, rename, reorder and delete subscription groups.
+ * Lets the user create, rename, reorder and delete subscription groups. The "Ungrouped" section is
+ * listed here as well, so its position in the main list can be chosen.
  */
 class ManageGroupsActivity : AppCompatActivity() {
     private lateinit var repository: Repository
@@ -67,10 +68,11 @@ class ManageGroupsActivity : AppCompatActivity() {
 
         repository.getGroupsLiveData().observe(this) { groups ->
             val list = groups ?: emptyList()
-            adapter.submitList(list)
-            val empty = list.isEmpty()
-            noGroups.visibility = if (empty) View.VISIBLE else View.GONE
-            groupList.visibility = if (empty) View.GONE else View.VISIBLE
+            val rows = buildRows(list)
+            adapter.submitList(rows)
+            val noRealGroups = rows.none { it is ManageItem.Group }
+            noGroups.visibility = if (noRealGroups) View.VISIBLE else View.GONE
+            groupList.visibility = if (noRealGroups) View.GONE else View.VISIBLE
         }
     }
 
@@ -79,21 +81,50 @@ class ManageGroupsActivity : AppCompatActivity() {
         return true
     }
 
+    /**
+     * Interleaves the "Ungrouped" row with the real groups. The stored position is clamped to the
+     * current number of groups, so it stays valid when groups are added or deleted.
+     */
+    private fun buildRows(groups: List<SubscriptionGroup>): List<ManageItem> {
+        // Never hide the Ungrouped row in the manager, even if there are no ungrouped topics.
+        val position = repository.getUngroupedPosition().coerceIn(0, groups.size)
+        val rows = mutableListOf<ManageItem>()
+        groups.forEachIndexed { index, group ->
+            if (index == position) {
+                rows.add(ManageItem.Ungrouped)
+            }
+            rows.add(ManageItem.Group(group))
+        }
+        if (position == groups.size) {
+            rows.add(ManageItem.Ungrouped)
+        }
+        return rows
+    }
+
     private fun showCreateDialog() {
         GroupDialogs.showNameDialog(
             context = this,
             titleRes = R.string.group_dialog_title_new,
             initialName = null,
-            existingNames = adapter.currentList.map { it.name }
+            existingNames = adapter.currentList.filterIsInstance<ManageItem.Group>().map { it.group.name }
         ) { name ->
             lifecycleScope.launch(Dispatchers.IO) {
+                val groupCount = adapter.currentList.count { it is ManageItem.Group }
+                val ungroupedWasLast = repository.getUngroupedPosition() >= groupCount
                 repository.addGroup(name)
+                // Keep the Ungrouped section at the bottom if it was there before.
+                if (ungroupedWasLast) {
+                    repository.setUngroupedPosition(groupCount + 1)
+                }
             }
         }
     }
 
     private fun showRenameDialog(group: SubscriptionGroup) {
-        val otherNames = adapter.currentList.filter { it.id != group.id }.map { it.name }
+        val otherNames = adapter.currentList
+            .filterIsInstance<ManageItem.Group>()
+            .filter { it.group.id != group.id }
+            .map { it.group.name }
         GroupDialogs.showNameDialog(
             context = this,
             titleRes = R.string.group_dialog_title_rename,
@@ -111,25 +142,39 @@ class ManageGroupsActivity : AppCompatActivity() {
             .setTitle(R.string.group_delete_title)
             .setMessage(getString(R.string.group_delete_message, group.name))
             .setPositiveButton(R.string.group_delete_confirm) { _, _ ->
+                val groupIndex = adapter.currentList.indexOfFirst { item ->
+                    item is ManageItem.Group && item.group.id == group.id
+                }
+                val ungroupedIndex = adapter.currentList.indexOfFirst { it is ManageItem.Ungrouped }
+                val deletedBeforeUngrouped = groupIndex in 0 until ungroupedIndex
                 lifecycleScope.launch(Dispatchers.IO) {
                     repository.removeGroup(group.id)
+                    if (deletedBeforeUngrouped) {
+                        repository.setUngroupedPosition(ungroupedIndex - 1)
+                    }
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
-    private fun move(group: SubscriptionGroup, delta: Int) {
-        val groups = adapter.currentList.toMutableList()
-        val index = groups.indexOfFirst { it.id == group.id }
+    private fun move(item: ManageItem, delta: Int) {
+        val rows = adapter.currentList.toMutableList()
+        val index = rows.indexOfFirst { it.key == item.key }
         val target = index + delta
-        if (index < 0 || target < 0 || target >= groups.size) {
+        if (index < 0 || target < 0 || target >= rows.size) {
             return
         }
-        groups.add(target, groups.removeAt(index))
-        val reordered = groups.mapIndexed { i, g -> g.copy(sortOrder = i) }
+        rows.add(target, rows.removeAt(index))
+        adapter.submitList(rows)
+
+        // Persist both the real group order and the position of the Ungrouped section.
+        val ungroupedIndex = rows.indexOfFirst { it is ManageItem.Ungrouped }
+        val groups = rows.filterIsInstance<ManageItem.Group>()
+            .mapIndexed { order, row -> row.group.copy(sortOrder = order) }
         lifecycleScope.launch(Dispatchers.IO) {
-            repository.reorderGroups(reordered)
+            repository.setUngroupedPosition(ungroupedIndex)
+            repository.reorderGroups(groups)
         }
     }
 

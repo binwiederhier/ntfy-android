@@ -112,6 +112,7 @@
     <string name="manage_groups_title">Manage groups</string>
     <string name="manage_groups_no_groups_text">No groups yet.\nUse the + button to create one.</string>
     <string name="manage_groups_add_button_description">Create group</string>
+    <string name="manage_groups_ungrouped_summary">Topics that are not in a group</string>
     <string name="group_item_move_up">Move up</string>
     <string name="group_item_move_down">Move down</string>
     <string name="group_item_delete">Delete group</string>
@@ -537,6 +538,8 @@
     <string name="detail_settings_notifications_open_channels_summary">Do Not Disturb (DND) override, sounds, etc.</string>
     <string name="detail_settings_notifications_insistent_max_priority_list_item_enabled">Keep alerting</string>
     <string name="detail_settings_notifications_insistent_max_priority_list_item_disabled">Alert only once</string>
+    <string name="detail_settings_group_header">Group</string>
+    <string name="detail_settings_group_title">Group</string>
     <string name="detail_settings_appearance_header">Appearance</string>
     <string name="detail_settings_appearance_icon_set_title">Subscription icon</string>
     <string name="detail_settings_appearance_icon_set_summary">Set an icon to be displayed in notifications</string>

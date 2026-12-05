@@ -426,6 +426,9 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
         showHideConnectionErrorMenuItem(repository.getConnectionDetails())
         showHideNoNetworkBanner()
         redrawList()
+        // Pick up changes made in the "Manage groups" screen (e.g. the position of "Ungrouped"),
+        // which do not necessarily change the group list itself.
+        renderListRows()
     }
 
     private fun showHideBatteryBanner(subscriptions: List<Subscription>) {
@@ -915,7 +918,8 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
             subscriptions = allSubscriptions,
             groups = allGroups,
             ungroupedLabel = getString(R.string.main_group_ungrouped),
-            collapsedKeys = collapsedGroups
+            collapsedKeys = collapsedGroups,
+            ungroupedPosition = repository.getUngroupedPosition()
         )
         adapter.submitList(rows)
     }

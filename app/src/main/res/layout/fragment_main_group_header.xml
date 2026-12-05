@@ -2,40 +2,48 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginStart="12dp"
+    android:layout_marginEnd="12dp"
+    android:layout_marginTop="10dp"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:minHeight="48dp"
-    android:paddingStart="18dp"
-    android:paddingEnd="18dp"
-    android:paddingTop="10dp"
-    android:paddingBottom="10dp"
-    android:background="?attr/colorSurfaceVariant"
+    android:minHeight="44dp"
+    android:paddingStart="16dp"
+    android:paddingEnd="10dp"
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp"
+    android:foreground="?android:attr/selectableItemBackground"
+    android:clipToOutline="true"
     android:clickable="true"
     android:focusable="true">
-
-    <ImageView
-        android:id="@+id/main_group_header_arrow"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:contentDescription="@string/main_group_header_toggle_description"
-        android:importantForAccessibility="no"
-        android:src="@drawable/ic_expand_less_gray_24dp" />
 
     <TextView
         android:id="@+id/main_group_header_text"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:layout_marginStart="8dp"
-        android:textAppearance="@style/TextAppearance.AppCompat.Medium"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        android:textStyle="bold" />
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textSize="14sp"
+        android:textColor="?attr/colorOnSurface" />
 
     <TextView
         android:id="@+id/main_group_header_count"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textAppearance="@style/TextAppearance.AppCompat.Small"
+        android:layout_marginStart="8dp"
+        android:textSize="12sp"
+        android:maxLines="1"
         android:textColor="?attr/colorOnSurfaceVariant" />
+
+    <ImageView
+        android:id="@+id/main_group_header_arrow"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginStart="4dp"
+        android:contentDescription="@string/main_group_header_toggle_description"
+        android:importantForAccessibility="no"
+        android:tint="?attr/colorOnSurfaceVariant"
+        android:src="@drawable/ic_expand_less_gray_24dp" />
 
 </LinearLayout>

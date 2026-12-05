@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.preference.*
 import androidx.preference.Preference.OnPreferenceClickListener
 import com.google.android.material.appbar.AppBarLayout
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.heckel.ntfy.BuildConfig
 import io.heckel.ntfy.R
 import io.heckel.ntfy.db.Repository
@@ -149,8 +150,90 @@ class DetailSettingsActivity : AppCompatActivity() {
                 val notificationsHeader: PreferenceCategory? = findPreference(notificationsHeaderId)
                 notificationsHeader?.isVisible = false
             }
+            loadGroupPref()
             loadDisplayNamePref()
             loadTopicUrlPref()
+        }
+
+        /**
+         * Lets the user move this subscription to another group (or out of its group) after it has
+         * been created. Runs for UnifiedPush topics too, so it lives outside the notifications
+         * category that is hidden for them.
+         */
+        private fun loadGroupPref() {
+            val categoryId = context?.getString(R.string.detail_settings_group_header_key) ?: return
+            val prefId = context?.getString(R.string.detail_settings_group_key) ?: return
+            val category: PreferenceCategory? = findPreference(categoryId)
+            val pref: Preference = findPreference(prefId) ?: return
+            category?.isVisible = true
+            pref.isVisible = true
+            updateGroupPrefSummary(pref)
+            pref.onPreferenceClickListener = OnPreferenceClickListener {
+                showGroupPicker(pref)
+                true
+            }
+        }
+
+        private fun updateGroupPrefSummary(pref: Preference) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                val groups = repository.getGroups()
+                val groupName = groups.firstOrNull { it.id == subscription.groupId }?.name
+                    ?: getString(R.string.main_group_ungrouped)
+                activity?.runOnUiThread {
+                    pref.summary = groupName
+                }
+            }
+        }
+
+        private fun showGroupPicker(pref: Preference) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                val groups = repository.getGroups()
+                val fragmentContext = context ?: return@launch
+                activity?.runOnUiThread {
+                    val labels = groups.map { it.name } +
+                            getString(R.string.group_move_new_group) +
+                            getString(R.string.group_move_ungrouped)
+                    MaterialAlertDialogBuilder(fragmentContext)
+                        .setTitle(R.string.group_move_title)
+                        .setItems(labels.toTypedArray()) { _, which ->
+                            when {
+                                which < groups.size -> {
+                                    save(subscription.copy(groupId = groups[which].id))
+                                    pref.summary = groups[which].name
+                                }
+                                which == groups.size -> createGroupAndAssign(pref)
+                                else -> {
+                                    save(subscription.copy(groupId = null))
+                                    pref.summary = getString(R.string.main_group_ungrouped)
+                                }
+                            }
+                        }
+                        .show()
+                }
+            }
+        }
+
+        private fun createGroupAndAssign(pref: Preference) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                val groups = repository.getGroups()
+                val fragmentContext = context ?: return@launch
+                activity?.runOnUiThread {
+                    GroupDialogs.showNameDialog(
+                        context = fragmentContext,
+                        titleRes = R.string.group_dialog_title_new,
+                        initialName = null,
+                        existingNames = groups.map { it.name }
+                    ) { name ->
+                        lifecycleScope.launch(Dispatchers.IO) {
+                            val groupId = repository.addGroup(name)
+                            save(subscription.copy(groupId = groupId))
+                            activity?.runOnUiThread {
+                                pref.summary = name
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         private fun loadInstantPref() {

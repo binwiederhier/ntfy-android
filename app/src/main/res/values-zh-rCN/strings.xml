@@ -494,4 +494,39 @@
     <string name="connection_alert_snoozed_toast">连接丢失警报推迟了 %1$d 小时</string>
     <string name="channel_subscriber_notification_no_network_title">正在等待网络</string>
     <string name="channel_subscriber_notification_no_network_text">当 Wi-Fi 或移动数据可用时通知将恢复</string>
+
+    <!-- Subscription groups -->
+    <string name="main_menu_manage_groups_title">管理分组</string>
+    <string name="main_action_mode_menu_move_to_group">移动到分组</string>
+    <string name="main_group_header_toggle_description">展开或收起分组</string>
+    <plurals name="main_group_header_count">
+        <item quantity="other">%1$d 个主题</item>
+    </plurals>
+    <plurals name="main_group_header_new_count">
+        <item quantity="other">%1$d 条新通知</item>
+    </plurals>
+    <string name="main_group_header_count_with_new">%1$s · %2$s</string>
+    <string name="main_group_ungrouped">未分组</string>
+    <string name="manage_groups_title">管理分组</string>
+    <string name="manage_groups_no_groups_text">还没有分组。\n点击 + 按钮创建一个。</string>
+    <string name="manage_groups_add_button_description">创建分组</string>
+    <string name="manage_groups_ungrouped_summary">未归入任何分组的主题</string>
+    <string name="group_item_move_up">上移</string>
+    <string name="group_item_move_down">下移</string>
+    <string name="group_item_delete">删除分组</string>
+    <string name="group_dialog_title_new">新建分组</string>
+    <string name="group_dialog_title_rename">重命名分组</string>
+    <string name="group_dialog_name_hint">分组名称</string>
+    <string name="group_dialog_save">保存</string>
+    <string name="group_dialog_error_empty">请输入分组名称</string>
+    <string name="group_dialog_error_duplicate">已存在同名分组</string>
+    <string name="group_delete_title">删除分组</string>
+    <string name="group_delete_message">删除分组“%1$s”？其中的主题不会被删除，会移动到“未分组”。</string>
+    <string name="group_delete_confirm">删除</string>
+    <string name="group_move_title">移动到分组</string>
+    <string name="group_move_new_group">新建分组…</string>
+    <string name="group_move_ungrouped">移出分组</string>
+    <string name="add_dialog_group_hint">分组</string>
+    <string name="detail_settings_group_header">分组</string>
+    <string name="detail_settings_group_title">所属分组</string>
 </resources>

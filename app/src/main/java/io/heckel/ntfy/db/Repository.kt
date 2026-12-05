@@ -158,6 +158,18 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         sharedPrefs.edit { putStringSet(SHARED_PREFS_COLLAPSED_GROUPS, keys) }
     }
 
+    /**
+     * Position of the "Ungrouped" section among the groups (0 = before the first group,
+     * groups.size = after the last group). Int.MAX_VALUE means "at the end".
+     */
+    fun getUngroupedPosition(): Int {
+        return sharedPrefs.getInt(SHARED_PREFS_UNGROUPED_POSITION, Int.MAX_VALUE)
+    }
+
+    fun setUngroupedPosition(position: Int) {
+        sharedPrefs.edit { putInt(SHARED_PREFS_UNGROUPED_POSITION, position) }
+    }
+
     suspend fun getNotifications(): List<Notification> {
         return notificationDao.list()
     }
@@ -723,6 +735,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         const val SHARED_PREFS_CONNECTION_ALERT_SNOOZE_UNTIL_TIME = "ConnectionAlertSnoozeUntilTime" // Timestamp in millis
         const val SHARED_PREFS_LAST_TOPICS = "LastTopics"
         const val SHARED_PREFS_COLLAPSED_GROUPS = "CollapsedGroups" // Set of collapsed group keys in the main list
+        const val SHARED_PREFS_UNGROUPED_POSITION = "UngroupedPosition" // Where the "Ungrouped" section sits among the groups
 
         private const val LAST_TOPICS_COUNT = 3
 

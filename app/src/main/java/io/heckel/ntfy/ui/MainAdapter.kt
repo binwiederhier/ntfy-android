@@ -1,8 +1,9 @@
 package io.heckel.ntfy.ui
 
 import android.content.Context
-import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -20,30 +21,6 @@ import io.heckel.ntfy.util.displayName
 import io.heckel.ntfy.util.readBitmapFromUriOrNull
 import java.text.DateFormat
 import java.util.*
-
-/**
- * Rows rendered by [MainAdapter]. When no groups exist, the list consists only of [Item] rows and
- * looks exactly like the ungrouped list used before groups were introduced.
- */
-sealed class MainRow {
-    abstract val key: String
-
-    data class Header(
-        val groupId: Long?, // null = "Ungrouped" section
-        val name: String,
-        val topicCount: Int,
-        val newCount: Int,
-        val collapsed: Boolean
-    ) : MainRow() {
-        override val key: String
-            get() = if (groupId == null) "header-ungrouped" else "header-$groupId"
-    }
-
-    data class Item(val subscription: Subscription) : MainRow() {
-        override val key: String
-            get() = "subscription-${subscription.id}"
-    }
-}
 
 class MainAdapter(
     private val repository: Repository,
@@ -79,7 +56,7 @@ class MainAdapter(
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (val row = getItem(position)) {
             is MainRow.Header -> (holder as GroupHeaderViewHolder).bind(row)
-            is MainRow.Item -> (holder as SubscriptionViewHolder).bind(row.subscription)
+            is MainRow.Item -> (holder as SubscriptionViewHolder).bind(row)
         }
     }
 
@@ -131,6 +108,15 @@ class MainAdapter(
                 count
             }
             arrowView.rotation = if (row.collapsed) 180f else 0f
+
+            // The header is the top of the card; a collapsed header is the whole card.
+            applyCardBackground(
+                itemView,
+                topRounded = true,
+                bottomRounded = row.collapsed,
+                insideCard = true,
+                selected = false
+            )
             itemView.setOnClickListener { onHeaderClick(row.groupId) }
         }
     }
@@ -152,6 +138,7 @@ class MainAdapter(
         private val nameView: TextView = itemView.findViewById(R.id.main_item_text)
         private val statusView: TextView = itemView.findViewById(R.id.main_item_status)
         private val dateView: TextView = itemView.findViewById(R.id.main_item_date)
+        private val dividerView: View = itemView.findViewById(R.id.main_item_divider)
         private val connectionErrorImageView: View = itemView.findViewById(R.id.main_item_connection_error_image)
         private val notificationDisabledUntilImageView: View = itemView.findViewById(R.id.main_item_notification_disabled_until_image)
         private val notificationDisabledForeverImageView: View = itemView.findViewById(R.id.main_item_notification_disabled_forever_image)
@@ -159,7 +146,8 @@ class MainAdapter(
         private val newItemsView: TextView = itemView.findViewById(R.id.main_item_new)
         private val appBaseUrl = context.getString(R.string.app_base_url)
 
-        fun bind(subscription: Subscription) {
+        fun bind(row: MainRow.Item) {
+            val subscription = row.subscription
             this.subscription = subscription
             val isUnifiedPush = subscription.upAppId != null
             var statusMessage = if (isUnifiedPush) {
@@ -212,11 +200,15 @@ class MainAdapter(
             }
             itemView.setOnClickListener { onClick(subscription) }
             itemView.setOnLongClickListener { onLongClick(subscription); true }
-            if (selected.contains(subscription.id)) {
-                itemView.setBackgroundColor(Colors.itemSelectedBackground(context))
-            } else {
-                itemView.setBackgroundColor(Color.TRANSPARENT)
-            }
+
+            dividerView.visibility = if (row.insideCard && !row.firstInSection) View.VISIBLE else View.GONE
+            applyCardBackground(
+                itemView,
+                topRounded = false,
+                bottomRounded = row.lastInSection,
+                insideCard = row.insideCard,
+                selected = selected.contains(subscription.id)
+            )
         }
     }
 
@@ -234,5 +226,65 @@ class MainAdapter(
         const val TAG = "NtfyMainAdapter"
         private const val TYPE_HEADER = 0
         private const val TYPE_ITEM = 1
+        private const val CARD_RADIUS_DP = 16f
+        private const val CARD_HORIZONTAL_MARGIN_DP = 12f
+
+        /**
+         * Rows of a group are drawn as one continuous rounded card: the header rounds the top,
+         * the last item rounds the bottom, and everything in between stays square.
+         */
+        private fun applyCardBackground(
+            view: View,
+            topRounded: Boolean,
+            bottomRounded: Boolean,
+            insideCard: Boolean,
+            selected: Boolean
+        ) {
+            val context = view.context
+            val params = view.layoutParams as? ViewGroup.MarginLayoutParams
+            if (params != null) {
+                val margin = if (insideCard) dp(context, CARD_HORIZONTAL_MARGIN_DP) else 0
+                params.marginStart = margin
+                params.marginEnd = margin
+                view.layoutParams = params
+            }
+
+            if (!insideCard) {
+                view.clipToOutline = false
+                view.background = if (selected) {
+                    ColorDrawable(Colors.itemSelectedBackground(context))
+                } else {
+                    null
+                }
+                return
+            }
+
+            val radius = dp(context, CARD_RADIUS_DP).toFloat()
+            val color = if (selected) {
+                Colors.groupCardSelectedBackgroundColor(context)
+            } else {
+                Colors.groupCardBackgroundColor(context)
+            }
+            val background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                setColor(color)
+                cornerRadii = floatArrayOf(
+                    if (topRounded) radius else 0f,
+                    if (topRounded) radius else 0f,
+                    if (topRounded) radius else 0f,
+                    if (topRounded) radius else 0f,
+                    if (bottomRounded) radius else 0f,
+                    if (bottomRounded) radius else 0f,
+                    if (bottomRounded) radius else 0f,
+                    if (bottomRounded) radius else 0f
+                )
+            }
+            view.background = background
+            view.clipToOutline = true
+        }
+
+        private fun dp(context: Context, value: Float): Int {
+            return (value * context.resources.displayMetrics.density).toInt()
+        }
     }
 }

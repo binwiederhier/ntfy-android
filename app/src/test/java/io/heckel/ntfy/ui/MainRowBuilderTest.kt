@@ -47,6 +47,7 @@ class MainRowBuilderTest {
         )
 
         assertEquals(listOf("subscription-1", "subscription-2"), rows.map { it.key })
+        assertTrue(rows.all { row -> row is MainRow.Item && !row.insideCard })
     }
 
     @Test
@@ -78,6 +79,52 @@ class MainRowBuilderTest {
         assertFalse(workHeader.collapsed)
         assertEquals(ungroupedLabel, (rows[4] as MainRow.Header).name)
         assertEquals(2, (rows[4] as MainRow.Header).topicCount)
+
+        // The whole section is one card: first item rounds the top via the header, last item the bottom.
+        val workItem = rows[1] as MainRow.Item
+        assertTrue(workItem.insideCard)
+        assertTrue(workItem.firstInSection)
+        assertTrue(workItem.lastInSection)
+    }
+
+    @Test
+    fun ungroupedSection_canBePlacedBetweenGroups() {
+        val rows = MainRowBuilder.build(
+            subscriptions = listOf(
+                subscription(1, groupId = 10),
+                subscription(2),
+                subscription(3, groupId = 20)
+            ),
+            groups = listOf(group(10, "Work", sortOrder = 0), group(20, "Home", sortOrder = 1)),
+            ungroupedLabel = ungroupedLabel,
+            collapsedKeys = emptySet(),
+            ungroupedPosition = 1
+        )
+
+        assertEquals(
+            listOf(
+                "header-10", "subscription-1",
+                "header-ungrouped", "subscription-2",
+                "header-20", "subscription-3"
+            ),
+            rows.map { it.key }
+        )
+    }
+
+    @Test
+    fun ungroupedPosition_isClampedToNumberOfGroups() {
+        val rows = MainRowBuilder.build(
+            subscriptions = listOf(subscription(1, groupId = 10), subscription(2)),
+            groups = listOf(group(10, "Work")),
+            ungroupedLabel = ungroupedLabel,
+            collapsedKeys = emptySet(),
+            ungroupedPosition = 99
+        )
+
+        assertEquals(
+            listOf("header-10", "subscription-1", "header-ungrouped", "subscription-2"),
+            rows.map { it.key }
+        )
     }
 
     @Test
@@ -106,5 +153,23 @@ class MainRowBuilderTest {
         )
 
         assertEquals(listOf("header-ungrouped", "subscription-1"), rows.map { it.key })
+    }
+
+    @Test
+    fun itemsInSection_markFirstAndLastForCardCorners() {
+        val rows = MainRowBuilder.build(
+            subscriptions = listOf(subscription(1, groupId = 10), subscription(2, groupId = 10)),
+            groups = listOf(group(10, "Work")),
+            ungroupedLabel = ungroupedLabel,
+            collapsedKeys = emptySet()
+        )
+
+        val first = rows[1] as MainRow.Item
+        val last = rows[2] as MainRow.Item
+        assertTrue(first.firstInSection)
+        assertFalse(first.lastInSection)
+        assertFalse(last.firstInSection)
+        assertTrue(last.lastInSection)
+        assertTrue(first.insideCard && last.insideCard)
     }
 }

@@ -45,6 +45,18 @@ class Colors {
             }
         }
 
+        fun groupCardBackgroundColor(context: Context): Int {
+            return MaterialColors.getColor(context, R.attr.colorSurfaceContainer, Color.LTGRAY)
+        }
+
+        fun groupCardSelectedBackgroundColor(context: Context): Int {
+            return MaterialColors.getColor(context, R.attr.colorSecondaryContainer, Color.LTGRAY)
+        }
+
+        fun groupCardDividerColor(context: Context): Int {
+            return MaterialColors.getColor(context, R.attr.colorOutlineVariant, Color.GRAY)
+        }
+
         fun statusBarNormal(context: Context, dynamicColors: Boolean, darkMode: Boolean): Int {
             val default = context.resources.getColor(R.color.action_bar, null)
             return if (dynamicColors) {
