@@ -493,5 +493,5 @@
     <string name="settings_advanced_connection_alert_twelve_hours">Después de 12 horas</string>
     <string name="connection_alert_snoozed_toast">Alerta de conexión perdida adiado por %1$dh</string>
     <string name="channel_subscriber_notification_no_network_text">Las notificaciones se resumirán cuando el Wi-Fi o los datos móbiles estén disponibles</string>
-    <string name="channel_subscriber_notification_no_network_title">Esperando por la conexión de red</string>
+    <string name="channel_subscriber_notification_no_network_title">Esperando conexión de red</string>
 </resources>
