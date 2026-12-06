@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import io.heckel.ntfy.BuildConfig
+import io.heckel.ntfy.app.Application
 import io.heckel.ntfy.db.Repository
 import io.heckel.ntfy.msg.ApiService
 import io.heckel.ntfy.msg.NotificationDispatcher
@@ -27,7 +28,8 @@ class PollWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
             val repository = Repository.getInstance(applicationContext)
             val dispatcher = NotificationDispatcher(applicationContext, repository)
             val api = ApiService(applicationContext)
-            val poller = Poller(api, repository)
+            val eventProcessor = (applicationContext as? Application)?.eventProcessor
+            val poller = Poller(api, repository, eventProcessor)
 
             val baseUrl = inputData.getString(INPUT_DATA_BASE_URL)
             val topic = inputData.getString(INPUT_DATA_TOPIC)
@@ -40,8 +42,7 @@ class PollWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
 
             subscriptions.forEach{ subscription ->
                 try {
-                    val newNotifications = poller.poll(subscription)
-                    newNotifications.forEach { notification ->
+                    poller.poll(subscription) { notification ->
                         dispatcher.dispatch(subscription, notification)
                     }
                 } catch (e: Exception) {

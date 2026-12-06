@@ -12,66 +12,87 @@ import io.heckel.ntfy.util.Log
  */
 class Poller(
     private val api: ApiService,
-    private val repository: Repository
+    private val repository: Repository,
+    private val eventProcessor: NotificationEventProcessor? = null
 ) {
     /**
      * Polls for notifications and updates the repository.
      * Returns the list of new notifications that were added.
      *
      * @param subscription The subscription to poll
+     * @param onEventApplied Optional callback invoked (under the event serialization lock) for each
+     *                       applied event (new message, message_clear, or message_delete)
      */
-    suspend fun poll(subscription: Subscription): List<Notification> {
+    suspend fun poll(
+        subscription: Subscription,
+        onEventApplied: ((Notification) -> Unit)? = null
+    ): List<Notification> {
         val notifications = api.poll(subscription)
-        return processNotifications(subscription.id, notifications)
+        return if (eventProcessor != null) {
+            eventProcessor.serialized {
+                processNotifications(notifications, onEventApplied)
+            }
+        } else {
+            processNotifications(notifications, onEventApplied)
+        }
     }
 
     /**
-     * Processes a list of notifications: groups by sequenceId, deletes deleted sequences,
+     * Processes a list of notifications: groups by sequenceId, applies clear/delete events,
      * and adds only non-deleted latest notifications.
      * Returns the list of notifications that were added.
      */
     private suspend fun processNotifications(
-        subscriptionId: Long,
-        notifications: List<Notification>
+        notifications: List<Notification>,
+        onEventApplied: ((Notification) -> Unit)? = null
     ): List<Notification> {
-        // Group by sequenceId and only keep the latest notification for each sequence
-        val latestBySequenceId = notifications
-            .groupBy { it.sequenceId.ifEmpty { it.id } }
-            .mapValues { (_, notifs) -> notifs.maxByOrNull { it.timestamp } }
-            .values
-            .filterNotNull()
-
-        // Handle delete and read events
-        latestBySequenceId
-            .filter { it.event == ApiService.EVENT_MESSAGE_CLEAR || it.event == ApiService.EVENT_MESSAGE_DELETE }
-            .forEach { notification ->
-                val sequenceId = notification.sequenceId.ifEmpty { notification.id }
-                when (notification.event) {
-                    ApiService.EVENT_MESSAGE_DELETE -> {
-                        Log.d(TAG, "Deleting notifications with sequenceId $sequenceId")
-                        repository.markAsDeletedBySequenceId(subscriptionId, sequenceId)
-                    }
-                    ApiService.EVENT_MESSAGE_CLEAR -> {
-                        Log.d(TAG, "Marking notifications as read with sequenceId $sequenceId")
-                        repository.markAsReadBySequenceId(subscriptionId, sequenceId)
-                    }
-                }
-            }
-
-        // Add only regular message notifications
-        val notificationsToAdd = latestBySequenceId
-            .filter { it.event == ApiService.EVENT_MESSAGE }
-        val addedNotifications = mutableListOf<Notification>()
-        notificationsToAdd.forEach { notification ->
-            if (repository.addNotification(notification)) {
-                addedNotifications.add(notification)
-            }
-        }
-
-        return addedNotifications
+        return applyPolledNotifications(notifications, repository::applyNotification, onEventApplied)
     }
 
     companion object {
         private const val TAG = "NtfyPoller"
+
+        /**
+         * Groups polled notifications by sequenceId (falling back to id) and keeps only the latest
+         * event per sequence. Ties on 1-second timestamps break in favor of the later element in
+         * stream order so same-second updates, message_clear, and message_delete are not dropped.
+         * Surviving events are returned in chronological/stream order.
+         */
+        internal fun latestNotificationsBySequenceId(notifications: List<Notification>): List<Notification> {
+            return notifications
+                .withIndex()
+                .groupBy { (_, notification) -> notification.sequenceId.ifEmpty { notification.id } }
+                .values
+                .map { indexed ->
+                    indexed.reduce { latest, candidate ->
+                        if (candidate.value.timestamp >= latest.value.timestamp) candidate else latest
+                    }
+                }
+                .sortedWith(compareBy<IndexedValue<Notification>> { it.value.timestamp }.thenBy { it.index })
+                .map { it.value }
+        }
+
+        internal suspend fun applyPolledNotifications(
+            notifications: List<Notification>,
+            applyNotification: suspend (Notification) -> Boolean,
+            onEventApplied: ((Notification) -> Unit)? = null
+        ): List<Notification> {
+            val latestBySequenceId = latestNotificationsBySequenceId(notifications)
+            val addedNotifications = mutableListOf<Notification>()
+            latestBySequenceId.forEach { notification ->
+                val sequenceId = notification.sequenceId.ifEmpty { notification.id }
+                when (notification.event) {
+                    ApiService.EVENT_MESSAGE_DELETE -> Log.d(TAG, "Deleting notifications with sequenceId $sequenceId")
+                    ApiService.EVENT_MESSAGE_CLEAR -> Log.d(TAG, "Marking notifications as read with sequenceId $sequenceId")
+                }
+                if (applyNotification(notification)) {
+                    if (notification.event == ApiService.EVENT_MESSAGE) {
+                        addedNotifications.add(notification)
+                    }
+                    onEventApplied?.invoke(notification)
+                }
+            }
+            return addedNotifications
+        }
     }
 }

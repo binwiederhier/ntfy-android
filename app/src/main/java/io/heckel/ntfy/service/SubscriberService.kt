@@ -24,7 +24,6 @@ import io.heckel.ntfy.db.ConnectionState
 import io.heckel.ntfy.db.Repository
 import io.heckel.ntfy.db.Subscription
 import io.heckel.ntfy.msg.ApiService
-import io.heckel.ntfy.msg.NotificationDispatcher
 import io.heckel.ntfy.ui.Colors
 import io.heckel.ntfy.ui.MainActivity
 import io.heckel.ntfy.util.HttpUtil
@@ -32,8 +31,10 @@ import io.heckel.ntfy.util.Log
 import io.heckel.ntfy.util.isNetworkAvailable
 import io.heckel.ntfy.util.shortUrl
 import io.heckel.ntfy.util.topicUrl
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import java.util.concurrent.ConcurrentHashMap
@@ -67,9 +68,11 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class SubscriberService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
+    private val wakeLockLock = Any()
     private var isServiceStarted = false
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val repository by lazy { (application as Application).repository }
-    private val dispatcher by lazy { NotificationDispatcher(this, repository) }
+    private val eventProcessor by lazy { (application as Application).eventProcessor }
     private val api by lazy { ApiService(this) }
     private val connections = ConcurrentHashMap<ConnectionId, Connection>()
     private var notificationManager: NotificationManager? = null
@@ -149,6 +152,7 @@ class SubscriberService : Service() {
     override fun onDestroy() {
         Log.d(TAG, "Subscriber service has been destroyed")
         stopService()
+        serviceScope.cancel()
         sendBroadcast(Intent(this, AutoRestartReceiver::class.java)) // Restart it if necessary!
         super.onDestroy()
     }
@@ -160,8 +164,10 @@ class SubscriberService : Service() {
         }
         Log.d(TAG, "Starting the foreground service task")
         isServiceStarted = true
-        wakeLock = (getSystemService(POWER_SERVICE) as PowerManager).run {
-            newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
+        synchronized(wakeLockLock) {
+            wakeLock = (getSystemService(POWER_SERVICE) as PowerManager).run {
+                newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
+            }
         }
         refreshConnections()
     }
@@ -175,13 +181,15 @@ class SubscriberService : Service() {
 
         // Releasing wake-lock and stopping ourselves
         try {
-            wakeLock?.let {
-                // Release all acquire()
-                while (it.isHeld) {
-                    it.release()
+            synchronized(wakeLockLock) {
+                wakeLock?.let {
+                    // Release all acquire()
+                    while (it.isHeld) {
+                        it.release()
+                    }
                 }
+                wakeLock = null
             }
-            wakeLock = null
             stopForeground(true)
             stopSelf()
         } catch (e: Exception) {
@@ -192,7 +200,7 @@ class SubscriberService : Service() {
     }
 
     private fun refreshConnections() {
-        GlobalScope.launch(Dispatchers.IO) {
+        serviceScope.launch {
             if (!refreshMutex.tryLock()) {
                 Log.d(TAG, "Refreshing subscriptions already in progress. Skipping.")
                 return@launch
@@ -422,40 +430,22 @@ class SubscriberService : Service() {
     private fun onNotificationReceived(subscription: Subscription, notification: io.heckel.ntfy.db.Notification) {
         // Wakelock while notifications are being dispatched
         // Wakelocks are reference counted by default so that should work neatly here
-        wakeLock?.acquire(NOTIFICATION_RECEIVED_WAKELOCK_TIMEOUT_MILLIS)
+        val lock = acquireWakeLock()
 
         val url = topicUrl(subscription.baseUrl, subscription.topic)
         Log.d(TAG, "[$url] Received notification: $notification")
-        GlobalScope.launch(Dispatchers.IO) {
-            // This logic is (partially) duplicated in
-            // - Android: SubscriberService::onNotificationReceived()
-            // - Android: FirebaseService::onMessageReceived()
-            // - Web app: hooks.js:handleNotification()
-            // - Web app: sw.js:handleMessage(), sw.js:handleMessageClear(), ...
+        eventProcessor.enqueue(subscription, notification) {
+            releaseWakeLock(lock)
+        }
+    }
 
-            when (notification.event) {
-                ApiService.EVENT_MESSAGE_CLEAR -> {
-                    if (notification.sequenceId.isNotEmpty()) {
-                        repository.markAsReadBySequenceId(subscription.id, notification.sequenceId)
-                    }
-                    repository.updateLastNotificationId(subscription.id, notification.id)
-                    dispatcher.dispatch(subscription, notification)
-                }
-                ApiService.EVENT_MESSAGE_DELETE -> {
-                    if (notification.sequenceId.isNotEmpty()) {
-                        repository.markAsDeletedBySequenceId(subscription.id, notification.sequenceId)
-                    }
-                    repository.updateLastNotificationId(subscription.id, notification.id)
-                    dispatcher.dispatch(subscription, notification)
-                }
-                ApiService.EVENT_MESSAGE -> {
-                    val added = repository.addNotification(notification)
-                    if (added) {
-                        dispatcher.dispatch(subscription, notification)
-                    }
-                }
-            }
-            wakeLock?.let { if (it.isHeld) { it.release() } }
+    private fun acquireWakeLock(): PowerManager.WakeLock? = synchronized(wakeLockLock) {
+        wakeLock?.also { it.acquire(NOTIFICATION_RECEIVED_WAKELOCK_TIMEOUT_MILLIS) }
+    }
+
+    private fun releaseWakeLock(lock: PowerManager.WakeLock?) = synchronized(wakeLockLock) {
+        if (lock != null && lock.isHeld) {
+            lock.release()
         }
     }
 
