@@ -621,6 +621,12 @@ interface NotificationDao {
     @Query("SELECT * FROM notification WHERE id = :notificationId")
     fun get(notificationId: String): Notification?
 
+    @Query("SELECT * FROM notification WHERE subscriptionId = :subscriptionId AND id = :notificationId")
+    fun get(subscriptionId: Long, notificationId: String): Notification?
+
+    @Query("SELECT MAX(timestamp) FROM notification WHERE subscriptionId = :subscriptionId AND sequenceId = :sequenceId")
+    fun getLatestTimestampBySequenceId(subscriptionId: Long, sequenceId: String): Long?
+
     @Query("UPDATE notification SET notificationId = 0 WHERE subscriptionId = :subscriptionId")
     fun markAllAsRead(subscriptionId: Long)
 
