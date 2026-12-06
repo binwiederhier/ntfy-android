@@ -1,11 +1,10 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+// import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id 'com.google.devtools.ksp'
 }
 
 apply plugin: 'com.android.application'
-apply plugin: 'kotlin-android'
 apply plugin: 'com.google.gms.google-services'
 
 android {
@@ -68,22 +67,22 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-
-    kotlin {
-        compilerOptions {
-            jvmTarget = JvmTarget.JVM_17
-            freeCompilerArgs = [
-                '-Xjvm-default=all-compatibility' // https://stackoverflow.com/a/71234042/1440785
-            ]
-        }
-    }
 }
 
 // Disables GoogleServices tasks for F-Droid variant
-android.applicationVariants.all { variant ->
-    def shouldProcessGoogleServices = variant.flavorName == "play"
-    def googleTask = tasks.named("process${variant.name.capitalize()}GoogleServices").get()
-    googleTask.enabled = shouldProcessGoogleServices
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def shouldProcessGoogleServices =
+                variant.productFlavors.any { flavor -> flavor.second == "play" }
+        def googleTaskName =
+                "process${variant.name.capitalize()}GoogleServices"
+
+        tasks.configureEach { task ->
+            if (task.name == googleTaskName) {
+                task.enabled = shouldProcessGoogleServices
+            }
+        }
+    }
 }
 
 dependencies {
