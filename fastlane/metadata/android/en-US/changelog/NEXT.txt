@@ -1,2 +1,5 @@
+Features:
+* Include the message title when copying selected messages, so a copied alert keeps its context
+
 Bug fixes + maintenance:
 * Fix copying multiple selected messages including their timestamps (#1926, thanks to @podtor for reporting)
