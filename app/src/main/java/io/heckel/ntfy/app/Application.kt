@@ -1,8 +1,14 @@
 package io.heckel.ntfy.app
 
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.RestrictionsManager
 import android.net.ConnectivityManager
 import android.net.Network
+import androidx.core.content.ContextCompat
 import com.google.android.material.color.DynamicColors
 import io.heckel.ntfy.db.Repository
 import io.heckel.ntfy.service.SubscriberServiceManager
@@ -29,6 +35,21 @@ class Application : Application() {
             DynamicColors.applyToActivitiesIfAvailable(this)
         }
         registerNetworkCallback()
+        applyManagedConfig()
+        // System broadcast, so it still arrives with RECEIVER_NOT_EXPORTED
+        ContextCompat.registerReceiver(this, object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = applyManagedConfig()
+        }, IntentFilter(Intent.ACTION_APPLICATION_RESTRICTIONS_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
+    // Managed configuration from a device owner / MDM wins over the user's default server, see res/xml/app_restrictions.xml
+    private fun applyManagedConfig() {
+        val restrictions = (getSystemService(RESTRICTIONS_SERVICE) as RestrictionsManager).applicationRestrictions
+        val defaultBaseUrl = restrictions.getString(MANAGED_DEFAULT_BASE_URL)
+        if (!defaultBaseUrl.isNullOrBlank() && defaultBaseUrl != repository.getDefaultBaseUrl()) {
+            Log.i(TAG, "Applying managed default server $defaultBaseUrl")
+            repository.setDefaultBaseUrl(defaultBaseUrl)
+        }
     }
 
     private fun registerNetworkCallback() {
@@ -70,5 +91,6 @@ class Application : Application() {
 
     companion object {
         private const val TAG = "NtfyApplication"
+        private const val MANAGED_DEFAULT_BASE_URL = "default_base_url"
     }
 }
