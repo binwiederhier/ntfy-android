@@ -34,6 +34,10 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
     val detailViewSubscriptionId = AtomicLong(0L) // Omg, what a hack ...
     val mediaPlayer = MediaPlayer()
 
+    // Called after a change to what the device registration contains: subscriptions, mute and
+    // min priority settings, users. Set by the Application to trigger the TokenRegistrar.
+    @Volatile var deviceStateListener: (() -> Unit)? = null
+
     init {
         Log.d(TAG, "Created $this")
     }
@@ -84,12 +88,14 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
     @WorkerThread
     suspend fun addSubscription(subscription: Subscription) {
         subscriptionDao.add(subscription)
+        deviceStateListener?.invoke()
     }
 
     @Suppress("RedundantSuspendModifier")
     @WorkerThread
     suspend fun updateSubscription(subscription: Subscription) {
         subscriptionDao.update(subscription)
+        deviceStateListener?.invoke()
     }
 
     fun updateSubscriptionIcon(subscriptionId: Long, icon: String?) {
@@ -102,6 +108,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         notificationDao.removeAll(subscription.id)
         subscriptionDao.remove(subscription.id)
         updateConnectionDetails(subscription.baseUrl, ConnectionState.NOT_APPLICABLE)
+        deviceStateListener?.invoke()
     }
 
     suspend fun getNotifications(): List<Notification> {
@@ -208,10 +215,12 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
 
     suspend fun addUser(user: User) {
         userDao.insert(user)
+        deviceStateListener?.invoke()
     }
 
     suspend fun updateUser(user: User) {
         userDao.update(user)
+        deviceStateListener?.invoke()
     }
 
     suspend fun getUser(baseUrl: String): User? {
@@ -220,6 +229,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
 
     suspend fun deleteUser(baseUrl: String) {
         userDao.delete(baseUrl)
+        deviceStateListener?.invoke()
     }
 
     // Trusted certificates
@@ -298,6 +308,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
                 putInt(SHARED_PREFS_MIN_PRIORITY, minPriority)
             }
         }
+        deviceStateListener?.invoke()
     }
 
     fun getMinPriority(): Int {
@@ -519,6 +530,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         sharedPrefs.edit {
             putLong(SHARED_PREFS_MUTED_UNTIL_TIMESTAMP, mutedUntilTimestamp)
         }
+        deviceStateListener?.invoke()
     }
 
     fun checkGlobalMutedUntil(): Boolean {
@@ -528,6 +540,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
             sharedPrefs.edit {
                 putLong(SHARED_PREFS_MUTED_UNTIL_TIMESTAMP, 0L)
             }
+            deviceStateListener?.invoke()
             return true
         }
         return false

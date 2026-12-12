@@ -5,6 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import io.heckel.ntfy.BuildConfig
 import io.heckel.ntfy.db.Repository
+import io.heckel.ntfy.firebase.TokenRegistrarRunner
 import io.heckel.ntfy.msg.ApiService
 import io.heckel.ntfy.msg.NotificationDispatcher
 import io.heckel.ntfy.msg.Poller
@@ -49,6 +50,11 @@ class PollWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                 }
             }
             Log.d(TAG, "Finished polling for new notifications")
+
+            // Re-register the device if the state changed or the server's refresh interval (daily) passed
+            if (BuildConfig.FIREBASE_AVAILABLE) {
+                TokenRegistrarRunner.getInstance(applicationContext).refresh()
+            }
             return@withContext Result.success()
         }
     }

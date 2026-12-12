@@ -33,7 +33,7 @@ class FirebaseService : FirebaseMessagingService() {
     private val repository by lazy { (application as Application).repository }
     private val dispatcher by lazy { NotificationDispatcher(this, repository) }
     private val job = SupervisorJob()
-    private val messenger = FirebaseMessenger()
+    private val registrar by lazy { TokenRegistrarRunner.getInstance(this) }
     private val parser = NotificationParser()
 
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
@@ -60,6 +60,7 @@ class FirebaseService : FirebaseMessagingService() {
             ApiService.EVENT_MESSAGE_CLEAR -> handleMessageClear(remoteMessage)
             ApiService.EVENT_KEEPALIVE -> handleKeepalive(remoteMessage)
             ApiService.EVENT_POLL_REQUEST -> handlePollRequest(remoteMessage)
+            ApiService.EVENT_REGISTER_REQUEST -> handleRegisterRequest()
             else -> Log.d(TAG, "Discarding unexpected message (2): from=${remoteMessage.from}, data=${data}")
         }
     }
@@ -67,21 +68,32 @@ class FirebaseService : FirebaseMessagingService() {
     private fun handleKeepalive(remoteMessage: RemoteMessage) {
         Log.d(TAG, "Keepalive received, sending auto restart broadcast for foregrounds service")
         sendBroadcast(Intent(this, SubscriberService.AutoRestartReceiver::class.java)) // Restart it if necessary!
-        val topic = remoteMessage.data["topic"]
-        if (topic != ApiService.CONTROL_TOPIC) {
-            Log.d(TAG, "Keepalive on non-control topic $topic received, subscribing to control topic ${ApiService.CONTROL_TOPIC}")
-            messenger.subscribe(ApiService.CONTROL_TOPIC)
-        }
+        registrar.keepaliveReceived(remoteMessage.data["topic"]) // No topic: keepalive by token
+    }
+
+    private fun handleRegisterRequest() {
+        Log.d(TAG, "Register request received, re-registering device")
+        registrar.trigger(force = true)
     }
 
     private fun handlePollRequest(remoteMessage: RemoteMessage) {
-        val baseUrl = getString(R.string.app_base_url) // Everything from Firebase comes from main service URL!
-        val topic = remoteMessage.data["topic"] ?: return
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
-        val workName = "${PollWorker.WORK_NAME_ONCE_SINGE_PREFIX}_${baseUrl}_${topic}"
         val workManager = WorkManager.getInstance(this)
+        if (remoteMessage.data["poll_scope"] == ApiService.POLL_SCOPE_ALL) {
+            // Poll all subscriptions (incl. self-hosted), since lastNotificationId
+            val workName = "${PollWorker.WORK_NAME_ONCE_SINGE_PREFIX}_all"
+            val workRequest = OneTimeWorkRequest.Builder(PollWorker::class.java)
+                .setConstraints(constraints)
+                .build()
+            Log.d(TAG, "Poll request for all subscriptions received, scheduling unique poll worker with name $workName")
+            workManager.enqueueUniqueWork(workName, ExistingWorkPolicy.REPLACE, workRequest)
+            return
+        }
+        val baseUrl = getString(R.string.app_base_url) // Everything from Firebase comes from main service URL!
+        val topic = remoteMessage.data["topic"] ?: return
+        val workName = "${PollWorker.WORK_NAME_ONCE_SINGE_PREFIX}_${baseUrl}_${topic}"
         val workRequest = OneTimeWorkRequest.Builder(PollWorker::class.java)
             .setInputData(workDataOf(
                 PollWorker.INPUT_DATA_BASE_URL to baseUrl,
@@ -221,6 +233,7 @@ class FirebaseService : FirebaseMessagingService() {
         // Called if the FCM registration token is updated. The token is never logged: it is
         // enough to send pushes to this device.
         Log.d(TAG, "Registration token was updated")
+        registrar.trigger()
     }
 
     override fun onDestroy() {
