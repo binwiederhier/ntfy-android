@@ -1,12 +1,17 @@
 package io.heckel.ntfy.firebase
 
+// Dummy to keep F-Droid flavor happy: no token, so the TokenRegistrar never registers
 @Suppress("UNUSED_PARAMETER")
-class FirebaseMessenger {
-    fun subscribe(topic: String) {
-        // Dummy to keep F-Droid flavor happy
+class FirebaseMessenger : PushMessenger {
+    override suspend fun token(): String? {
+        return null
     }
 
-    fun unsubscribe(topic: String) {
-        // Dummy to keep F-Droid flavor happy
+    override suspend fun subscribe(topic: String): Boolean {
+        return false // No FCM topics without Firebase
+    }
+
+    override suspend fun unsubscribe(topic: String): Boolean {
+        return false // No FCM topics without Firebase
     }
 }

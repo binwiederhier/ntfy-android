@@ -4,7 +4,9 @@ import android.app.Application
 import android.net.ConnectivityManager
 import android.net.Network
 import com.google.android.material.color.DynamicColors
+import io.heckel.ntfy.BuildConfig
 import io.heckel.ntfy.db.Repository
+import io.heckel.ntfy.firebase.TokenRegistrarRunner
 import io.heckel.ntfy.service.SubscriberServiceManager
 import io.heckel.ntfy.util.Log
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +31,16 @@ class Application : Application() {
             DynamicColors.applyToActivitiesIfAvailable(this)
         }
         registerNetworkCallback()
+        registerDeviceStateListener()
+    }
+
+    private fun registerDeviceStateListener() {
+        // Subscription, mute and user changes re-register the device for token delivery (debounced,
+        // skipped if nothing the server stores changed)
+        if (BuildConfig.FIREBASE_AVAILABLE) {
+            val registrar = TokenRegistrarRunner.getInstance(this)
+            repository.deviceStateListener = { registrar.trigger() }
+        }
     }
 
     private fun registerNetworkCallback() {

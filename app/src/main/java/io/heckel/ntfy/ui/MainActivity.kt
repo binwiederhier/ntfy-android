@@ -52,7 +52,7 @@ import io.heckel.ntfy.R
 import io.heckel.ntfy.app.Application
 import io.heckel.ntfy.db.Repository
 import io.heckel.ntfy.db.Subscription
-import io.heckel.ntfy.firebase.FirebaseMessenger
+import io.heckel.ntfy.firebase.TokenRegistrarRunner
 import io.heckel.ntfy.msg.ApiService
 import io.heckel.ntfy.msg.DownloadManager
 import io.heckel.ntfy.msg.DownloadType
@@ -92,7 +92,7 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
     private val repository by lazy { (application as Application).repository }
     private val api by lazy { ApiService(this) }
     private val poller by lazy { Poller(api, repository) }
-    private val messenger = FirebaseMessenger()
+    private val registrar by lazy { TokenRegistrarRunner.getInstance(this) }
 
     // UI elements
     private lateinit var menu: Menu
@@ -370,8 +370,9 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
         // Create notification channels right away, so we can configure them immediately after installing the app
         dispatcher?.init()
 
-        // Subscribe to control Firebase channel (so we can re-start the foreground service if it dies)
-        messenger.subscribe(ApiService.CONTROL_TOPIC)
+        // Subscribe to control Firebase channel (so we can re-start the foreground service if it dies),
+        // unless the device is registered for token delivery, and register (or refresh) the device
+        registrar.appStarted()
 
         // Darrkkkk mode
         AppCompatDelegate.setDefaultNightMode(repository.getDarkMode())
@@ -723,11 +724,9 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
         )
         viewModel.add(subscription)
 
-        // Subscribe to Firebase topic if ntfy.sh (even if instant, just to be sure!)
-        if (baseUrl == appBaseUrl) {
-            Log.d(TAG, "Subscribing to Firebase topic $topic")
-            messenger.subscribe(topic)
-        }
+        // Subscribe to Firebase topic if ntfy.sh (even if instant, just to be sure!), unless the
+        // device is registered for token delivery (then the registration covers it)
+        registrar.subscribed(baseUrl, topic)
 
         // Fetch cached messages
         lifecycleScope.launch(Dispatchers.IO) {

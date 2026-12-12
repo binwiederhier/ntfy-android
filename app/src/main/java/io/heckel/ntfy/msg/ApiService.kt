@@ -206,6 +206,10 @@ class ApiService(private val context: Context) {
         const val EVENT_MESSAGE_CLEAR = "message_clear"
         const val EVENT_KEEPALIVE = "keepalive"
         const val EVENT_POLL_REQUEST = "poll_request"
+        const val EVENT_REGISTER_REQUEST = "register_request" // Device-token delivery: re-register now
+
+        // Values for "poll_scope" in poll requests; the default ("message" or none) polls the topic
+        const val POLL_SCOPE_ALL = "all" // Poll all subscriptions
 
         // Valid values for the "since" parameter
         const val SINCE_ALL = "all"   // Retrieve all cached messages
