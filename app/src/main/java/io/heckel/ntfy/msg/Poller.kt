@@ -30,7 +30,7 @@ class Poller(
      * and adds only non-deleted latest notifications.
      * Returns the list of notifications that were added.
      */
-    private suspend fun processNotifications(
+    internal suspend fun processNotifications(
         subscriptionId: Long,
         notifications: List<Notification>
     ): List<Notification> {
@@ -67,6 +67,10 @@ class Poller(
                 addedNotifications.add(notification)
             }
         }
+
+        // Move the poll cursor to the newest event the server returned, including duplicates that
+        // a push already stored, so the next poll does not fetch them again
+        notifications.lastOrNull()?.let { repository.updateLastNotificationId(subscriptionId, it.id) }
 
         return addedNotifications
     }

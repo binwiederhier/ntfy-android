@@ -143,7 +143,8 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         if (notification.sequenceId.isNotEmpty()) {
             notificationDao.markAsDeletedBySequenceId(notification.subscriptionId, notification.sequenceId)
         }
-        subscriptionDao.updateLastNotificationId(notification.subscriptionId, notification.id)
+        // Does not move lastNotificationId: only polls and stream reads do (see updateLastNotificationId),
+        // since a push for message B must not skip a dropped message A on the next poll
         notificationDao.add(notification)
         return true
     }

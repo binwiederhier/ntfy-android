@@ -69,6 +69,13 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
+    testOptions {
+        unitTests {
+            includeAndroidResources = true // Robolectric needs the merged resources
+            returnDefaultValues = true // android.util.Log and friends are no-ops in plain JVM tests
+        }
+    }
+
     kotlin {
         compilerOptions {
             jvmTarget = JvmTarget.JVM_17
@@ -146,4 +153,9 @@ dependencies {
     // Used by Markdown library, R8 complains if these are not here
     implementation "pl.droidsonroids.gif:android-gif-drawable:1.2.31"
     implementation "com.caverock:androidsvg:1.4"
+
+    // Unit tests (JVM, with Robolectric where Android classes are needed)
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16'
+    testImplementation 'androidx.test:core-ktx:1.6.1'
 }

@@ -108,8 +108,7 @@ class FirebaseService : FirebaseMessagingService() {
             // Mark all notifications with this sequenceId as deleted
             repository.markAsDeletedBySequenceId(subscription.id, sequenceId)
 
-            // Update lastNotificationId to track message stream position
-            repository.updateLastNotificationId(subscription.id, id)
+            // Do not update lastNotificationId: only polls and stream reads move it
 
             // Cancel the Android notification (scoped by baseUrl/topic/sequenceId)
             val notificationId = deriveNotificationId(baseUrl, topic, sequenceId)
@@ -132,8 +131,7 @@ class FirebaseService : FirebaseMessagingService() {
             // Mark all notifications with this sequenceId as read
             repository.markAsReadBySequenceId(subscription.id, sequenceId)
 
-            // Update lastNotificationId to track message stream position
-            repository.updateLastNotificationId(subscription.id, id)
+            // Do not update lastNotificationId: only polls and stream reads move it
 
             // Cancel the Android notification (scoped by baseUrl/topic/sequenceId)
             val notificationId = deriveNotificationId(baseUrl, topic, sequenceId)
