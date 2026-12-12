@@ -218,9 +218,9 @@ class FirebaseService : FirebaseMessagingService() {
     }
 
     override fun onNewToken(token: String) {
-        // Called if the FCM registration token is updated
-        // We don't actually use or care about the token, since we're using topics
-        Log.d(TAG, "Registration token was updated: $token")
+        // Called if the FCM registration token is updated. The token is never logged: it is
+        // enough to send pushes to this device.
+        Log.d(TAG, "Registration token was updated")
     }
 
     override fun onDestroy() {
