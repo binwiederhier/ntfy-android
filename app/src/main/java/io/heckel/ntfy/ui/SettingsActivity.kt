@@ -374,6 +374,26 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                 }
             }
 
+            // Subscription sort order
+            val subscriptionSortOrderPrefId = context?.getString(R.string.settings_general_subscription_sort_order_key) ?: return
+            val subscriptionSortOrder: ListPreference? = findPreference(subscriptionSortOrderPrefId)
+            subscriptionSortOrder?.value = repository.getSubscriptionSortOrder()
+            subscriptionSortOrder?.preferenceDataStore = object : PreferenceDataStore() {
+                override fun putString(key: String?, value: String?) {
+                    val sortOrder = value ?: return
+                    repository.setSubscriptionSortOrder(sortOrder)
+                }
+                override fun getString(key: String?, defValue: String?): String {
+                    return repository.getSubscriptionSortOrder()
+                }
+            }
+            subscriptionSortOrder?.summaryProvider = Preference.SummaryProvider<ListPreference> { pref ->
+                when (pref.value) {
+                    Repository.SUBSCRIPTION_SORT_ORDER_NAME -> getString(R.string.settings_general_subscription_sort_order_summary_name)
+                    else -> getString(R.string.settings_general_subscription_sort_order_summary_recent)
+                }
+            }
+
             // Language
             val languagePrefId = context?.getString(R.string.settings_general_language_key) ?: return
             val language: ListPreference? = findPreference(languagePrefId)
