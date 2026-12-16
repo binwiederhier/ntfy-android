@@ -18,7 +18,7 @@
     <string name="detail_delete_dialog_permanently_delete">Удалить навсегда</string>
     <string name="detail_delete_dialog_cancel">Отмена</string>
     <string name="detail_test_title">Тест: вы можете установить заголовок, если хотите.</string>
-    <string name="detail_how_to_example"><![CDATA[ Пример (используя curl):<br/><tt>$ curl -d \"Привет\" %1$s</tt> ]]></string>
+    <string name="detail_how_to_example"><![CDATA[" Пример (используя curl):<br><tt>$ curl -d \"Привет\" %1$s</tt> "]]></string>
     <string name="detail_clear_dialog_message">Удалить все уведомления в этой теме\?</string>
     <string name="detail_clear_dialog_permanently_delete">Удалить навсегда</string>
     <string name="detail_test_message_error">Не получилось отправить сообщение: %1$s</string>
@@ -68,7 +68,7 @@
     <string name="main_menu_rate_title">Оцените приложение ⭐</string>
     <string name="main_banner_battery_button_remind_later">Спросить позже</string>
     <string name="main_banner_battery_button_fix_now">Исправить</string>
-    <string name="main_banner_battery_button_dismiss">Закрыть</string>
+    <string name="main_banner_battery_button_dismiss">Игнорировать</string>
     <string name="main_banner_websocket_button_dismiss">Закрыть</string>
     <string name="main_add_button_description">Добавить подписку</string>
     <string name="main_action_mode_menu_unsubscribe">Отписаться</string>
