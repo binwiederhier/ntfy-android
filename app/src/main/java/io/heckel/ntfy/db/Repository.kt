@@ -761,14 +761,15 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
  * UnifiedPush subscriptions are always listed after regular subscriptions, like before.
  */
 fun sortSubscriptions(subscriptions: List<Subscription>, sortOrder: String): List<Subscription> {
-    return when (sortOrder) {
-        Repository.SUBSCRIPTION_SORT_ORDER_NAME -> subscriptions.sortedWith(
+    val sorted = subscriptions.toMutableList()
+    if (sortOrder == Repository.SUBSCRIPTION_SORT_ORDER_NAME) {
+        sorted.sortWith(
             compareBy<Subscription> { it.upAppId != null }
                 .thenBy(String.CASE_INSENSITIVE_ORDER) { it.displayName ?: it.topic }
                 .thenBy { it.baseUrl }
         )
-        else -> subscriptions
     }
+    return sorted
 }
 
 /* https://stackoverflow.com/a/57079290/1440785 */
