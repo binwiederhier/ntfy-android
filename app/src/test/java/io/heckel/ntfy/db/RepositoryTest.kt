@@ -60,6 +60,28 @@ class RepositoryTest {
         assertEquals("c", repository.getSubscription(1)?.lastNotificationId)
     }
 
+    @Test
+    fun deviceStateListenerFiresOnSubscriptionAndUserChanges() = runBlocking {
+        var calls = 0
+        repository.deviceStateListener = { calls++ }
+        val subscription = newSubscription(id = 1, lastNotificationId = null)
+        repository.addSubscription(subscription)
+        repository.addUser(User("https://ntfy.sh", "phil", "secret"))
+        repository.updateUser(User("https://ntfy.sh", "phil", "secret2"))
+        repository.deleteUser("https://ntfy.sh")
+        repository.removeSubscription(subscription)
+        assertEquals(5, calls)
+
+        // Not for anything the device registration doesn't contain
+        repository.addSubscription(subscription)
+        calls = 0
+        repository.updateSubscription(subscription.copy(mutedUntil = Repository.MUTED_UNTIL_FOREVER))
+        repository.addNotification(newNotification(id = "a", subscriptionId = 1))
+        repository.updateLastNotificationId(1, "a")
+        repository.setGlobalMutedUntil(Repository.MUTED_UNTIL_FOREVER)
+        assertEquals(0, calls)
+    }
+
     companion object {
         fun newSubscription(id: Long, lastNotificationId: String?, baseUrl: String = "https://ntfy.sh", topic: String = "topic$id"): Subscription {
             return Subscription(

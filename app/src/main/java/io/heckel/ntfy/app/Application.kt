@@ -3,8 +3,12 @@ package io.heckel.ntfy.app
 import android.app.Application
 import android.net.ConnectivityManager
 import android.net.Network
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import com.google.android.material.color.DynamicColors
 import io.heckel.ntfy.db.Repository
+import io.heckel.ntfy.firebase.DeviceRegistrar
 import io.heckel.ntfy.service.SubscriberServiceManager
 import io.heckel.ntfy.util.Log
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +33,23 @@ class Application : Application() {
             DynamicColors.applyToActivitiesIfAvailable(this)
         }
         registerNetworkCallback()
+        registerDeviceRegistrar()
+    }
+
+    private fun registerDeviceRegistrar() {
+        // Subscriptions and users are part of the device registration, and it is refreshed while the app is
+        // in the foreground (a no-op in the F-Droid flavor, see DeviceRegistrar)
+        val registrar = DeviceRegistrar.getInstance(this)
+        repository.deviceStateListener = { registrar.stateChanged() }
+        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) {
+                registrar.appBecameActive()
+            }
+
+            override fun onStop(owner: LifecycleOwner) {
+                registrar.appWentToBackground()
+            }
+        })
     }
 
     private fun registerNetworkCallback() {
