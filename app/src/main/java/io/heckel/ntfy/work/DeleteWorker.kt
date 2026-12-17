@@ -3,6 +3,9 @@ package io.heckel.ntfy.work
 import android.content.Context
 import androidx.core.content.FileProvider
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import io.heckel.ntfy.BuildConfig
 import io.heckel.ntfy.db.ATTACHMENT_PROGRESS_DELETED
@@ -90,6 +93,9 @@ class DeleteWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
         filenamesToDelete.forEach { filename ->
             try {
                 val file = File(iconDir, filename)
+                if (file.lastModified() > System.currentTimeMillis() - ICON_MIN_AGE_MILLIS) {
+                    return@forEach // May still be downloading, and not yet linked to its notification
+                }
                 val deleted = file.delete()
                 if (!deleted) {
                     Log.w(TAG, "Unable to delete icon: $filename")
@@ -135,8 +141,23 @@ class DeleteWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
         const val VERSION = BuildConfig.VERSION_CODE
         const val TAG = "NtfyDeleteWorker"
         const val WORK_NAME_PERIODIC_ALL = "NtfyDeleteWorkerPeriodic" // Do not change
+        const val WORK_NAME_ONCE = "NtfyDeleteWorkerOnce"
 
         private const val ONE_DAY_SECONDS = 24 * 60 * 60L
         const val HARD_DELETE_AFTER_SECONDS = 4 * 30 * ONE_DAY_SECONDS // 4 months
+        private const val ICON_MIN_AGE_MILLIS = 60 * 60 * 1000L // 1 hour
+
+        /**
+         * Runs the worker once, right away. The periodic worker only runs every few hours (and Android
+         * may delay it further), so this is used when the app is opened and when the setting changes.
+         * REPLACE (not KEEP), so a run that already read the old setting is restarted with the new one.
+         */
+        fun runOnce(context: Context) {
+            Log.d(TAG, "Enqueuing work to delete expired notifications now")
+            val work = OneTimeWorkRequestBuilder<DeleteWorker>()
+                .addTag(TAG)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME_ONCE, ExistingWorkPolicy.REPLACE, work)
+        }
     }
 }
