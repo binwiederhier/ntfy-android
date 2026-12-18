@@ -52,6 +52,7 @@ import io.heckel.ntfy.R
 import io.heckel.ntfy.app.Application
 import io.heckel.ntfy.db.Repository
 import io.heckel.ntfy.db.Subscription
+import io.heckel.ntfy.firebase.DeviceRegistrar
 import io.heckel.ntfy.firebase.FirebaseMessenger
 import io.heckel.ntfy.msg.ApiService
 import io.heckel.ntfy.msg.DownloadManager
@@ -723,11 +724,8 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
         )
         viewModel.add(subscription)
 
-        // Subscribe to Firebase topic if ntfy.sh (even if instant, just to be sure!)
-        if (baseUrl == appBaseUrl) {
-            Log.d(TAG, "Subscribing to Firebase topic $topic")
-            messenger.subscribe(topic)
-        }
+        // Subscribe to Firebase topic if ntfy.sh (even if instant, just to be sure!), while on FCM topic delivery
+        DeviceRegistrar.getInstance(this).subscribeFcmTopic(subscription)
 
         // Fetch cached messages
         lifecycleScope.launch(Dispatchers.IO) {

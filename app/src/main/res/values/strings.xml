@@ -440,6 +440,8 @@
     <string name="settings_advanced_unifiedpush_title">Enable UnifiedPush</string>
     <string name="settings_advanced_unifiedpush_summary_enabled">ntfy will act as a UnifiedPush distributor</string>
     <string name="settings_advanced_unifiedpush_summary_disabled">ntfy will not act as a UnifiedPush distributor</string>
+    <string name="settings_advanced_always_device_delivery_title">Always use device delivery (experimental)</string>
+    <string name="settings_advanced_always_device_delivery_summary">Receive notifications sent to this device directly instead of through Firebase topics, whatever the server says. For testing only.</string>
     <string name="settings_advanced_custom_headers_title">Custom headers</string>
     <string name="settings_advanced_custom_headers_summary">Define custom HTTP headers that will be sent along with every request, e.g. if your ntfy server is behind an authenticated proxy or tunnel.</string>
     <string name="settings_advanced_custom_headers_prefs_header_add">Add header</string>

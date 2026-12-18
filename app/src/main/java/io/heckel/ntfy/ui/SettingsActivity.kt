@@ -33,6 +33,7 @@ import io.heckel.ntfy.backup.Backuper
 import io.heckel.ntfy.db.CustomHeader
 import io.heckel.ntfy.db.Repository
 import io.heckel.ntfy.db.User
+import io.heckel.ntfy.firebase.DeviceRegistrar
 import io.heckel.ntfy.service.SubscriberServiceManager
 import io.heckel.ntfy.up.Distributor
 import io.heckel.ntfy.util.*
@@ -543,6 +544,21 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                     getString(R.string.settings_advanced_broadcast_summary_enabled)
                 } else {
                     getString(R.string.settings_advanced_broadcast_summary_disabled)
+                }
+            }
+
+            // Always use device delivery (experimental, Firebase only)
+            val alwaysDeviceDeliveryPrefId = context?.getString(R.string.settings_advanced_always_device_delivery_key) ?: return
+            val alwaysDeviceDelivery: SwitchPreferenceCompat? = findPreference(alwaysDeviceDeliveryPrefId)
+            alwaysDeviceDelivery?.isVisible = BuildConfig.FIREBASE_AVAILABLE
+            alwaysDeviceDelivery?.isChecked = repository.getAlwaysDeviceDelivery()
+            alwaysDeviceDelivery?.preferenceDataStore = object : PreferenceDataStore() {
+                override fun putBoolean(key: String?, value: Boolean) {
+                    repository.setAlwaysDeviceDelivery(value)
+                    context?.let { DeviceRegistrar.getInstance(it).settingsChanged() }
+                }
+                override fun getBoolean(key: String?, defValue: Boolean): Boolean {
+                    return repository.getAlwaysDeviceDelivery()
                 }
             }
 

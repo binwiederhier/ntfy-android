@@ -34,6 +34,9 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
     val detailViewSubscriptionId = AtomicLong(0L) // Omg, what a hack ...
     val mediaPlayer = MediaPlayer()
 
+    // Called after a change to what the device registration contains (subscriptions, users), see DeviceRegistrar
+    @Volatile var deviceStateListener: (() -> Unit)? = null
+
     init {
         Log.d(TAG, "Created $this")
     }
@@ -84,6 +87,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
     @WorkerThread
     suspend fun addSubscription(subscription: Subscription) {
         subscriptionDao.add(subscription)
+        deviceStateListener?.invoke()
     }
 
     @Suppress("RedundantSuspendModifier")
@@ -102,6 +106,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         notificationDao.removeAll(subscription.id)
         subscriptionDao.remove(subscription.id)
         updateConnectionDetails(subscription.baseUrl, ConnectionState.NOT_APPLICABLE)
+        deviceStateListener?.invoke()
     }
 
     suspend fun getNotifications(): List<Notification> {
@@ -143,7 +148,8 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         if (notification.sequenceId.isNotEmpty()) {
             notificationDao.markAsDeletedBySequenceId(notification.subscriptionId, notification.sequenceId)
         }
-        subscriptionDao.updateLastNotificationId(notification.subscriptionId, notification.id)
+        // Does not move lastNotificationId: only polls and stream reads do (see updateLastNotificationId),
+        // since a push for message B must not skip a dropped message A on the next poll
         notificationDao.add(notification)
         return true
     }
@@ -207,10 +213,12 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
 
     suspend fun addUser(user: User) {
         userDao.insert(user)
+        deviceStateListener?.invoke()
     }
 
     suspend fun updateUser(user: User) {
         userDao.update(user)
+        deviceStateListener?.invoke()
     }
 
     suspend fun getUser(baseUrl: String): User? {
@@ -219,6 +227,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
 
     suspend fun deleteUser(baseUrl: String) {
         userDao.delete(baseUrl)
+        deviceStateListener?.invoke()
     }
 
     // Trusted certificates
@@ -362,6 +371,16 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
 
     fun getConnectionProtocol(): String {
         return sharedPrefs.getString(SHARED_PREFS_CONNECTION_PROTOCOL, null) ?: CONNECTION_PROTOCOL_JSONHTTP
+    }
+
+    fun getAlwaysDeviceDelivery(): Boolean {
+        return sharedPrefs.getBoolean(SHARED_PREFS_ALWAYS_DEVICE_DELIVERY, false)
+    }
+
+    fun setAlwaysDeviceDelivery(enabled: Boolean) {
+        sharedPrefs.edit {
+            putBoolean(SHARED_PREFS_ALWAYS_DEVICE_DELIVERY, enabled)
+        }
     }
 
     fun getBroadcastEnabled(): Boolean {
@@ -654,6 +673,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         const val SHARED_PREFS_DARK_MODE = "DarkMode"
         const val SHARED_PREFS_DYNAMIC_COLORS = "DynamicColors"
         const val SHARED_PREFS_BROADCAST_ENABLED = "BroadcastEnabled"
+        const val SHARED_PREFS_ALWAYS_DEVICE_DELIVERY = "AlwaysDeviceDelivery" // Experimental, play flavor only
         const val SHARED_PREFS_UNIFIEDPUSH_ENABLED = "UnifiedPushEnabled"
         const val SHARED_PREFS_INSISTENT_MAX_PRIORITY_ENABLED = "InsistentMaxPriority"
         const val SHARED_PREFS_RECORD_LOGS_ENABLED = "RecordLogs"

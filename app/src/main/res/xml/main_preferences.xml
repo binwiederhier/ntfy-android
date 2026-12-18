@@ -111,6 +111,12 @@
             app:title="@string/settings_advanced_unifiedpush_title"
             app:enabled="true"/>
         <SwitchPreferenceCompat
+            app:key="@string/settings_advanced_always_device_delivery_key"
+            app:title="@string/settings_advanced_always_device_delivery_title"
+            app:summary="@string/settings_advanced_always_device_delivery_summary"
+            app:isPreferenceVisible="false"
+            app:enabled="true"/>
+        <SwitchPreferenceCompat
                 app:key="@string/settings_advanced_record_logs_key"
                 app:title="@string/settings_advanced_record_logs_title"
                 app:enabled="true"/>

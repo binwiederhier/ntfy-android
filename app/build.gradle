@@ -69,6 +69,13 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
+    testOptions {
+        unitTests {
+            includeAndroidResources = true // Robolectric needs the merged resources
+            returnDefaultValues = true // android.util.Log and friends are no-ops in plain JVM tests
+        }
+    }
+
     kotlin {
         compilerOptions {
             jvmTarget = JvmTarget.JVM_17
@@ -109,7 +116,7 @@ dependencies {
     implementation 'com.squareup.okhttp3:okhttp:5.3.2'
 
     // Firebase, sigh ... (only Google Play)
-    playImplementation 'com.google.firebase:firebase-messaging:25.0.1'
+    playImplementation 'com.google.firebase:firebase-messaging:25.1.2'
 
     // RecyclerView
     implementation "androidx.recyclerview:recyclerview:1.4.0"
@@ -122,6 +129,7 @@ dependencies {
 
     // LiveData
     implementation "androidx.lifecycle:lifecycle-livedata-ktx:2.10.0"
+    implementation "androidx.lifecycle:lifecycle-process:2.10.0" // App foreground/background, for the device registration
     implementation 'androidx.legacy:legacy-support-v4:1.0.0'
 
     // Image viewer
@@ -146,4 +154,9 @@ dependencies {
     // Used by Markdown library, R8 complains if these are not here
     implementation "pl.droidsonroids.gif:android-gif-drawable:1.2.31"
     implementation "com.caverock:androidsvg:1.4"
+
+    // Unit tests (JVM, with Robolectric where Android classes are needed)
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16'
+    testImplementation 'androidx.test:core-ktx:1.6.1'
 }

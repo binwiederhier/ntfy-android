@@ -108,8 +108,7 @@ class FirebaseService : FirebaseMessagingService() {
             // Mark all notifications with this sequenceId as deleted
             repository.markAsDeletedBySequenceId(subscription.id, sequenceId)
 
-            // Update lastNotificationId to track message stream position
-            repository.updateLastNotificationId(subscription.id, id)
+            // Do not update lastNotificationId: only polls and stream reads move it
 
             // Cancel the Android notification (scoped by baseUrl/topic/sequenceId)
             val notificationId = deriveNotificationId(baseUrl, topic, sequenceId)
@@ -132,8 +131,7 @@ class FirebaseService : FirebaseMessagingService() {
             // Mark all notifications with this sequenceId as read
             repository.markAsReadBySequenceId(subscription.id, sequenceId)
 
-            // Update lastNotificationId to track message stream position
-            repository.updateLastNotificationId(subscription.id, id)
+            // Do not update lastNotificationId: only polls and stream reads move it
 
             // Cancel the Android notification (scoped by baseUrl/topic/sequenceId)
             val notificationId = deriveNotificationId(baseUrl, topic, sequenceId)
@@ -219,10 +217,10 @@ class FirebaseService : FirebaseMessagingService() {
         }
     }
 
-    override fun onNewToken(token: String) {
-        // Called if the FCM registration token is updated
-        // We don't actually use or care about the token, since we're using topics
-        Log.d(TAG, "Registration token was updated: $token")
+    override fun onRegistered(installationId: String) {
+        // Called with the Firebase installation ID (FID), since installation IDs are enabled in the manifest:
+        // after FirebaseMessenger.register() and whenever the FID changes
+        DeviceRegistrar.getInstance(this).fidReceived(installationId)
     }
 
     override fun onDestroy() {

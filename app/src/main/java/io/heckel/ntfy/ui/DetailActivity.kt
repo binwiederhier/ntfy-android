@@ -36,7 +36,7 @@ import io.heckel.ntfy.app.Application
 import io.heckel.ntfy.db.Notification
 import io.heckel.ntfy.db.Repository
 import io.heckel.ntfy.db.Subscription
-import io.heckel.ntfy.firebase.FirebaseMessenger
+import io.heckel.ntfy.firebase.DeviceRegistrar
 import io.heckel.ntfy.msg.ApiService
 import io.heckel.ntfy.msg.NotificationService
 import io.heckel.ntfy.msg.Poller
@@ -73,7 +73,7 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
     private val repository by lazy { (application as Application).repository }
     private val api by lazy { ApiService(this) }
     private val poller by lazy { Poller(api, repository) }
-    private val messenger = FirebaseMessenger()
+    private val registrar by lazy { DeviceRegistrar.getInstance(this) }
     private var notifier: NotificationService? = null // Context-dependent
     private var appBaseUrl: String? = null // Context-dependent
 
@@ -238,11 +238,8 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
                 )
                 repository.addSubscription(subscription)
 
-                // Subscribe to Firebase topic if ntfy.sh (even if instant, just to be sure!)
-                if (baseUrl == appBaseUrl) {
-                    Log.d(TAG, "Subscribing to Firebase topic $topic")
-                    messenger.subscribe(topic)
-                }
+                // Subscribe to Firebase topic if ntfy.sh (even if instant, just to be sure!), while on FCM topic delivery
+                registrar.subscribeFcmTopic(subscription)
 
                 // Fetch cached messages
                 try {
@@ -916,9 +913,7 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
                 GlobalScope.launch(Dispatchers.IO) {
                     val subscription = repository.getSubscription(subscriptionId) ?: return@launch
                     repository.removeSubscription(subscription)
-                    if (subscriptionBaseUrl == appBaseUrl) {
-                        messenger.unsubscribe(subscriptionTopic)
-                    }
+                    registrar.unsubscribeFcmTopic(subscription)
                 }
                 finish()
             }
