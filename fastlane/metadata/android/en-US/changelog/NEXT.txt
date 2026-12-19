@@ -1,2 +1,3 @@
 Bug fixes + maintenance:
 * Fix copying multiple selected messages including their timestamps (#1926, thanks to @podtor for reporting)
+* Update build tools and dependencies: compile and target SDK 37 (Android 17), Gradle 9.9.4, Android Gradle Plugin 9.5.3, Kotlin 2.4.21, and newer AndroidX, Material, OkHttp, Gson, Glide and Firebase Messaging libraries
