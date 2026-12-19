@@ -85,8 +85,11 @@ class NotificationService(val context: Context) {
         val title = formatTitle(appBaseUrl, subscription, notification)
         val groupId = if (subscription.dedicatedChannels) subscriptionGroupId(subscription) else DEFAULT_GROUP
         val channelId = toChannelId(groupId, notification.priority)
-        val insistent = notification.priority == PRIORITY_MAX &&
-                (repository.getInsistentMaxPriorityEnabled() || subscription.insistent == Repository.INSISTENT_MAX_PRIORITY_ENABLED)
+        val insistent = notification.priority == PRIORITY_MAX && when (subscription.insistent) {
+            Repository.INSISTENT_MAX_PRIORITY_USE_GLOBAL -> repository.getInsistentMaxPriorityEnabled()
+            Repository.INSISTENT_MAX_PRIORITY_ENABLED -> true
+            else -> false
+        }
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(Colors.notificationIcon(context))
