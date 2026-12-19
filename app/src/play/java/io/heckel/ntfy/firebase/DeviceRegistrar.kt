@@ -33,8 +33,6 @@ import kotlin.random.Random
  * Registers this device's Firebase installation ID (FID) and subscriptions with the app server (POST /v1/devices)
  * and switches between FCM topic delivery and device delivery as the server says. A port of the iOS DeviceRegistrar:
  * same protocol, triggers and switching rules. All mutable state is only touched on a single-threaded dispatcher.
- *
- * Design: ~/Code/plans/261127-device-delivery.md ("Registration API", "Switching", "App work (iOS)").
  */
 class DeviceRegistrar private constructor(
     private val context: Context,
@@ -377,7 +375,12 @@ class DeviceRegistrar private constructor(
             )
         }
 
-        /** Full state, every time: the server replaces what it has. Sorted, so the fingerprint only changes with the state. */
+        /**
+         * Full state, every time: the server replaces what it has. Sorted, so the fingerprint only changes with the state.
+         *
+         * Known limit: only the first MAX_TOPICS topics are registered, but a switch to device delivery leaves all FCM
+         * topics, so on device delivery the topics past the cap get no pushes (polls and instant delivery still work).
+         */
         fun makeRequest(
             subscriptions: List<DeviceSubscription>,
             appBaseUrl: String,
@@ -435,7 +438,7 @@ class DeviceRegistrar private constructor(
         }
 
         /**
-         * The switching rules (plan: "Switching"). `reported` is the delivery the request carried, `alwaysDevice`
+         * The switching rules. `reported` is the delivery the request carried, `alwaysDevice`
          * the experimental setting that overrides the server's value.
          */
         fun decide(
