@@ -49,7 +49,8 @@ class Backuper(val context: Context) {
             throw InvalidBackupFileException()
         }
         applySettings(backupFile.settings)
-        applySubscriptions(backupFile.subscriptions)
+        val groupIdMapping = applyGroups(backupFile.groups)
+        applySubscriptions(backupFile.subscriptions, groupIdMapping)
         applyNotifications(backupFile.notifications)
         applyUsers(backupFile.users)
         applyTrustedCertificates(backupFile.trustedCertificates)
@@ -98,7 +99,32 @@ class Backuper(val context: Context) {
         }
     }
 
-    private suspend fun applySubscriptions(subscriptions: List<Subscription>?) {
+    private suspend fun applyGroups(groups: List<Group>?): Map<Long, Long> {
+        if (groups.isNullOrEmpty()) {
+            return emptyMap()
+        }
+        // Group IDs are auto-generated, so remember the mapping from backup ID to new ID. This
+        // allows subscriptions to be assigned to the restored groups.
+        val idMapping = mutableMapOf<Long, Long>()
+        // Restoring a backup into an existing install must not duplicate groups that are already
+        // there. Match by name (case-insensitively) and reuse the existing group instead.
+        val existingGroupIds = repository.getGroups()
+            .associate { it.name.trim().lowercase() to it.id }
+            .toMutableMap()
+        groups.sortedBy { it.sortOrder }.forEach { group ->
+            val name = group.name.trim()
+            if (name.isEmpty()) {
+                return@forEach
+            }
+            val newId = existingGroupIds[name.lowercase()] ?: repository.addGroup(name).also {
+                existingGroupIds[name.lowercase()] = it
+            }
+            idMapping[group.id] = newId
+        }
+        return idMapping
+    }
+
+    private suspend fun applySubscriptions(subscriptions: List<Subscription>?, groupIdMapping: Map<Long, Long>) {
         if (subscriptions == null) {
             return
         }
@@ -121,6 +147,7 @@ class Backuper(val context: Context) {
                     upAppId = s.upAppId,
                     upConnectorToken = s.upConnectorToken,
                     displayName = s.displayName,
+                    groupId = s.groupId?.let { groupIdMapping[it] },
                 )
                 repository.addSubscription(subscription)
 
@@ -262,6 +289,7 @@ class Backuper(val context: Context) {
             version = FILE_VERSION,
             settings = if (withSettings) createSettings() else null,
             subscriptions = if (withSubscriptions) createSubscriptionList() else null,
+            groups = if (withSubscriptions) createGroupList() else null,
             notifications = if (withSubscriptions) createNotificationList() else null,
             users = if (withUsers) createUserList() else null,
             trustedCertificates = if (withSettings) createTrustedCertificateList() else null,
@@ -302,7 +330,8 @@ class Backuper(val context: Context) {
                 icon = s.icon,
                 upAppId = s.upAppId,
                 upConnectorToken = s.upConnectorToken,
-                displayName = s.displayName
+                displayName = s.displayName,
+                groupId = s.groupId
             )
         }
     }
@@ -377,6 +406,16 @@ class Backuper(val context: Context) {
         }
     }
 
+    private suspend fun createGroupList(): List<Group> {
+        return repository.getGroups().map { group ->
+            Group(
+                id = group.id,
+                name = group.name,
+                sortOrder = group.sortOrder
+            )
+        }
+    }
+
     private suspend fun createTrustedCertificateList(): List<TrustedCertificateBackup> {
         return repository.getTrustedCertificates().map { trustedCert ->
             TrustedCertificateBackup(
@@ -398,7 +437,7 @@ class Backuper(val context: Context) {
 
     companion object {
         private const val FILE_MAGIC = "ntfy2586"
-        private const val FILE_VERSION = 1
+        private const val FILE_VERSION = 2
         private const val TAG = "NtfyExporter"
     }
 }
@@ -408,6 +447,7 @@ data class BackupFile(
     val version: Int,
     val settings: Settings?,
     val subscriptions: List<Subscription>?,
+    val groups: List<Group>? = null,
     val notifications: List<Notification>?,
     val users: List<User>?,
     val trustedCertificates: List<TrustedCertificateBackup>? = null,
@@ -443,7 +483,14 @@ data class Subscription(
     val icon: String?,
     val upAppId: String?,
     val upConnectorToken: String?,
-    val displayName: String?
+    val displayName: String?,
+    val groupId: Long? = null // Added in backup format v2
+)
+
+data class Group(
+    val id: Long,
+    val name: String,
+    val sortOrder: Int
 )
 
 data class Notification(

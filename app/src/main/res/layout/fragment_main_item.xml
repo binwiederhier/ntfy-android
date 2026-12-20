@@ -3,10 +3,24 @@
                                                    xmlns:app="http://schemas.android.com/apk/res-auto"
                                                    android:layout_width="match_parent"
                                                    android:layout_height="wrap_content"
+                                                   android:layout_marginStart="12dp"
+                                                   android:layout_marginEnd="12dp"
                                                    android:foreground="?android:attr/selectableItemBackground"
+                                                   android:clipToOutline="true"
                                                    android:orientation="horizontal" android:clickable="true"
                                                    android:focusable="true" android:paddingEnd="18dp"
                                                    android:paddingStart="18dp">
+    <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:id="@+id/main_item_divider"
+            android:layout_marginStart="65dp"
+            android:alpha="0.12"
+            android:background="?attr/colorOnSurface"
+            android:visibility="gone"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"/>
     <ImageView
             android:layout_width="35dp"
             android:layout_height="35dp" app:srcCompat="@drawable/ic_sms_gray_24dp"

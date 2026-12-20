@@ -23,6 +23,9 @@
         android:title="@string/detail_menu_notifications_disabled_forever"
         app:showAsAction="ifRoom" />
     <item
+        android:id="@+id/main_menu_manage_groups"
+        android:title="@string/main_menu_manage_groups_title" />
+    <item
         android:id="@+id/main_menu_settings"
         android:title="@string/main_menu_settings_title" />
     <item

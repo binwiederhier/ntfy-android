@@ -14,6 +14,15 @@
 * Main view
   * Multi-delete 
   * Toggle global mute
+* Subscription groups
+  * Create, rename, reorder and delete groups
+  * Collapse/expand groups; state survives an app restart
+  * Move multiple topics to a group (target group expands automatically)
+  * Delete a group; its topics stay and move to "Ungrouped"
+  * Change a topic's settings or mute it; it stays in its group
+  * Subscribe with a group selected
+  * Backup and restore; groups and assignments are preserved
+  * Upgrade from a version without groups
 * Detail view
   * Toggle per-topic mute
   * Toggle instant delivery
