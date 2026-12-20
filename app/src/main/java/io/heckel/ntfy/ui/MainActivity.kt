@@ -93,7 +93,7 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
     }
     private val repository by lazy { (application as Application).repository }
     private val api by lazy { ApiService(this) }
-    private val poller by lazy { Poller(api, repository) }
+    private val poller by lazy { Poller(api, repository, (application as Application).eventProcessor) }
     private val messenger = FirebaseMessenger()
 
     // UI elements
@@ -790,11 +790,10 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
             repository.getSubscriptions().forEach { subscription ->
                 Log.d(TAG, "Polling subscription: $subscription")
                 try {
-                    val newNotifications = poller.poll(subscription)
-                    newNotificationsCount += newNotifications.size
-                    newNotifications.forEach { notification ->
+                    val newNotifications = poller.poll(subscription) { notification ->
                         dispatcher?.dispatch(subscription, notification)
                     }
+                    newNotificationsCount += newNotifications.size
                 } catch (e: Exception) {
                     val topic = displayName(appBaseUrl, subscription)
                     if (errorMessage == "") errorMessage = "$topic: ${e.message}"

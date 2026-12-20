@@ -6,6 +6,8 @@ import android.net.Network
 import androidx.appcompat.app.AppCompatDelegate
 import com.google.android.material.color.DynamicColors
 import io.heckel.ntfy.db.Repository
+import io.heckel.ntfy.msg.NotificationDispatcher
+import io.heckel.ntfy.msg.NotificationEventProcessor
 import io.heckel.ntfy.service.SubscriberServiceManager
 import io.heckel.ntfy.util.Log
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +24,14 @@ class Application : Application() {
             Log.setRecord(true)
         }
         repository
+    }
+
+    val eventProcessor by lazy {
+        NotificationEventProcessor(
+            repository = repository,
+            dispatcher = NotificationDispatcher(applicationContext, repository),
+            scope = ioScope
+        )
     }
 
     override fun onCreate() {

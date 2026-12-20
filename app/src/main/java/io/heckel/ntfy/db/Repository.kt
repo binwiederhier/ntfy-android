@@ -12,13 +12,14 @@ import androidx.lifecycle.MediatorLiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.asLiveData
 import androidx.lifecycle.map
+import androidx.room.withTransaction
 import io.heckel.ntfy.msg.ApiService
 import io.heckel.ntfy.util.Log
 import io.heckel.ntfy.util.validUrl
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-class Repository(private val sharedPrefs: SharedPreferences, database: Database) {
+class Repository(private val sharedPrefs: SharedPreferences, private val database: Database) {
     private val subscriptionDao = database.subscriptionDao()
     private val notificationDao = database.notificationDao()
     private val userDao = database.userDao()
@@ -132,20 +133,26 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         return notificationDao.get(notificationId)
     }
 
-    @Suppress("RedundantSuspendModifier")
     @WorkerThread
     suspend fun addNotification(notification: Notification): Boolean {
-        val maybeExistingNotification = notificationDao.get(notification.id)
-        if (maybeExistingNotification != null || notification.event != ApiService.EVENT_MESSAGE) {
+        if (notification.event != ApiService.EVENT_MESSAGE) {
             return false
         }
-        // Mark old notifications with the same sequence ID as deleted (this is an update to an existing sequence)
-        if (notification.sequenceId.isNotEmpty()) {
-            notificationDao.markAsDeletedBySequenceId(notification.subscriptionId, notification.sequenceId)
+        return database.withTransaction {
+            addNotificationInTransaction(notificationDao, subscriptionDao, notification)
         }
-        subscriptionDao.updateLastNotificationId(notification.subscriptionId, notification.id)
-        notificationDao.add(notification)
-        return true
+    }
+
+    @WorkerThread
+    suspend fun applyNotification(notification: Notification): Boolean {
+        return when (notification.event) {
+            ApiService.EVENT_MESSAGE,
+            ApiService.EVENT_MESSAGE_CLEAR,
+            ApiService.EVENT_MESSAGE_DELETE -> database.withTransaction {
+                applyNotificationInTransaction(notificationDao, subscriptionDao, notification)
+            }
+            else -> false
+        }
     }
 
     fun updateNotification(notification: Notification) {
@@ -748,4 +755,85 @@ fun <T, K, R> LiveData<T>.combineWith(
         result.value = block(this.value, liveData.value)
     }
     return result
+}
+
+internal fun applyNotificationInTransaction(
+    notificationDao: NotificationDao,
+    subscriptionDao: SubscriptionDao,
+    notification: Notification
+): Boolean {
+    return when (notification.event) {
+        ApiService.EVENT_MESSAGE -> addNotificationInTransaction(notificationDao, subscriptionDao, notification)
+        ApiService.EVENT_MESSAGE_CLEAR -> clearNotificationInTransaction(notificationDao, subscriptionDao, notification)
+        ApiService.EVENT_MESSAGE_DELETE -> deleteNotificationInTransaction(notificationDao, subscriptionDao, notification)
+        else -> false
+    }
+}
+
+internal fun addNotificationInTransaction(
+    notificationDao: NotificationDao,
+    subscriptionDao: SubscriptionDao,
+    notification: Notification
+): Boolean {
+    if (notification.event != ApiService.EVENT_MESSAGE) {
+        return false
+    }
+    if (notificationDao.get(notification.subscriptionId, notification.id) != null) {
+        return false
+    }
+    // Mark old notifications with the same sequence ID as deleted (update to an existing sequence),
+    // unless a strictly newer notification in the same sequence has already been recorded.
+    if (!notification.deleted && notification.sequenceId.isNotEmpty()) {
+        val latestTimestamp = notificationDao.getLatestTimestampBySequenceId(
+            notification.subscriptionId,
+            notification.sequenceId
+        )
+        if (latestTimestamp != null && latestTimestamp > notification.timestamp) {
+            return false
+        }
+        notificationDao.markAsDeletedBySequenceId(notification.subscriptionId, notification.sequenceId)
+    }
+    if (!notification.deleted) {
+        subscriptionDao.updateLastNotificationId(notification.subscriptionId, notification.id)
+    }
+    notificationDao.add(notification)
+    return true
+}
+
+internal fun clearNotificationInTransaction(
+    notificationDao: NotificationDao,
+    subscriptionDao: SubscriptionDao,
+    notification: Notification
+): Boolean {
+    if (notification.sequenceId.isNotEmpty()) {
+        val latestTimestamp = notificationDao.getLatestTimestampBySequenceId(
+            notification.subscriptionId,
+            notification.sequenceId
+        )
+        if (notification.timestamp > 0L && latestTimestamp != null && latestTimestamp > notification.timestamp) {
+            return false
+        }
+        notificationDao.markAsReadBySequenceId(notification.subscriptionId, notification.sequenceId)
+    }
+    subscriptionDao.updateLastNotificationId(notification.subscriptionId, notification.id)
+    return true
+}
+
+internal fun deleteNotificationInTransaction(
+    notificationDao: NotificationDao,
+    subscriptionDao: SubscriptionDao,
+    notification: Notification
+): Boolean {
+    if (notification.sequenceId.isNotEmpty()) {
+        val latestTimestamp = notificationDao.getLatestTimestampBySequenceId(
+            notification.subscriptionId,
+            notification.sequenceId
+        )
+        if (notification.timestamp > 0L && latestTimestamp != null && latestTimestamp > notification.timestamp) {
+            return false
+        }
+        notificationDao.markAsDeletedBySequenceId(notification.subscriptionId, notification.sequenceId)
+    }
+    subscriptionDao.updateLastNotificationId(notification.subscriptionId, notification.id)
+    return true
 }

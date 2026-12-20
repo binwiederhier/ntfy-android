@@ -72,7 +72,7 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
     }
     private val repository by lazy { (application as Application).repository }
     private val api by lazy { ApiService(this) }
-    private val poller by lazy { Poller(api, repository) }
+    private val poller by lazy { Poller(api, repository, (application as Application).eventProcessor) }
     private val messenger = FirebaseMessenger()
     private var notifier: NotificationService? = null // Context-dependent
     private var appBaseUrl: String? = null // Context-dependent
