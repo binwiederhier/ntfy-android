@@ -6,6 +6,7 @@ import android.util.Base64
 import io.heckel.ntfy.db.ClientCertificate
 import io.heckel.ntfy.db.Repository
 import okhttp3.OkHttpClient
+import org.conscrypt.Conscrypt
 import java.io.ByteArrayInputStream
 import java.net.URL
 import java.security.KeyStore
@@ -14,6 +15,7 @@ import java.security.SecureRandom
 import java.security.cert.CertificateException
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
+import javax.net.ssl.HostnameVerifier
 import javax.net.ssl.KeyManager
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
@@ -21,23 +23,24 @@ import javax.net.ssl.SSLException
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.TrustManager
 import javax.net.ssl.TrustManagerFactory
-import javax.net.ssl.HostnameVerifier
 import javax.net.ssl.X509TrustManager
 
 /**
  * TLS config:
- * - For each baseUrl, either use the pinned certificate (if one exists) OR system trust
- * - Pinned cert = ONLY that exact certificate is trusted (strict pinning)
- * - Hostname verification is bypassed for pinned certificates (the fingerprint match is the trust anchor)
- * - Optional mTLS via per-baseUrl PKCS#12 client cert
+ * - Uses the app-bundled Conscrypt provider.
+ * - For each baseUrl, either uses the pinned certificate (if one exists) or system trust.
+ * - Optional mTLS via per-baseUrl PKCS#12 client cert.
  */
 class CertUtil private constructor(context: Context) {
     private val appContext: Context = context.applicationContext
     private val repository: Repository by lazy { Repository.getInstance(appContext) }
 
+    // Use the bundled provider explicitly; do not rely on Android's default TLS provider.
+    private val conscryptProvider by lazy { Conscrypt.newProvider() }
+
     /**
-     * Configure OkHttp client with TLS config, using the pinned certificate if available as well as
-     * a client certificate if available. If neither are available, system trust is used.
+     * Configure the OkHttp client with the bundled Conscrypt provider, using the pinned
+     * certificate if available and a client certificate if available.
      */
     suspend fun withTLSConfig(builder: OkHttpClient.Builder, baseUrl: String): OkHttpClient.Builder {
         try {
@@ -45,49 +48,56 @@ class CertUtil private constructor(context: Context) {
             val clientCert = repository.getClientCertificate(baseUrl)
             val clientCertKeyManagers = clientCert?.let { clientCertKeyManagers(it) }
 
-            // Determine which trust manager to use:
-            // - If there is a pinned cert (manually added cert exception), use it
-            // - Otherwise, use system trust
             val trustManager: X509TrustManager = if (pinnedCert != null) {
                 try {
                     pinnedCertTrustManager(parsePemCertificate(pinnedCert.pem))
                 } catch (e: Exception) {
-                    Log.w(TAG, "Failed to parse pinned certificate for $baseUrl, falling back to system trust", e)
+                    Log.w(
+                        TAG,
+                        "Failed to parse pinned certificate for $baseUrl, falling back to system trust",
+                        e
+                    )
                     systemTrustManager()
                 }
             } else {
                 systemTrustManager()
             }
 
-            // We selected the pinned certificate by hostname, so we can bypass hostname verification.
-            // We do, however, still verify the certificate validity and ensure that the fingerprint matches.
+            // The pinned fingerprint is the trust anchor, so hostname verification is bypassed
+            // only when a pinned certificate is configured.
             if (pinnedCert != null) {
                 builder.hostnameVerifier(trustAllHostnameVerifier())
             }
 
-            // Only override SSL config if we have a pinned cert or client cert
-            if (pinnedCert != null || clientCertKeyManagers != null) {
-                val sslContext = SSLContext.getInstance("TLS").apply {
-                    init(clientCertKeyManagers, arrayOf<TrustManager>(trustManager), SecureRandom())
-                }
-                builder.sslSocketFactory(sslContext.socketFactory, trustManager)
+            // Always configure Conscrypt, including when there is no pin or client certificate.
+            val sslContext = SSLContext.getInstance("TLS", conscryptProvider).apply {
+                init(
+                    clientCertKeyManagers,
+                    arrayOf<TrustManager>(trustManager),
+                    SecureRandom()
+                )
             }
+            builder.sslSocketFactory(sslContext.socketFactory, trustManager)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to configure SSL for $baseUrl", e)
+            // Do not silently return a builder that would use Android's default TLS provider.
+            throw e
         }
+
         return builder
     }
 
     /**
      * Fetch the server certificate without trusting it.
-     * Used to display certificate details before user decides to trust.
+     * Used to display certificate details before the user decides to trust it.
      */
     fun fetchServerCertificate(baseUrl: String): X509Certificate? {
         var capturedCert: X509Certificate? = null
         val trustManager = capturingTrustManager { capturedCert = it }
-        val sslContext = SSLContext.getInstance("TLS").apply {
+        val sslContext = SSLContext.getInstance("TLS", conscryptProvider).apply {
             init(null, arrayOf(trustManager), null)
         }
+
         try {
             val url = URL(baseUrl)
             val host = url.host
@@ -102,7 +112,7 @@ class CertUtil private constructor(context: Context) {
             try {
                 socket.startHandshake()
             } catch (_: Exception) {
-                // expected
+                // Expected: capturingTrustManager captures the certificate, then rejects it.
             } finally {
                 socket.close()
             }
@@ -114,14 +124,16 @@ class CertUtil private constructor(context: Context) {
     }
 
     /**
-     * Create a key managers list using a specific client certificate (PKCS#12).
-     * This is used for mTLS client auth.
+     * Create key managers using a specific client certificate (PKCS#12).
+     * This is used for mTLS client authentication.
      */
     private fun clientCertKeyManagers(clientCert: ClientCertificate): Array<KeyManager>? {
         return try {
             val p12Data = Base64.decode(clientCert.p12Base64, Base64.DEFAULT)
             val keyStore = KeyStore.getInstance("PKCS12").apply {
-                ByteArrayInputStream(p12Data).use { load(it, clientCert.password.toCharArray()) }
+                ByteArrayInputStream(p12Data).use {
+                    load(it, clientCert.password.toCharArray())
+                }
             }
             val kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply {
                 init(keyStore, clientCert.password.toCharArray())
@@ -151,17 +163,18 @@ class CertUtil private constructor(context: Context) {
     private fun capturingTrustManager(onCertificate: (X509Certificate) -> Unit): X509TrustManager {
         return object : X509TrustManager {
             override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {}
+
             override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
                 if (!chain.isNullOrEmpty()) onCertificate(chain[0])
                 throw SSLException("Certificate captured for inspection")
             }
+
             override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
         }
     }
 
     /**
-     * Create a trust manager that ONLY trusts the exact pinned certificate.
-     * This implements strict certificate pinning - system CAs are not trusted.
+     * Create a trust manager that only trusts the exact pinned certificate.
      */
     @SuppressLint("CustomX509TrustManager")
     private fun pinnedCertTrustManager(pinnedCert: X509Certificate): X509TrustManager {
@@ -177,6 +190,7 @@ class CertUtil private constructor(context: Context) {
                 if (chain.isNullOrEmpty()) {
                     throw CertificateException("Empty certificate chain")
                 }
+
                 val serverCert = chain[0]
                 val serverFingerprint = calculateFingerprint(serverCert)
                 if (serverFingerprint != pinnedFingerprint) {
@@ -190,7 +204,7 @@ class CertUtil private constructor(context: Context) {
     }
 
     /**
-     * Hostname verifier that accepts any hostname. Used for pinned certificates where the
+     * Hostname verifier that accepts any hostname. Used only for pinned certificates, where the
      * fingerprint match is the trust anchor.
      */
     @SuppressLint("BadHostnameVerifier")
@@ -206,7 +220,9 @@ class CertUtil private constructor(context: Context) {
         private var instance: CertUtil? = null
 
         fun getInstance(context: Context): CertUtil =
-            instance ?: synchronized(this) { instance ?: CertUtil(context).also { instance = it } }
+            instance ?: synchronized(this) {
+                instance ?: CertUtil(context).also { instance = it }
+            }
 
         fun calculateFingerprint(cert: X509Certificate): String {
             val md = MessageDigest.getInstance("SHA-256")
@@ -237,9 +253,12 @@ class CertUtil private constructor(context: Context) {
         fun parsePkcs12Certificate(p12Base64: String, password: String): X509Certificate {
             val p12Data = Base64.decode(p12Base64, Base64.DEFAULT)
             val keyStore = KeyStore.getInstance("PKCS12")
-            ByteArrayInputStream(p12Data).use { keyStore.load(it, password.toCharArray()) }
+            ByteArrayInputStream(p12Data).use {
+                keyStore.load(it, password.toCharArray())
+            }
             val alias = keyStore.aliases().nextElement()
             return keyStore.getCertificate(alias) as X509Certificate
         }
     }
 }
+
