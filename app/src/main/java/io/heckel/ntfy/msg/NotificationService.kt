@@ -46,6 +46,7 @@ class NotificationService(val context: Context) {
         if (notification.notificationId != 0) {
             Log.d(TAG, "Cancelling notification ${notification.id}: ${decodeMessage(notification)}")
             notificationManager.cancel(notification.notificationId)
+            maybeStopInsistentSound()
         }
     }
 
@@ -53,6 +54,7 @@ class NotificationService(val context: Context) {
         if (notificationId != 0) {
             Log.d(TAG, "Cancelling notification $notificationId")
             notificationManager.cancel(notificationId)
+            maybeStopInsistentSound()
         }
     }
 
@@ -85,8 +87,11 @@ class NotificationService(val context: Context) {
         val title = formatTitle(appBaseUrl, subscription, notification)
         val groupId = if (subscription.dedicatedChannels) subscriptionGroupId(subscription) else DEFAULT_GROUP
         val channelId = toChannelId(groupId, notification.priority)
-        val insistent = notification.priority == PRIORITY_MAX &&
-                (repository.getInsistentMaxPriorityEnabled() || subscription.insistent == Repository.INSISTENT_MAX_PRIORITY_ENABLED)
+        val insistent = notification.priority == PRIORITY_MAX && when (subscription.insistent) {
+            Repository.INSISTENT_MAX_PRIORITY_USE_GLOBAL -> repository.getInsistentMaxPriorityEnabled()
+            Repository.INSISTENT_MAX_PRIORITY_ENABLED -> true
+            else -> false
+        }
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(Colors.notificationIcon(context))
@@ -349,9 +354,13 @@ class NotificationService(val context: Context) {
      */
     class DeleteBroadcastReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            Log.d(TAG, "Media player: Stopping insistent ring")
-            val mediaPlayer = Repository.getInstance(context).mediaPlayer
-            mediaPlayer.stop()
+            try {
+                Log.d(TAG, "Media player: Stopping insistent ring (on delete)")
+                val mediaPlayer = Repository.getInstance(context).mediaPlayer
+                mediaPlayer.stop()
+            } catch (_: Exception) {
+                // Ignore errors
+            }
         }
     }
 
@@ -450,6 +459,14 @@ class NotificationService(val context: Context) {
             }
         } catch (e: Exception) {
             Log.w(TAG, "Media player: Failed to play insistent alarm", e)
+        }
+    }
+
+    private fun maybeStopInsistentSound() {
+        try {
+            repository.mediaPlayer.stop()
+        } catch (_: Exception) {
+            // Ignore errors
         }
     }
 
