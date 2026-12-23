@@ -196,6 +196,11 @@
         <meta-data
                 android:name="com.google.firebase.messaging.default_notification_icon"
                 android:resource="@drawable/ic_notification"/>
+        <!-- Address this device by its Firebase installation ID (FID);
+             FCM then reports the FID through FirebaseService.onRegistered (firebase-messaging 25.1+) -->
+        <meta-data
+                android:name="firebase_messaging_installation_id_enabled"
+                android:value="true"/>
 
         <!-- FileProvider required for older Android versions (<= P), to allow passing the file URI in the open intent.
              Avoids "exposed beyond app through Intent.getData" exception, see see https://stackoverflow.com/a/57288352/1440785 -->
