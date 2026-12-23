@@ -484,6 +484,19 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                 dynamicColorsEnabled?.isVisible = true
             }
 
+            // Hide both publishing controls in the topic view.
+            val hidePublishControlsKey = getString(R.string.settings_general_hide_publish_controls_key)
+            val hidePublishControls: SwitchPreferenceCompat? = findPreference(hidePublishControlsKey)
+            hidePublishControls?.preferenceDataStore = object : PreferenceDataStore() {
+                override fun putBoolean(key: String?, value: Boolean) {
+                    repository.setHidePublishControls(value)
+                }
+                override fun getBoolean(key: String?, defValue: Boolean): Boolean {
+                    return repository.getHidePublishControls()
+                }
+            }
+            hidePublishControls?.isChecked = repository.getHidePublishControls()
+
             // Message bar enabled
             val messageBarEnabledPrefId = context?.getString(R.string.settings_general_message_bar_key) ?: return
             val messageBarEnabled: SwitchPreferenceCompat? = findPreference(messageBarEnabledPrefId)

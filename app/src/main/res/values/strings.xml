@@ -405,6 +405,8 @@
     <string name="settings_general_dynamic_colors_title">Dynamic colors</string>
     <string name="settings_general_dynamic_colors_summary_enabled">Using the dynamic system colors</string>
     <string name="settings_general_dynamic_colors_summary_disabled">Using the ntfy theme colors</string>
+    <string name="settings_general_hide_publish_controls_title">Hide publishing controls</string>
+    <string name="settings_general_hide_publish_controls_summary">Hide the publish button and message bar in topic views</string>
     <string name="settings_general_message_bar_title">Show message bar</string>
     <string name="settings_general_message_bar_summary_enabled">Message bar shown at bottom of topic view</string>
     <string name="settings_general_message_bar_summary_disabled">Publish button shown at bottom of topic view</string>

@@ -381,6 +381,8 @@
     <string name="settings_general_dynamic_colors_title">Colores dinámicos</string>
     <string name="settings_general_dynamic_colors_summary_enabled">Usando colores dinámicos del sistema</string>
     <string name="settings_general_dynamic_colors_summary_disabled">Usando colores del tema de ntfy</string>
+    <string name="settings_general_hide_publish_controls_title">Ocultar controles de publicación</string>
+    <string name="settings_general_hide_publish_controls_summary">Oculta el botón de publicación y la barra de mensajes en los canales</string>
     <string name="settings_general_message_bar_title">Mostrar barra de mensaje</string>
     <string name="settings_general_message_bar_summary_enabled">Mostrar barra de mensaje al final de la vista del tópico</string>
     <string name="settings_general_message_bar_summary_disabled">Mostrar mensaje de publicar al final de la vista del tópico</string>

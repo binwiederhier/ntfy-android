@@ -59,6 +59,13 @@
                 app:title="@string/settings_general_dynamic_colors_title"
                 app:isPreferenceVisible="false"/>
         <SwitchPreferenceCompat
+                app:key="@string/settings_general_hide_publish_controls_key"
+                app:title="@string/settings_general_hide_publish_controls_title"
+                app:summary="@string/settings_general_hide_publish_controls_summary"
+                app:defaultValue="false"
+                app:disableDependentsState="true"/>
+        <SwitchPreferenceCompat
+                app:dependency="@string/settings_general_hide_publish_controls_key"
                 app:key="@string/settings_general_message_bar_key"
                 app:title="@string/settings_general_message_bar_title"
                 app:defaultValue="true"/>
