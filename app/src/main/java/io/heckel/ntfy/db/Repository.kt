@@ -405,6 +405,16 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         }
     }
 
+    fun getHidePublishControls(): Boolean {
+        return sharedPrefs.getBoolean(SHARED_PREFS_HIDE_PUBLISH_CONTROLS, false)
+    }
+
+    fun setHidePublishControls(enabled: Boolean) {
+        sharedPrefs.edit {
+            putBoolean(SHARED_PREFS_HIDE_PUBLISH_CONTROLS, enabled)
+        }
+    }
+
     fun getMessageBarEnabled(): Boolean {
         return sharedPrefs.getBoolean(SHARED_PREFS_MESSAGE_BAR_ENABLED, true) // Enabled by default
     }
@@ -658,6 +668,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         const val SHARED_PREFS_UNIFIEDPUSH_ENABLED = "UnifiedPushEnabled"
         const val SHARED_PREFS_INSISTENT_MAX_PRIORITY_ENABLED = "InsistentMaxPriority"
         const val SHARED_PREFS_RECORD_LOGS_ENABLED = "RecordLogs"
+        const val SHARED_PREFS_HIDE_PUBLISH_CONTROLS = "HidePublishControls"
         const val SHARED_PREFS_MESSAGE_BAR_ENABLED = "MessageBarEnabled"
         const val SHARED_PREFS_BATTERY_OPTIMIZATIONS_REMIND_TIME = "BatteryOptimizationsRemindTime" // Timestamp as millis
         const val SHARED_PREFS_WEBSOCKET_REMIND_TIME = "JsonStreamRemindTime" // "Use WebSocket" banner (used to be JSON stream deprecation banner), timestamp as millis
