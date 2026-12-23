@@ -1,0 +1,2 @@
+Bug fixes + maintenance:
+* Fix messages being skipped by the next poll when an earlier push was dropped (ntfy-android#221)
