@@ -334,7 +334,7 @@ class DeviceRegistrar private constructor(
     )
 
     companion object {
-        const val MAX_TOPICS = 100 // Server limit per device (40070 above it)
+        const val MAX_TOPICS = Repository.MAX_APP_BASE_URL_SUBSCRIPTIONS // Server limit per device (40070 above it)
         const val REFRESH_INTERVAL_MILLIS = 3 * 3600 * 1000L
         const val RETRY_BASE_DELAY_MILLIS = 30_000L
         const val RETRY_MAX_DELAY_MILLIS = 3600 * 1000L

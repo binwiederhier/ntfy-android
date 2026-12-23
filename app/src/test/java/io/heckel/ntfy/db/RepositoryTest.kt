@@ -54,6 +54,22 @@ class RepositoryTest {
     }
 
     @Test
+    fun subscriptionLimitCountsOnlyAppBaseUrlTopicsWithoutUnifiedPush() = runBlocking {
+        val appBaseUrl = "https://ntfy.sh"
+        for (i in 1L..Repository.MAX_APP_BASE_URL_SUBSCRIPTIONS - 1) {
+            repository.addSubscription(newSubscription(id = i, lastNotificationId = null))
+        }
+        repository.addSubscription(newSubscription(id = 1000, lastNotificationId = null, baseUrl = "https://ntfy.example.com"))
+        repository.addSubscription(newSubscription(id = 1001, lastNotificationId = null).copy(topic = "up123", upAppId = "org.example.app"))
+        assertFalse(repository.subscriptionLimitReached(appBaseUrl, appBaseUrl))
+
+        // One more on the app base URL reaches the limit; other servers are never limited
+        repository.addSubscription(newSubscription(id = 100, lastNotificationId = null))
+        assertTrue(repository.subscriptionLimitReached(appBaseUrl, appBaseUrl))
+        assertFalse(repository.subscriptionLimitReached("https://ntfy.example.com", appBaseUrl))
+    }
+
+    @Test
     fun updateLastNotificationIdMovesCursor() = runBlocking {
         repository.addSubscription(newSubscription(id = 1, lastNotificationId = "a"))
         repository.updateLastNotificationId(1, "c")

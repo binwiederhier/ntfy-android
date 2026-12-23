@@ -139,6 +139,7 @@
     <string name="add_dialog_button_back">Back</string>
     <string name="add_dialog_button_login">Log in</string>
     <string name="add_dialog_error_connection_failed">Connection failed: %1$s</string>
+    <string name="add_dialog_error_too_many_subscriptions">You can subscribe to at most %1$d topics on %2$s. Unsubscribe from a topic to add another one.</string>
     <string name="add_dialog_login_title">Login required</string>
     <string name="add_dialog_login_description">This topic requires you to login. Please type in a username and password.</string>
     <string name="add_dialog_login_username_hint">Username</string>

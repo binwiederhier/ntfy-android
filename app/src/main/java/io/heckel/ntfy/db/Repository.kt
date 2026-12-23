@@ -61,6 +61,19 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         return toSubscriptionList(subscriptionDao.list())
     }
 
+    // True if no further topic can be subscribed on the app base URL: the server registers at most
+    // MAX_APP_BASE_URL_SUBSCRIPTIONS topics per device (UnifiedPush topics aren't registered)
+    suspend fun subscriptionLimitReached(baseUrl: String, appBaseUrl: String): Boolean {
+        if (baseUrl != appBaseUrl) {
+            return false
+        }
+        val topics = subscriptionDao.list()
+            .filter { it.baseUrl == appBaseUrl && it.upAppId == null }
+            .map { it.topic }
+            .distinct()
+        return topics.size >= MAX_APP_BASE_URL_SUBSCRIPTIONS
+    }
+
     suspend fun getSubscriptionIdsWithInstantStatus(): Set<Pair<Long, Boolean>> {
         return subscriptionDao
             .list()
@@ -694,6 +707,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
 
         const val MUTED_UNTIL_SHOW_ALL = 0L
         const val MUTED_UNTIL_FOREVER = 1L
+        const val MAX_APP_BASE_URL_SUBSCRIPTIONS = 100 // Topics per device on the app base URL (server limit, 40070 above it)
         const val MUTED_UNTIL_TOMORROW = 2L
 
         private const val ONE_MB_BYTES = 1024 * 1024L

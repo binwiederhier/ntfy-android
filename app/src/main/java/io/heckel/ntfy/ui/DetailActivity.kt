@@ -49,6 +49,7 @@ import io.heckel.ntfy.util.displayName
 import io.heckel.ntfy.util.formatDateShort
 import io.heckel.ntfy.util.isDarkThemeOn
 import io.heckel.ntfy.util.randomSubscriptionId
+import io.heckel.ntfy.util.shortUrl
 import io.heckel.ntfy.util.topicShortUrl
 import io.heckel.ntfy.util.topicUrl
 import kotlinx.coroutines.Dispatchers
@@ -215,6 +216,14 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
         // Subscribe to topic if it doesn't already exist
         lifecycleScope.launch(Dispatchers.IO) {
             var subscription = repository.getSubscription(baseUrl, topic)
+            if (subscription == null && BuildConfig.FIREBASE_AVAILABLE && repository.subscriptionLimitReached(baseUrl, appBaseUrl ?: "")) {
+                val message = getString(R.string.add_dialog_error_too_many_subscriptions, Repository.MAX_APP_BASE_URL_SUBSCRIPTIONS, shortUrl(appBaseUrl ?: ""))
+                runOnUiThread {
+                    Toast.makeText(this@DetailActivity, message, Toast.LENGTH_LONG).show()
+                    finish()
+                }
+                return@launch
+            }
             if (subscription == null) {
                 val instant = baseUrl != appBaseUrl
                 subscription = Subscription(
