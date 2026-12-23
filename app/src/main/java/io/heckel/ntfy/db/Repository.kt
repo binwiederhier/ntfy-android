@@ -29,6 +29,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
     private val connectionDetails = ConcurrentHashMap<String, ConnectionDetails>()
     private val connectionDetailsLiveData = MutableLiveData<Map<String, ConnectionDetails>>(connectionDetails)
     private val connectionForceReconnectVersions = ConcurrentHashMap<String, Long>() // Base URL -> Number of times "Retry" was pressed
+    private val subscriptionSortOrderLiveData = MutableLiveData(getSubscriptionSortOrder())
 
     // TODO Move these into an ApplicationState singleton
     val detailViewSubscriptionId = AtomicLong(0L) // Omg, what a hack ...
@@ -44,6 +45,9 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
             .asLiveData()
             .combineWith(connectionDetailsLiveData) { subscriptionsWithMetadata, _ ->
                 toSubscriptionList(subscriptionsWithMetadata.orEmpty())
+            }
+            .combineWith(subscriptionSortOrderLiveData) { subscriptions, sortOrder ->
+                sortSubscriptions(subscriptions.orEmpty(), sortOrder ?: SUBSCRIPTION_SORT_ORDER_DEFAULT)
             }
     }
 
@@ -415,6 +419,17 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         }
     }
 
+    fun getSubscriptionSortOrder(): String {
+        return sharedPrefs.getString(SHARED_PREFS_SUBSCRIPTION_SORT_ORDER, null) ?: SUBSCRIPTION_SORT_ORDER_DEFAULT
+    }
+
+    fun setSubscriptionSortOrder(sortOrder: String) {
+        sharedPrefs.edit {
+            putString(SHARED_PREFS_SUBSCRIPTION_SORT_ORDER, sortOrder)
+        }
+        subscriptionSortOrderLiveData.postValue(sortOrder)
+    }
+
     fun getBatteryOptimizationsRemindTime(): Long {
         return sharedPrefs.getLong(SHARED_PREFS_BATTERY_OPTIMIZATIONS_REMIND_TIME, BATTERY_OPTIMIZATIONS_REMIND_TIME_ALWAYS)
     }
@@ -659,6 +674,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         const val SHARED_PREFS_INSISTENT_MAX_PRIORITY_ENABLED = "InsistentMaxPriority"
         const val SHARED_PREFS_RECORD_LOGS_ENABLED = "RecordLogs"
         const val SHARED_PREFS_MESSAGE_BAR_ENABLED = "MessageBarEnabled"
+        const val SHARED_PREFS_SUBSCRIPTION_SORT_ORDER = "SubscriptionSortOrder"
         const val SHARED_PREFS_BATTERY_OPTIMIZATIONS_REMIND_TIME = "BatteryOptimizationsRemindTime" // Timestamp as millis
         const val SHARED_PREFS_WEBSOCKET_REMIND_TIME = "JsonStreamRemindTime" // "Use WebSocket" banner (used to be JSON stream deprecation banner), timestamp as millis
         const val SHARED_PREFS_WEBSOCKET_RECONNECT_REMIND_TIME = "WebSocketReconnectRemindTime" // Timestamp as millis
@@ -705,6 +721,10 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         const val CONNECTION_ALERT_TWELVE_HOURS_SECONDS = 12 * ONE_HOUR_SECONDS
         const val CONNECTION_ALERT_DEFAULT = CONNECTION_ALERT_NEVER
 
+        const val SUBSCRIPTION_SORT_ORDER_RECENT = "recent" // Values must match values.xml
+        const val SUBSCRIPTION_SORT_ORDER_NAME = "name"
+        const val SUBSCRIPTION_SORT_ORDER_DEFAULT = SUBSCRIPTION_SORT_ORDER_RECENT
+
         const val CONNECTION_PROTOCOL_JSONHTTP = "jsonhttp"
         const val CONNECTION_PROTOCOL_WS = "ws"
 
@@ -734,6 +754,23 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
             }
         }
     }
+}
+
+/**
+ * Sorts the subscription list according to the user's chosen sort order. The list coming
+ * from the database is already ordered by most recent activity, so that order is kept as-is.
+ * UnifiedPush subscriptions are always listed after regular subscriptions, like before.
+ */
+fun sortSubscriptions(subscriptions: List<Subscription>, sortOrder: String): List<Subscription> {
+    val sorted = subscriptions.toMutableList()
+    if (sortOrder == Repository.SUBSCRIPTION_SORT_ORDER_NAME) {
+        sorted.sortWith(
+            compareBy<Subscription> { it.upAppId != null }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.displayName ?: it.topic }
+                .thenBy { it.baseUrl }
+        )
+    }
+    return sorted
 }
 
 /* https://stackoverflow.com/a/57079290/1440785 */
