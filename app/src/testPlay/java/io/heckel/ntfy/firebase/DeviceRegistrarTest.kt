@@ -37,12 +37,15 @@ class DeviceRegistrarTest {
     }
 
     @Test
-    fun requestTopicsAreSortedDeduplicatedAndCapped() {
+    fun requestTopicsAreSortedAndDeduplicated() {
         assertEquals(listOf("a", "b"), request(topics = listOf("b", "a", "b")).topics.map { it.topic })
+    }
+
+    @Test
+    fun requestHasAllTopicsEvenAboveTheServerLimit() {
+        // The server rejects more than 100 topics (40070), which keeps the app on FCM topics, so none are lost
         val many = (0 until 150).map { "t%03d".format(it) }
-        val capped = request(topics = many.reversed()).topics.map { it.topic }
-        assertEquals(DeviceRegistrar.MAX_TOPICS, capped.size)
-        assertEquals(many.take(DeviceRegistrar.MAX_TOPICS), capped)
+        assertEquals(many, request(topics = many.reversed()).topics.map { it.topic })
     }
 
     @Test
@@ -220,6 +223,33 @@ class DeviceRegistrarTest {
         listOf(429 to 42912, 507 to 50702).forEach { (status, code) ->
             val (_, actions) = decide(failed(status = status, code = code), state = onDevice())
             assertEquals(SwitchActions(subscribeFcmTopics = true), actions)
+        }
+    }
+
+    @Test
+    fun permanentClientErrorOnDeviceGoesBackToTopic() {
+        listOf(failed(status = 400, code = 40070), failed(status = 400, code = 40072), failed(status = 403, code = 40301)).forEach { outcome ->
+            val (state, actions) = decide(outcome, state = onDevice())
+            assertEquals(DeviceDelivery.DEVICE, state.delivery)
+            assertEquals(SwitchActions(subscribeFcmTopics = true), actions)
+        }
+    }
+
+    @Test
+    fun permanentClientErrorOnTopicIsNotRetried() {
+        val before = DeviceState(fingerprint = "old")
+        listOf(failed(status = 400, code = 40070), failed(status = 401), failed(status = 403, code = 40301)).forEach { outcome ->
+            val (state, actions) = decide(outcome, state = before)
+            assertEquals(before, state)
+            assertEquals(SwitchActions(), actions)
+        }
+    }
+
+    @Test
+    fun retryableClientErrorOnTopicIsRetried() {
+        listOf(408, 409, 429).forEach { status ->
+            val (_, actions) = decide(failed(status = status))
+            assertEquals(SwitchActions(retry = true), actions)
         }
     }
 

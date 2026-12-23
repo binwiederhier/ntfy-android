@@ -332,7 +332,6 @@ class DeviceRegistrar private constructor(
     )
 
     companion object {
-        const val MAX_TOPICS = 100 // Server limit per device (40070 above it)
         const val REFRESH_INTERVAL_MILLIS = 3 * 3600 * 1000L
         const val RETRY_BASE_DELAY_MILLIS = 30_000L
         const val RETRY_MAX_DELAY_MILLIS = 3600 * 1000L
@@ -346,10 +345,12 @@ class DeviceRegistrar private constructor(
         private const val MAX_RETRY_EXPONENT = 20
         private const val REFRESH_JITTER = 0.1
 
-        // Registration failures that send a device on device delivery back to FCM topics: row gone (404), credentials
-        // no longer valid (401), too many new devices (42912), registry full (50702)
-        private val fallbackToTopicStatuses = setOf(401, 404)
+        // Registration failures that send a device on device delivery back to FCM topics, besides any permanent 4xx (see
+        // isPermanent, e.g. 401 or too many topics): too many new devices (42912), registry full (50702)
         private val fallbackToTopicCodes = setOf(42912, 50702)
+
+        // 4xx worth retrying as is; any other 4xx fails the same way every time
+        private val retryableClientStatuses = setOf(408, 409, 429)
 
         private val fidRegex = Regex("^[A-Za-z0-9_-]{1,512}$")
 
@@ -377,9 +378,7 @@ class DeviceRegistrar private constructor(
 
         /**
          * Full state, every time: the server replaces what it has. Sorted, so the fingerprint only changes with the state.
-         *
-         * Known limit: only the first MAX_TOPICS topics are registered, but a switch to device delivery leaves all FCM
-         * topics, so on device delivery the topics past the cap get no pushes (polls and instant delivery still work).
+         * All topics, even above the server's limit: it rejects those (40070), which keeps the app on FCM topics.
          */
         fun makeRequest(
             subscriptions: List<DeviceSubscription>,
@@ -390,7 +389,6 @@ class DeviceRegistrar private constructor(
             delivery: DeviceDelivery
         ): DeviceRegistrationRequest {
             val topics = fcmTopics(subscriptions, appBaseUrl)
-                .take(MAX_TOPICS)
                 .map { DeviceTopic(it) }
             return DeviceRegistrationRequest(
                 id = id,
@@ -490,18 +488,26 @@ class DeviceRegistrar private constructor(
                 }
                 is DeviceRegistrationOutcome.Failed -> {
                     val error = outcome.error
-                    val fallsBack = error.status in fallbackToTopicStatuses || error.code in fallbackToTopicCodes
-                    actions = if (state.delivery == DeviceDelivery.DEVICE && fallsBack) {
-                        SwitchActions(subscribeFcmTopics = true)
-                    } else {
-                        SwitchActions(retry = true, retryAfterMillis = error.retryAfterMillis)
+                    val permanent = isPermanent(error)
+                    val fallsBack = permanent || error.code in fallbackToTopicCodes
+                    if (state.delivery == DeviceDelivery.DEVICE && fallsBack) {
+                        actions = SwitchActions(subscribeFcmTopics = true)
+                    } else if (!permanent) {
+                        actions = SwitchActions(retry = true, retryAfterMillis = error.retryAfterMillis)
                     }
+                    // A permanent failure on topic isn't retried: the next open or change registers again
                 }
                 is DeviceRegistrationOutcome.Deleted -> {
                     actions = SwitchActions(retry = true)
                 }
             }
             return Pair(next, actions)
+        }
+
+        /** A 4xx the same request gets again, so retrying it as is can't help. */
+        fun isPermanent(error: DeviceRegistrationError): Boolean {
+            val status = error.status ?: return false
+            return status in 400..499 && status !in retryableClientStatuses
         }
 
         /**
