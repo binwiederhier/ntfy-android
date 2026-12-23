@@ -6,6 +6,7 @@ import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.annotations.SerializedName
 import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
 import io.heckel.ntfy.R
 import io.heckel.ntfy.app.Application
 import io.heckel.ntfy.db.Repository
@@ -14,7 +15,6 @@ import io.heckel.ntfy.msg.NotificationService
 import io.heckel.ntfy.util.CertUtil
 import io.heckel.ntfy.util.Log
 import io.heckel.ntfy.util.topicUrl
-import java.io.InputStreamReader
 
 class Backuper(val context: Context) {
     private val gson = Gson()
@@ -25,17 +25,42 @@ class Backuper(val context: Context) {
 
     suspend fun backup(uri: Uri, withSettings: Boolean = true, withSubscriptions: Boolean = true, withUsers: Boolean = true) {
         Log.d(TAG, "Backing up settings to file $uri")
-        val json = gson.toJson(createBackupFile(withSettings, withSubscriptions, withUsers))
-        val outputStream = resolver.openOutputStream(uri) ?: throw Exception("Cannot open output stream")
-        outputStream.use { it.write(json.toByteArray()) }
+        val outputStream = resolver.openOutputStream(uri, "wt") ?: throw Exception("Cannot open output stream")
+        gson.newJsonWriter(outputStream.bufferedWriter(Charsets.UTF_8)).use { writer ->
+            repository.withBackupSnapshot {
+                val header = gson.toJsonTree(createBackupFile(withSettings, withSubscriptions, withUsers)).asJsonObject
+                writer.beginObject()
+                header.entrySet().forEach { (name, value) ->
+                    writer.name(name)
+                    gson.toJson(value, writer)
+                }
+                if (withSubscriptions) {
+                    writer.name("notifications").beginArray()
+                    repository.forEachBackupNotification { notification ->
+                        gson.toJson(toBackupNotification(notification), Notification::class.java, writer)
+                    }
+                    writer.endArray()
+                }
+                writer.endObject()
+            }
+        }
         Log.d(TAG, "Backup done")
     }
 
     suspend fun restore(uri: Uri) {
         Log.d(TAG, "Restoring settings from file $uri")
-        val reader = JsonReader(InputStreamReader(resolver.openInputStream(uri)))
-        val backupFile = gson.fromJson<BackupFile>(reader, BackupFile::class.java)
-        applyBackupFile(backupFile)
+        val (backupFile, hasNotifications) = readBackupMetadata(uri)
+        if (backupFile.magic != FILE_MAGIC) {
+            throw InvalidBackupFileException()
+        }
+        applySettings(backupFile.settings)
+        applySubscriptions(backupFile.subscriptions)
+        if (hasNotifications) {
+            restoreNotifications(uri)
+        }
+        applyUsers(backupFile.users)
+        applyTrustedCertificates(backupFile.trustedCertificates)
+        applyClientCertificates(backupFile.clientCertificates)
         Log.d(TAG, "Restoring done")
     }
 
@@ -44,16 +69,76 @@ class Backuper(val context: Context) {
         return gson.toJson(createSettings())
     }
 
-    private suspend fun applyBackupFile(backupFile: BackupFile) {
-        if (backupFile.magic != FILE_MAGIC) {
-            throw InvalidBackupFileException()
+    private fun readBackupMetadata(uri: Uri): Pair<BackupFile, Boolean> {
+        val inputStream = resolver.openInputStream(uri) ?: throw Exception("Cannot open input stream")
+        inputStream.use { stream ->
+            JsonReader(stream.bufferedReader(Charsets.UTF_8)).use { reader ->
+                if (reader.peek() != JsonToken.BEGIN_OBJECT) {
+                    throw InvalidBackupFileException()
+                }
+                var magic: String? = null
+                var version = 0
+                var settings: Settings? = null
+                var subscriptions: List<Subscription>? = null
+                var users: List<User>? = null
+                var trustedCertificates: List<TrustedCertificateBackup>? = null
+                var clientCertificates: List<ClientCertificateBackup>? = null
+                var hasNotifications = false
+
+                reader.beginObject()
+                while (reader.hasNext()) {
+                    when (reader.nextName()) {
+                        "magic" -> magic = if (reader.peek() == JsonToken.NULL) { reader.nextNull(); null } else reader.nextString()
+                        "version" -> version = if (reader.peek() == JsonToken.NULL) { reader.nextNull(); 0 } else reader.nextInt()
+                        "settings" -> settings = gson.fromJson(reader, Settings::class.java)
+                        "subscriptions" -> subscriptions = readList(reader, Subscription::class.java)
+                        "notifications" -> {
+                            if (reader.peek() == JsonToken.NULL) {
+                                reader.nextNull()
+                            } else if (reader.peek() == JsonToken.BEGIN_ARRAY) {
+                                hasNotifications = true
+                                reader.skipValue()
+                            } else {
+                                throw InvalidBackupFileException()
+                            }
+                        }
+                        "users" -> users = readList(reader, User::class.java)
+                        "trustedCertificates" -> trustedCertificates = readList(reader, TrustedCertificateBackup::class.java)
+                        "clientCertificates" -> clientCertificates = readList(reader, ClientCertificateBackup::class.java)
+                        else -> reader.skipValue()
+                    }
+                }
+                reader.endObject()
+
+                return Pair(
+                    BackupFile(
+                        magic = magic ?: "",
+                        version = version,
+                        settings = settings,
+                        subscriptions = subscriptions,
+                        notifications = null,
+                        users = users,
+                        trustedCertificates = trustedCertificates,
+                        clientCertificates = clientCertificates
+                    ),
+                    hasNotifications
+                )
+            }
         }
-        applySettings(backupFile.settings)
-        applySubscriptions(backupFile.subscriptions)
-        applyNotifications(backupFile.notifications)
-        applyUsers(backupFile.users)
-        applyTrustedCertificates(backupFile.trustedCertificates)
-        applyClientCertificates(backupFile.clientCertificates)
+    }
+
+    private fun <T> readList(reader: JsonReader, clazz: Class<T>): List<T>? {
+        if (reader.peek() == JsonToken.NULL) {
+            reader.nextNull()
+            return null
+        }
+        val list = mutableListOf<T>()
+        reader.beginArray()
+        while (reader.hasNext()) {
+            list.add(gson.fromJson(reader, clazz))
+        }
+        reader.endArray()
+        return list
     }
 
     private fun applySettings(settings: Settings?) {
@@ -140,76 +225,121 @@ class Backuper(val context: Context) {
         }
     }
 
-    private suspend fun applyNotifications(notifications: List<Notification>?) {
-        if (notifications == null) {
-            return
-        }
-        notifications.forEach { n ->
-            try {
-                val actions = if (n.actions != null) {
-                    n.actions.map { a ->
-                        io.heckel.ntfy.db.Action(
-                            id = a.id,
-                            action = a.action,
-                            label = a.label,
-                            clear = a.clear,
-                            url = a.url,
-                            method = a.method,
-                            headers = a.headers,
-                            body = a.body,
-                            intent = a.intent,
-                            extras = a.extras,
-                            value = a.value,
-                            progress = a.progress,
-                            error = a.error
-                        )
+    private suspend fun restoreNotifications(uri: Uri) {
+        val inputStream = resolver.openInputStream(uri) ?: throw Exception("Cannot open input stream")
+        inputStream.use { stream ->
+            JsonReader(stream.bufferedReader(Charsets.UTF_8)).use { reader ->
+                val batch = ArrayList<io.heckel.ntfy.db.Notification>(RESTORE_BATCH_SIZE)
+                reader.beginObject()
+                while (reader.hasNext()) {
+                    if (reader.nextName() == "notifications") {
+                        if (reader.peek() == JsonToken.NULL) {
+                            reader.nextNull()
+                        } else {
+                            reader.beginArray()
+                            while (reader.hasNext()) {
+                                val n = gson.fromJson<Notification?>(reader, Notification::class.java) ?: continue
+                                try {
+                                    batch.add(toDbNotification(n))
+                                    if (batch.size >= RESTORE_BATCH_SIZE) {
+                                        flushNotificationBatch(batch)
+                                    }
+                                } catch (e: Exception) {
+                                    Log.w(TAG, "Unable to restore notification ${n.id}: ${e.message}. Ignoring.", e)
+                                }
+                            }
+                            reader.endArray()
+                            flushNotificationBatch(batch)
+                        }
+                    } else {
+                        reader.skipValue()
                     }
-                } else {
-                    null
                 }
-                val attachment = if (n.attachment != null) {
-                    io.heckel.ntfy.db.Attachment(
-                        name = n.attachment.name,
-                        type = n.attachment.type,
-                        size = n.attachment.size,
-                        expires = n.attachment.expires,
-                        url = n.attachment.url,
-                        contentUri = n.attachment.contentUri,
-                        progress = n.attachment.progress,
-                    )
-                } else {
-                    null
-                }
-                val icon = if (n.icon != null && !n.icon.url.isNullOrEmpty()) {
-                    io.heckel.ntfy.db.Icon(
-                        url = n.icon.url,
-                        contentUri = n.icon.contentUri,
-                    )
-                } else {
-                    null
-                }
-                repository.addNotification(io.heckel.ntfy.db.Notification(
-                    id = n.id,
-                    subscriptionId = n.subscriptionId,
-                    timestamp = n.timestamp,
-                    sequenceId = n.sequenceId ?: n.id,
-                    title = n.title,
-                    message = n.message,
-                    contentType = n.contentType,
-                    encoding = n.encoding,
-                    notificationId = 0,
-                    priority = n.priority,
-                    tags = n.tags,
-                    click = n.click,
-                    icon = icon,
-                    actions = actions,
-                    attachment = attachment,
-                    deleted = n.deleted
-                ))
-            } catch (e: Exception) {
-                Log.w(TAG, "Unable to restore notification ${n.id}: ${e.message}. Ignoring.", e)
+                reader.endObject()
             }
         }
+    }
+
+    private suspend fun flushNotificationBatch(batch: MutableList<io.heckel.ntfy.db.Notification>) {
+        if (batch.isEmpty()) {
+            return
+        }
+        try {
+            repository.restoreNotifications(batch)
+        } catch (e: Exception) {
+            batch.forEach { n ->
+                try {
+                    repository.restoreNotification(n)
+                } catch (rowError: Exception) {
+                    Log.w(TAG, "Unable to restore notification ${n.id}: ${rowError.message}. Ignoring.", rowError)
+                }
+            }
+        } finally {
+            batch.clear()
+        }
+    }
+
+    private fun toDbNotification(n: Notification): io.heckel.ntfy.db.Notification {
+        val actions = if (n.actions != null) {
+            n.actions.map { a ->
+                io.heckel.ntfy.db.Action(
+                    id = a.id,
+                    action = a.action,
+                    label = a.label,
+                    clear = a.clear,
+                    url = a.url,
+                    method = a.method,
+                    headers = a.headers,
+                    body = a.body,
+                    intent = a.intent,
+                    extras = a.extras,
+                    value = a.value,
+                    progress = a.progress,
+                    error = a.error
+                )
+            }
+        } else {
+            null
+        }
+        val attachment = if (n.attachment != null) {
+            io.heckel.ntfy.db.Attachment(
+                name = n.attachment.name,
+                type = n.attachment.type,
+                size = n.attachment.size,
+                expires = n.attachment.expires,
+                url = n.attachment.url,
+                contentUri = n.attachment.contentUri,
+                progress = n.attachment.progress,
+            )
+        } else {
+            null
+        }
+        val icon = if (n.icon != null && !n.icon.url.isNullOrEmpty()) {
+            io.heckel.ntfy.db.Icon(
+                url = n.icon.url,
+                contentUri = n.icon.contentUri,
+            )
+        } else {
+            null
+        }
+        return io.heckel.ntfy.db.Notification(
+            id = n.id,
+            subscriptionId = n.subscriptionId,
+            timestamp = n.timestamp,
+            sequenceId = n.sequenceId ?: n.id,
+            title = n.title,
+            message = n.message,
+            contentType = n.contentType,
+            encoding = n.encoding,
+            notificationId = 0,
+            priority = n.priority,
+            tags = n.tags,
+            click = n.click,
+            icon = icon,
+            actions = actions,
+            attachment = attachment,
+            deleted = n.deleted
+        )
     }
 
     private suspend fun applyUsers(users: List<User>?) {
@@ -262,7 +392,7 @@ class Backuper(val context: Context) {
             version = FILE_VERSION,
             settings = if (withSettings) createSettings() else null,
             subscriptions = if (withSubscriptions) createSubscriptionList() else null,
-            notifications = if (withSubscriptions) createNotificationList() else null,
+            notifications = null, // Written directly to the JSON stream
             users = if (withUsers) createUserList() else null,
             trustedCertificates = if (withSettings) createTrustedCertificateList() else null,
             clientCertificates = if (withSettings) createClientCertificateList() else null
@@ -307,8 +437,7 @@ class Backuper(val context: Context) {
         }
     }
 
-    private suspend fun createNotificationList(): List<Notification> {
-        return repository.getNotifications().map { n ->
+    private fun toBackupNotification(n: io.heckel.ntfy.db.Notification): Notification = run {
             val actions = n.actions?.map { a ->
                 Action(
                     id = a.id,
@@ -364,7 +493,6 @@ class Backuper(val context: Context) {
                 attachment = attachment,
                 deleted = n.deleted
             )
-        }
     }
 
     private suspend fun createUserList(): List<User> {
@@ -399,6 +527,7 @@ class Backuper(val context: Context) {
     companion object {
         private const val FILE_MAGIC = "ntfy2586"
         private const val FILE_VERSION = 1
+        private const val RESTORE_BATCH_SIZE = 256
         private const val TAG = "NtfyExporter"
     }
 }
