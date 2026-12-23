@@ -12,13 +12,14 @@ import androidx.lifecycle.MediatorLiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.asLiveData
 import androidx.lifecycle.map
+import androidx.room.withTransaction
 import io.heckel.ntfy.msg.ApiService
 import io.heckel.ntfy.util.Log
 import io.heckel.ntfy.util.validUrl
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-class Repository(private val sharedPrefs: SharedPreferences, database: Database) {
+class Repository(private val sharedPrefs: SharedPreferences, private val database: Database) {
     private val subscriptionDao = database.subscriptionDao()
     private val notificationDao = database.notificationDao()
     private val userDao = database.userDao()
@@ -104,8 +105,28 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         updateConnectionDetails(subscription.baseUrl, ConnectionState.NOT_APPLICABLE)
     }
 
-    suspend fun getNotifications(): List<Notification> {
-        return notificationDao.list()
+    suspend fun <T> withBackupSnapshot(block: suspend () -> T): T = database.withTransaction { block() }
+
+    suspend fun forEachBackupNotification(consume: (Notification) -> Unit) {
+        val limit = 128
+        var page = notificationDao.firstBackupPage(limit)
+        while (page.isNotEmpty()) {
+            page.forEach(consume)
+            val last = page.last()
+            page = notificationDao.nextBackupPage(last.id, last.subscriptionId, limit)
+        }
+    }
+
+    @Suppress("RedundantSuspendModifier")
+    @WorkerThread
+    suspend fun restoreNotifications(notifications: List<Notification>) {
+        notificationDao.addAll(notifications)
+    }
+
+    @Suppress("RedundantSuspendModifier")
+    @WorkerThread
+    suspend fun restoreNotification(notification: Notification) {
+        notificationDao.add(notification)
     }
 
     fun getDeletedNotificationsWithAttachments(): List<Notification> {
