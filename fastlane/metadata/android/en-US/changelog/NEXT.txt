@@ -1,2 +1,2 @@
 Bug fixes + maintenance:
-* Fix copying multiple selected messages including their timestamps (#1926, thanks to @podtor for reporting)
+* Fix messages being skipped by the next poll when an earlier push was dropped (ntfy-android#221)

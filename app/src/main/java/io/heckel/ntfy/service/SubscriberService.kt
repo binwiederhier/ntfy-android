@@ -449,6 +449,7 @@ class SubscriberService : Service() {
                     dispatcher.dispatch(subscription, notification)
                 }
                 ApiService.EVENT_MESSAGE -> {
+                    repository.updateLastNotificationId(subscription.id, notification.id) // Stream reads move the cursor, even for duplicates
                     val added = repository.addNotification(notification)
                     if (added) {
                         dispatcher.dispatch(subscription, notification)

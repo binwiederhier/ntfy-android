@@ -69,6 +69,7 @@ import io.heckel.ntfy.util.isDarkThemeOn
 import io.heckel.ntfy.util.isIgnoringBatteryOptimizations
 import io.heckel.ntfy.util.isNetworkAvailable
 import io.heckel.ntfy.util.maybeSplitTopicUrl
+import io.heckel.ntfy.util.needsLocalNetworkPermission
 import io.heckel.ntfy.util.randomSubscriptionId
 import io.heckel.ntfy.util.shortUrl
 import io.heckel.ntfy.util.topicShortUrl
@@ -77,6 +78,7 @@ import io.heckel.ntfy.work.PollWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Date
 import java.util.concurrent.TimeUnit
@@ -382,18 +384,34 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
         schedulePeriodicDeleteWorker()
 
         // Permissions
-        maybeRequestNotificationPermission()
+        maybeRequestPermissions()
 
         // FIXME 2026-05-04: Remove this migration after 1 month
         migrateSubscriptionIconsFromCache()
     }
 
-    private fun maybeRequestNotificationPermission() {
-        // Android 13 (SDK 33) requires that we ask for permission to post notifications
-        // https://developer.android.com/develop/ui/views/notifications/notification-permission
+    private fun maybeRequestPermissions() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val permissions = mutableListOf<String>()
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_DENIED) {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
+            // Android 13 (SDK 33) requires that we ask for permission to post notifications
+            // https://developer.android.com/develop/ui/views/notifications/notification-permission
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_DENIED) {
+                permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+
+            // Existing subscriptions to self-hosted servers may be on the local network (new ones ask in AddFragment)
+            val hasSelfHostedSubscriptions = repository.getSubscriptions().any { it.baseUrl != appBaseUrl }
+            if (hasSelfHostedSubscriptions && needsLocalNetworkPermission(this@MainActivity)) {
+                permissions.add(Manifest.permission.ACCESS_LOCAL_NETWORK)
+            }
+
+            // Only one permission request can be active at a time, so we ask for everything at once
+            if (permissions.isNotEmpty()) {
+                withContext(Dispatchers.Main) {
+                    ActivityCompat.requestPermissions(this@MainActivity, permissions.toTypedArray(), 0)
+                }
+            }
         }
     }
 
