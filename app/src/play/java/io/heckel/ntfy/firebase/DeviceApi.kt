@@ -16,7 +16,7 @@ class DeviceApi(
     private val appBaseUrl: String
 ) {
     /**
-     * Registers the device's full state. A 404 means an old server without device delivery (or a lost row);
+     * Registers the device's full state. A 404 means a server without device delivery (old, or Firebase off); an unknown id gets a new row;
      * any other non-2xx carries its status, ntfy error code and Retry-After.
      */
     suspend fun register(request: DeviceRegistrationRequest, user: User?): DeviceRegistrationOutcome {

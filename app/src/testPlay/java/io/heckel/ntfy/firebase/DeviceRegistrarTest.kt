@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
 class DeviceRegistrarTest {
@@ -42,10 +43,38 @@ class DeviceRegistrarTest {
     }
 
     @Test
-    fun requestHasAllTopicsEvenAboveTheServerLimit() {
-        // The server rejects more than 100 topics (40070), which keeps the app on FCM topics, so none are lost
+    fun requestTopicsAreCappedAtTheServerLimit() {
+        // Above the limit, the app stays on FCM topics (see overLimit*), so the row only needs to stay current
         val many = (0 until 150).map { "t%03d".format(it) }
-        assertEquals(many, request(topics = many.reversed()).topics.map { it.topic })
+        assertEquals(many.take(100), request(topics = many.reversed()).topics.map { it.topic })
+    }
+
+    // FCM topic rounds
+
+    @Test
+    fun topicRoundsPickUpTopicsAddedMeanwhile() = runBlocking {
+        val subscriptions = mutableListOf("a")
+        val called = mutableListOf<String>()
+        val succeeded = DeviceRegistrar.forEachTopicInRounds({ subscriptions.toList() }) { topic ->
+            called.add(topic)
+            if (topic == "a") subscriptions.add("b") // Subscribed while the first round runs
+            true
+        }
+        assertTrue(succeeded)
+        assertEquals(listOf("a", "b"), called)
+    }
+
+    @Test
+    fun topicRoundsStopOnFailure() = runBlocking {
+        val subscriptions = mutableListOf("a")
+        val called = mutableListOf<String>()
+        val succeeded = DeviceRegistrar.forEachTopicInRounds({ subscriptions.toList() }) { topic ->
+            called.add(topic)
+            subscriptions.add("b")
+            false
+        }
+        assertFalse(succeeded)
+        assertEquals(listOf("a"), called)
     }
 
     @Test
@@ -192,17 +221,17 @@ class DeviceRegistrarTest {
 
     @Test
     fun subscribeSucceededReportsTopic() {
-        val (state, reportTopic) = DeviceRegistrar.afterFcmSubscribe(succeeded = true, state = onDevice(needsFcmUnsubscribe = true))
-        assertTrue(reportTopic)
+        val (state, actions) = DeviceRegistrar.afterFcmSubscribe(succeeded = true, state = onDevice(needsFcmUnsubscribe = true))
+        assertEquals(SwitchActions(report = DeviceDelivery.TOPIC), actions)
         assertEquals(DeviceDelivery.TOPIC, state.delivery)
         assertFalse(state.needsFcmUnsubscribe)
     }
 
     @Test
-    fun subscribeFailedStaysOnDeviceAndRetriesNextTime() {
+    fun subscribeFailedStaysOnDeviceAndRetries() {
         val before = onDevice().copy(fingerprint = "fp", lastRegisteredAt = now)
-        val (state, reportTopic) = DeviceRegistrar.afterFcmSubscribe(succeeded = false, state = before)
-        assertFalse(reportTopic)
+        val (state, actions) = DeviceRegistrar.afterFcmSubscribe(succeeded = false, state = before)
+        assertEquals(SwitchActions(retry = true), actions) // Else nothing tries again before the next open or change
         assertEquals(DeviceDelivery.DEVICE, state.delivery)
         assertNull(state.fingerprint) // So the next trigger registers (and tries again) even within 3h
     }
@@ -283,6 +312,27 @@ class DeviceRegistrarTest {
         val (state, actions) = decide(failed(status = 429, code = 42912, retryAfterMillis = 60_000L))
         assertEquals(DeviceDelivery.TOPIC, state.delivery)
         assertEquals(SwitchActions(retry = true, retryAfterMillis = 60_000L), actions)
+    }
+
+    // More than 100 topics
+
+    @Test
+    fun overLimitOnTopicStaysOnTopicEvenIfServerWantsDevice() {
+        val (state, actions) = decide(registered(wants = DeviceDelivery.DEVICE), overLimit = true)
+        assertEquals(DeviceDelivery.TOPIC, state.delivery)
+        assertEquals(SwitchActions(), actions)
+    }
+
+    @Test
+    fun overLimitOnDeviceGoesBackToTopic() {
+        val (_, actions) = decide(registered(wants = DeviceDelivery.DEVICE), state = onDevice(), overLimit = true)
+        assertEquals(SwitchActions(subscribeFcmTopics = true), actions)
+    }
+
+    @Test
+    fun overLimitBeatsAlwaysDevice() {
+        val (_, actions) = decide(registered(wants = DeviceDelivery.DEVICE), alwaysDevice = true, overLimit = true)
+        assertEquals(SwitchActions(), actions)
     }
 
     // Always use device delivery (experimental setting)
@@ -400,9 +450,10 @@ class DeviceRegistrarTest {
         outcome: DeviceRegistrationOutcome,
         state: DeviceState = DeviceState(),
         reported: DeviceDelivery? = null,
-        alwaysDevice: Boolean = false
+        alwaysDevice: Boolean = false,
+        overLimit: Boolean = false
     ): Pair<DeviceState, SwitchActions> {
-        return DeviceRegistrar.decide(outcome, state, reported ?: state.delivery, alwaysDevice, "fp", now)
+        return DeviceRegistrar.decide(outcome, state, reported ?: state.delivery, alwaysDevice, overLimit, "fp", now)
     }
 
     companion object {

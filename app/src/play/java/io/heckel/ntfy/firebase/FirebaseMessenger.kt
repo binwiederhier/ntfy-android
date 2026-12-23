@@ -46,11 +46,16 @@ class FirebaseMessenger {
      * Asks FCM for this app's registration. With installation IDs enabled (manifest), FCM answers through
      * FirebaseService.onRegistered with the FID, also if it did not change.
      */
-    fun register() {
-        val firebase = maybeInstance() ?: return
+    fun register(onFailure: () -> Unit) {
+        val firebase = maybeInstance()
+        if (firebase == null) {
+            onFailure()
+            return
+        }
         firebase.register()
             .addOnFailureListener { e ->
                 Log.w(TAG, "Firebase registration failed: ${e.message}", e)
+                onFailure()
             }
     }
 

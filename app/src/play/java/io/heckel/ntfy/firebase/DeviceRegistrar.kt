@@ -101,7 +101,9 @@ class DeviceRegistrar private constructor(
             active = true
             if (!fidRequested) {
                 fidRequested = true
-                messenger.register()
+                messenger.register(onFailure = {
+                    scope.launch { fidRequested = false } // Ask again the next time the app comes to the foreground
+                })
             }
             runRegistration(force = false)
             scheduleRefresh()
@@ -185,7 +187,8 @@ class DeviceRegistrar private constructor(
                     Log.w(TAG, "Server rejected ${outcome.response.rejected.size} topic(s) for push: ${outcome.response.rejected.joinToString { "${it.topic} (${it.code})" }}")
                 }
                 val alwaysDevice = repository.getAlwaysDeviceDelivery()
-                Pair(outcome, decide(outcome, loadState(), reported, alwaysDevice, fingerprint, System.currentTimeMillis()))
+                val overLimit = fcmTopics(currentSubscriptions(), appBaseUrl).size > MAX_TOPICS
+                Pair(outcome, decide(outcome, loadState(), reported, alwaysDevice, overLimit, fingerprint, System.currentTimeMillis()))
             }
             is RegistrationPlan.Delete -> {
                 val outcome = api.delete(plan.id, user)
@@ -214,9 +217,12 @@ class DeviceRegistrar private constructor(
         if (actions.subscribeFcmTopics) {
             // Still in flight until the subscribes are done, so nothing reports a delivery in between
             val succeeded = forEachFcmTopic(subscribe = true)
-            val (afterState, reportTopic) = afterFcmSubscribe(succeeded, loadState())
+            val (afterState, afterActions) = afterFcmSubscribe(succeeded, loadState())
             saveState(afterState)
-            return if (reportTopic) FollowUp(report = null) else null
+            if (afterActions.retry) {
+                scheduleRetry(afterActions.retryAfterMillis)
+            }
+            return afterActions.report?.let { FollowUp(report = it) }
         }
         return actions.report?.let { FollowUp(report = it) }
     }
@@ -274,9 +280,9 @@ class DeviceRegistrar private constructor(
      * foreground service keepalive), or finish a failed unsubscribe.
      */
     private fun syncFcmTopics() {
-        val state = loadState()
         scope.launch {
             messenger.subscribeAndWait(ApiService.CONTROL_TOPIC)
+            val state = loadState() // After the await: a registration may have switched meanwhile
             if (state.usesFcmTopics) {
                 forEachFcmTopic(subscribe = true)
             } else if (state.needsFcmUnsubscribe) {
@@ -297,17 +303,13 @@ class DeviceRegistrar private constructor(
         Log.d(TAG, "Left all FCM topics")
     }
 
-    /** Subscribes or unsubscribes all FCM topics at once; true if every call worked. */
+    /** Subscribes or unsubscribes all FCM topics; true if every call worked. */
     private suspend fun forEachFcmTopic(subscribe: Boolean): Boolean {
-        val topics = fcmTopics(currentSubscriptions(), appBaseUrl)
-        val results = coroutineScope {
-            topics.map { topic ->
-                async {
-                    if (subscribe) messenger.subscribeAndWait(topic) else messenger.unsubscribeAndWait(topic)
-                }
-            }.awaitAll()
+        val currentTopics = suspend { fcmTopics(currentSubscriptions(), appBaseUrl) }
+        val call: suspend (String) -> Boolean = { topic ->
+            if (subscribe) messenger.subscribeAndWait(topic) else messenger.unsubscribeAndWait(topic)
         }
-        return results.all { it }
+        return forEachTopicInRounds(currentTopics, call)
     }
 
     private fun isFcmTopic(subscription: Subscription): Boolean {
@@ -332,6 +334,7 @@ class DeviceRegistrar private constructor(
     )
 
     companion object {
+        const val MAX_TOPICS = 100 // Server limit per device (40070 above it)
         const val REFRESH_INTERVAL_MILLIS = 3 * 3600 * 1000L
         const val RETRY_BASE_DELAY_MILLIS = 30_000L
         const val RETRY_MAX_DELAY_MILLIS = 3600 * 1000L
@@ -378,7 +381,7 @@ class DeviceRegistrar private constructor(
 
         /**
          * Full state, every time: the server replaces what it has. Sorted, so the fingerprint only changes with the state.
-         * All topics, even above the server's limit: it rejects those (40070), which keeps the app on FCM topics.
+         * At most MAX_TOPICS: above that the app stays on FCM topics (see decide), and the row only has to stay current.
          */
         fun makeRequest(
             subscriptions: List<DeviceSubscription>,
@@ -389,6 +392,7 @@ class DeviceRegistrar private constructor(
             delivery: DeviceDelivery
         ): DeviceRegistrationRequest {
             val topics = fcmTopics(subscriptions, appBaseUrl)
+                .take(MAX_TOPICS)
                 .map { DeviceTopic(it) }
             return DeviceRegistrationRequest(
                 id = id,
@@ -411,6 +415,29 @@ class DeviceRegistrar private constructor(
                 .map { it.topic }
                 .distinct()
                 .sorted()
+        }
+
+        /**
+         * Runs the call for every topic at once, then again for topics added meanwhile (the list is read per round), so
+         * a subscription added during a switch isn't left on the wrong path. True if every call worked.
+         */
+        suspend fun forEachTopicInRounds(currentTopics: suspend () -> List<String>, call: suspend (String) -> Boolean): Boolean {
+            val handled = mutableSetOf<String>()
+            while (true) {
+                val topics = currentTopics().filter { it !in handled }
+                if (topics.isEmpty()) {
+                    return true
+                }
+                val results = coroutineScope {
+                    topics.map { topic ->
+                        async { call(topic) }
+                    }.awaitAll()
+                }
+                if (!results.all { it }) {
+                    return false
+                }
+                handled.addAll(topics)
+            }
         }
 
         fun isValidFid(fid: String): Boolean {
@@ -437,13 +464,15 @@ class DeviceRegistrar private constructor(
 
         /**
          * The switching rules. `reported` is the delivery the request carried, `alwaysDevice`
-         * the experimental setting that overrides the server's value.
+         * the experimental setting that overrides the server's value. `overLimit` (more than MAX_TOPICS topics) overrides
+         * both: device delivery would only cover the registered topics, so the app stays on FCM topics.
          */
         fun decide(
             outcome: DeviceRegistrationOutcome,
             state: DeviceState,
             reported: DeviceDelivery,
             alwaysDevice: Boolean,
+            overLimit: Boolean,
             fingerprint: String,
             now: Long
         ): Pair<DeviceState, SwitchActions> {
@@ -456,7 +485,11 @@ class DeviceRegistrar private constructor(
                         next = next.copy(id = response.id)
                     }
                     next = next.copy(lastRegisteredAt = now, fingerprint = fingerprint)
-                    val wanted = if (alwaysDevice) DeviceDelivery.DEVICE else response.requestedDelivery
+                    val wanted = when {
+                        overLimit -> DeviceDelivery.TOPIC
+                        alwaysDevice -> DeviceDelivery.DEVICE
+                        else -> response.requestedDelivery
+                    }
                     when {
                         state.delivery == DeviceDelivery.TOPIC && wanted == DeviceDelivery.DEVICE && reported == DeviceDelivery.DEVICE -> {
                             // The server knows we're on device delivery now; only then leave the FCM topics
@@ -512,14 +545,14 @@ class DeviceRegistrar private constructor(
 
         /**
          * After subscribing all FCM topics on the way back to topic. Only if every subscribe worked is the app on topic
-         * and reports it; else it stays on device delivery and the next registration (open, change, refresh) tries again.
+         * and reports it; else it stays on device delivery and retries with backoff.
          */
-        fun afterFcmSubscribe(succeeded: Boolean, state: DeviceState): Pair<DeviceState, Boolean> {
+        fun afterFcmSubscribe(succeeded: Boolean, state: DeviceState): Pair<DeviceState, SwitchActions> {
             val next = state.copy(fingerprint = null)
             if (!succeeded) {
-                return Pair(next, false)
+                return Pair(next, SwitchActions(retry = true))
             }
-            return Pair(next.copy(delivery = DeviceDelivery.TOPIC, needsFcmUnsubscribe = false), true)
+            return Pair(next.copy(delivery = DeviceDelivery.TOPIC, needsFcmUnsubscribe = false), SwitchActions(report = DeviceDelivery.TOPIC))
         }
 
         /**
