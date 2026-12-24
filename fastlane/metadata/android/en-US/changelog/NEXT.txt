@@ -1,3 +1,6 @@
+Features:
+* Include the message title when copying selected messages, so a copied alert keeps its context
+
 Bug fixes + maintenance:
 * Fix messages being skipped by the next poll when an earlier push was dropped (ntfy-android#221)
 * Fix long messages staying truncated on subscriptions without instant delivery (#1515, ntfy-android#186, thanks to @lerrrii for reporting, and @tomballgithub for the contribution)

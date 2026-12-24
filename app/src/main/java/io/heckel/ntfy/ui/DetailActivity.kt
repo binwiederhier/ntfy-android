@@ -47,6 +47,7 @@ import io.heckel.ntfy.util.dangerButton
 import io.heckel.ntfy.util.decodeMessage
 import io.heckel.ntfy.util.displayName
 import io.heckel.ntfy.util.formatDateShort
+import io.heckel.ntfy.util.formatTitle
 import io.heckel.ntfy.util.isDarkThemeOn
 import io.heckel.ntfy.util.randomSubscriptionId
 import io.heckel.ntfy.util.topicShortUrl
@@ -974,7 +975,10 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
         lifecycleScope.launch(Dispatchers.IO) {
             val content = adapter.selected.joinToString("\n\n") { notificationId ->
                 val notification = repository.getNotification(notificationId)
-                notification?.let { decodeMessage(it) }.orEmpty() // Message only, no timestamp, see ntfy#1926
+                notification?.let {
+                    // Title line (with tag emojis, as on the card) if there is one, then the message; no timestamp, see ntfy#1926
+                    if (it.title != "") formatTitle(it) + "\n" + decodeMessage(it) else decodeMessage(it)
+                }.orEmpty()
             }
             runOnUiThread {
                 copyToClipboard(this@DetailActivity, "notifications", content)
