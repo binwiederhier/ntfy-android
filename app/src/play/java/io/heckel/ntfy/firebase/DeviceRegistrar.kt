@@ -119,7 +119,7 @@ class DeviceRegistrar private constructor(
     }
 
     /** A subscription was added: subscribe its FCM topic, but only while the app is on FCM topics. */
-    fun subscribeFcmTopic(subscription: Subscription) {
+    fun maybeSubscribeFcmTopic(subscription: Subscription) {
         scope.launch {
             if (isFcmTopic(subscription) && loadState().usesFcmTopics) {
                 messenger.subscribeAndWait(subscription.topic)
@@ -132,7 +132,7 @@ class DeviceRegistrar private constructor(
      * earlier, the retry only sees the remaining subscriptions and would leave this one behind. UnifiedPush
      * subscriptions are included, since older versions subscribed them when restoring a backup.
      */
-    fun unsubscribeFcmTopic(subscription: Subscription) {
+    fun maybeUnsubscribeFcmTopic(subscription: Subscription) {
         scope.launch {
             if (subscription.baseUrl == appBaseUrl) {
                 messenger.unsubscribeAndWait(subscription.topic)

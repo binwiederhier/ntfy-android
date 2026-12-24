@@ -25,11 +25,11 @@ class DeviceRegistrar private constructor() {
         // No Firebase, nothing to refresh
     }
 
-    fun subscribeFcmTopic(subscription: Subscription) {
+    fun maybeSubscribeFcmTopic(subscription: Subscription) {
         // No Firebase, no FCM topics
     }
 
-    fun unsubscribeFcmTopic(subscription: Subscription) {
+    fun maybeUnsubscribeFcmTopic(subscription: Subscription) {
         // No Firebase, no FCM topics
     }
 

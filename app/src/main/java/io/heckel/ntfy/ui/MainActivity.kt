@@ -743,7 +743,7 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
         viewModel.add(subscription)
 
         // Subscribe to Firebase topic if ntfy.sh (even if instant, just to be sure!), while on FCM topic delivery
-        DeviceRegistrar.getInstance(this).subscribeFcmTopic(subscription)
+        DeviceRegistrar.getInstance(this).maybeSubscribeFcmTopic(subscription)
 
         // Fetch cached messages
         lifecycleScope.launch(Dispatchers.IO) {

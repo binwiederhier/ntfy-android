@@ -41,7 +41,7 @@ class SubscriptionsViewModel(private val repository: Repository) : ViewModel() {
             }
         }
         // Unsubscribe from Firebase if this is the default ntfy.sh server
-        DeviceRegistrar.getInstance(context).unsubscribeFcmTopic(subscription)
+        DeviceRegistrar.getInstance(context).maybeUnsubscribeFcmTopic(subscription)
     }
 
     suspend fun get(baseUrl: String, topic: String): Subscription? {

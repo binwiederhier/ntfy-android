@@ -248,7 +248,7 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
                 repository.addSubscription(subscription)
 
                 // Subscribe to Firebase topic if ntfy.sh (even if instant, just to be sure!), while on FCM topic delivery
-                registrar.subscribeFcmTopic(subscription)
+                registrar.maybeSubscribeFcmTopic(subscription)
 
                 // Fetch cached messages
                 try {
@@ -922,7 +922,7 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
                 GlobalScope.launch(Dispatchers.IO) {
                     val subscription = repository.getSubscription(subscriptionId) ?: return@launch
                     repository.removeSubscription(subscription)
-                    registrar.unsubscribeFcmTopic(subscription)
+                    registrar.maybeUnsubscribeFcmTopic(subscription)
                 }
                 finish()
             }
