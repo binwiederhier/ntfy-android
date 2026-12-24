@@ -36,6 +36,7 @@ import io.heckel.ntfy.db.User
 import io.heckel.ntfy.service.SubscriberServiceManager
 import io.heckel.ntfy.up.Distributor
 import io.heckel.ntfy.util.*
+import io.heckel.ntfy.work.DeleteWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -308,6 +309,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                 override fun putString(key: String?, value: String?) {
                     val seconds = value?.toLongOrNull() ?:return
                     repository.setAutoDeleteSeconds(seconds)
+                    DeleteWorker.runOnce(requireContext())
                 }
                 override fun getString(key: String?, defValue: String?): String {
                     return repository.getAutoDeleteSeconds().toString()

@@ -26,6 +26,7 @@ import io.heckel.ntfy.msg.DownloadAttachmentWorker
 import io.heckel.ntfy.msg.NotificationService
 import io.heckel.ntfy.service.SubscriberServiceManager
 import io.heckel.ntfy.util.*
+import io.heckel.ntfy.work.DeleteWorker
 import kotlinx.coroutines.*
 import java.io.File
 import java.io.IOException
@@ -300,7 +301,13 @@ class DetailSettingsActivity : AppCompatActivity() {
             pref?.preferenceDataStore = object : PreferenceDataStore() {
                 override fun putString(key: String?, value: String?) {
                     val seconds = value?.toLongOrNull() ?:return
-                    save(subscription.copy(autoDelete = seconds))
+                    val newSubscription = subscription.copy(autoDelete = seconds)
+                    val appContext = requireContext().applicationContext
+                    subscription = newSubscription
+                    lifecycleScope.launch(Dispatchers.IO) {
+                        repository.updateSubscription(newSubscription)
+                        DeleteWorker.runOnce(appContext) // After saving, so the worker sees the new value
+                    }
                 }
                 override fun getString(key: String?, defValue: String?): String {
                     return subscription.autoDelete.toString()
