@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Managed configuration (Android Enterprise / device owner): lets an admin preset the default server, e.g. for UnifiedPush -->
+<restrictions xmlns:android="http://schemas.android.com/apk/res/android">
+    <restriction
+        android:key="default_base_url"
+        android:title="@string/settings_general_default_base_url_title"
+        android:restrictionType="string" />
+</restrictions>
