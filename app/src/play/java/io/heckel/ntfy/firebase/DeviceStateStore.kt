@@ -1,5 +1,8 @@
 package io.heckel.ntfy.firebase
 
+import android.util.AtomicFile
+import androidx.core.util.readText
+import androidx.core.util.writeText
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import io.heckel.ntfy.util.Log
@@ -9,11 +12,12 @@ import java.io.File
  * Loads and saves the DeviceState as JSON. The app keeps the file in noBackupFilesDir: a backup restored
  * to another phone must not reuse this device's id (the server would move the row to the other phone's FID).
  */
-class DeviceStateStore(private val file: File) {
+class DeviceStateStore(file: File) {
+    private val file = AtomicFile(file)
     private val gson = Gson()
 
     fun load(): DeviceState {
-        if (!file.exists()) {
+        if (!file.baseFile.exists()) {
             return DeviceState()
         }
         val json = try {
@@ -40,12 +44,7 @@ class DeviceStateStore(private val file: File) {
             fingerprint = state.fingerprint
         )
         try {
-            // Write and rename, so a crash mid-write never leaves a half-written file behind
-            val tmp = File(file.parentFile, "${file.name}.tmp")
-            tmp.writeText(gson.toJson(json))
-            if (!tmp.renameTo(file)) {
-                Log.w(TAG, "Cannot rename device state file")
-            }
+            file.writeText(gson.toJson(json)) // AtomicFile: a crash mid-write never leaves a half-written file behind
         } catch (e: Exception) {
             Log.w(TAG, "Cannot write device state: ${e.message}")
         }
