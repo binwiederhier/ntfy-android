@@ -129,6 +129,7 @@ class DetailAdapter(private val activity: Activity, private val lifecycleScope: 
                 messageView.text = message
             }
             messageView.movementMethod = BetterLinkMovementMethod.getInstance()
+            setJustified(messageView, repository.getJustifyMessagesEnabled())
             messageView.setOnClickListener {
                 // Click & Long-click listeners on the text as well, because "autoLink=web" makes them
                 // clickable, and so we cannot rely on the underlying card to perform the action.

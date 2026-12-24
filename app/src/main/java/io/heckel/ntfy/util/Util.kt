@@ -18,10 +18,14 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.OpenableColumns
 import android.text.Editable
+import android.text.Layout
+import android.text.Spanned
 import android.text.TextWatcher
+import android.text.style.ClickableSpan
 import android.util.Base64
 import android.view.View
 import android.widget.Button
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
@@ -564,4 +568,24 @@ fun deriveNotificationId(baseUrl: String, topic: String, sequenceId: String): In
 fun isNetworkAvailable(context: Context): Boolean {
     val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     return connectivityManager.activeNetwork != null
+}
+
+/**
+ * Justifies the current text of the view, or stops justifying it. To be called every time after setting the text and
+ * the movement method.
+ *
+ * With a movement method the text is a Spannable, which TextView lays out with DynamicLayout. Android 14 breaks the
+ * lines of a DynamicLayout as justified, but draws them unjustified and cut off at the edge. Without links, the movement
+ * method is not needed, so it is removed here. Messages with links must keep it, so they are not justified.
+ */
+fun setJustified(textView: TextView, justified: Boolean) {
+    val text = textView.text
+    val hasLinks = text is Spanned && text.getSpans(0, text.length, ClickableSpan::class.java).isNotEmpty()
+    if (justified && !hasLinks) {
+        textView.justificationMode = Layout.JUSTIFICATION_MODE_INTER_WORD
+        textView.movementMethod = null
+        textView.setText(text, TextView.BufferType.NORMAL)
+    } else {
+        textView.justificationMode = Layout.JUSTIFICATION_MODE_NONE
+    }
 }
