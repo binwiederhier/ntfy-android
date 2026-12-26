@@ -21,10 +21,6 @@ class DeviceRegistrar private constructor() {
         // No Firebase, nothing to register
     }
 
-    fun appWentToBackground() {
-        // No Firebase, nothing to refresh
-    }
-
     fun maybeSubscribeFcmTopic(subscription: Subscription) {
         // No Firebase, no FCM topics
     }

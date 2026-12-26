@@ -6,6 +6,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
+import androidx.work.workDataOf
 import io.heckel.ntfy.BuildConfig
 import io.heckel.ntfy.R
 import io.heckel.ntfy.db.Repository
@@ -47,14 +48,11 @@ class DeviceRegistrar private constructor(
     // Only touched on the scope's dispatcher
     private var cachedState: DeviceState? = null
     private var fid: String? = null
-    private var active = false
     private var fidRequested = false
     private var inFlight = false
-    private var rerunPending = false
-    private var rerunForce = false
+    private var pending = false
+    private var pendingForce = false
     private var debounceJob: Job? = null
-    private var retryJob: Job? = null
-    private var refreshJob: Job? = null
     private var retryAttempt = 0
 
     /**
@@ -69,6 +67,7 @@ class DeviceRegistrar private constructor(
             }
             Log.d(TAG, "Firebase installation ID received: ${fid.take(8)}...")
             this@DeviceRegistrar.fid = fid
+            saveState(loadState().copy(fid = fid))
             syncFcmTopics()
             runRegistration(force = false)
         }
@@ -93,12 +92,11 @@ class DeviceRegistrar private constructor(
     }
 
     /**
-     * App came to the foreground: ask FCM for the FID once per process, register if the last registration is older
-     * than REFRESH_INTERVAL_MILLIS (or the state changed), and keep refreshing every ~3h while in the foreground.
+     * App came to the foreground: ask FCM for the FID once per process, and register if the last registration is
+     * older than REFRESH_INTERVAL_MILLIS (or the state changed).
      */
     fun appBecameActive() {
         scope.launch {
-            active = true
             if (!fidRequested) {
                 fidRequested = true
                 messenger.register(onFailure = {
@@ -106,16 +104,15 @@ class DeviceRegistrar private constructor(
                 })
             }
             runRegistration(force = false)
-            scheduleRefresh()
         }
     }
 
-    fun appWentToBackground() {
-        scope.launch {
-            active = false
-            refreshJob?.cancel()
-            refreshJob = null
-        }
+    /** The retry worker fired: register again, continuing the backoff where the (maybe killed) process left off. */
+    suspend fun retry(attempt: Int) {
+        scope.async {
+            retryAttempt = maxOf(retryAttempt, attempt)
+            runRegistration(force = true)
+        }.await()
     }
 
     /** A subscription was added: subscribe its FCM topic, but only while the app is on FCM topics. */
@@ -142,32 +139,43 @@ class DeviceRegistrar private constructor(
 
     // Registration
 
-    /** `report` overrides the reported delivery once, for the first step of a switch to device. */
-    private suspend fun runRegistration(force: Boolean, report: DeviceDelivery? = null) {
+    /**
+     * Runs one registration at a time. A trigger during a run only marks it pending, so a burst ends in one more run.
+     * The second step of a switch (`report`) runs right after the first, before anything pending.
+     */
+    private suspend fun runRegistration(force: Boolean) {
+        pending = true
+        pendingForce = pendingForce || force
         if (inFlight) {
-            rerunPending = true
-            rerunForce = rerunForce || force
             return
         }
         inFlight = true
-        val followUp = try {
-            register(force, report)
-        } catch (e: Exception) {
-            Log.w(TAG, "Device registration failed unexpectedly: ${e.message}", e)
-            null
+        try {
+            var report: DeviceDelivery? = null
+            while (report != null || pending) {
+                val forced = report != null || pendingForce
+                if (report == null) {
+                    pending = false
+                    pendingForce = false
+                }
+                report = try {
+                    register(forced, report)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Device registration failed unexpectedly: ${e.message}", e)
+                    null
+                }
+            }
         } finally {
             inFlight = false
         }
-        if (followUp != null) {
-            runRegistration(force = true, report = followUp.report)
-        } else {
-            runPending()
-        }
     }
 
-    /** One registration (or delete) and its side effects. Returns what to register next right away, if anything. */
-    private suspend fun register(force: Boolean, report: DeviceDelivery?): FollowUp? {
-        val fid = fid
+    /**
+     * One registration (or delete) and its side effects. `report` overrides the reported delivery once, for the second
+     * step of a switch. Returns the delivery to report right away in a second step, if any.
+     */
+    private suspend fun register(force: Boolean, report: DeviceDelivery?): DeviceDelivery? {
+        val fid = fid ?: loadState().fid
         if (fid == null) {
             Log.d(TAG, "No Firebase installation ID yet, not registering")
             return null
@@ -210,9 +218,7 @@ class DeviceRegistrar private constructor(
             scheduleRetry(actions.retryAfterMillis)
         } else {
             retryAttempt = 0
-            retryJob?.cancel()
-            retryJob = null
-            scheduleRefresh()
+            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME_RETRY)
         }
         if (actions.subscribeFcmTopics) {
             // Still in flight until the subscribes are done, so nothing reports a delivery in between
@@ -222,42 +228,17 @@ class DeviceRegistrar private constructor(
             if (afterActions.retry) {
                 scheduleRetry(afterActions.retryAfterMillis)
             }
-            return afterActions.report?.let { FollowUp(report = it) }
+            return afterActions.report
         }
-        return actions.report?.let { FollowUp(report = it) }
+        return actions.report
     }
 
-    private suspend fun runPending() {
-        if (!rerunPending) {
-            return
-        }
-        val force = rerunForce
-        rerunPending = false
-        rerunForce = false
-        runRegistration(force)
-    }
-
+    /** Through WorkManager, so the retry survives the process being killed and waits for a network. */
     private fun scheduleRetry(retryAfterMillis: Long?) {
         val delayMillis = retryDelay(retryAttempt, Random.nextDouble(), retryAfterMillis)
         retryAttempt++
         Log.d(TAG, "Retrying registration in ${delayMillis / 1000}s")
-        retryJob?.cancel()
-        retryJob = scope.launch {
-            delay(delayMillis)
-            scope.launch { runRegistration(force = true) } // Outside the retry job, which the registration itself cancels
-        }
-    }
-
-    /** Periodic refresh while the app is in the foreground, so server-side flips reach running apps too. */
-    private fun scheduleRefresh() {
-        if (!active) {
-            return
-        }
-        refreshJob?.cancel()
-        refreshJob = scope.launch {
-            delay(refreshDelay(Random.nextDouble()))
-            scope.launch { runRegistration(force = true) } // Outside the refresh job, which the registration itself cancels
-        }
+        WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME_RETRY, ExistingWorkPolicy.REPLACE, retryWork(delayMillis, retryAttempt))
     }
 
     /** Covers messages that fell between the two paths during a switch: polls all subscriptions since lastNotificationId. */
@@ -329,10 +310,6 @@ class DeviceRegistrar private constructor(
         stateStore.save(state)
     }
 
-    private data class FollowUp(
-        val report: DeviceDelivery? // Null: register with the stored delivery
-    )
-
     companion object {
         const val MAX_TOPICS = Repository.MAX_APP_BASE_URL_SUBSCRIPTIONS // Server limit per device (40070 above it)
         const val REFRESH_INTERVAL_MILLIS = 3 * 3600 * 1000L
@@ -345,8 +322,9 @@ class DeviceRegistrar private constructor(
         private const val DEBOUNCE_DELAY_MILLIS = 2_000L
         private const val POLL_ALL_DELAY_MILLIS = 60_000L
         private const val WORK_NAME_POLL_ALL_AFTER_SWITCH = "NtfyPollWorkerAfterSwitch"
+        private const val WORK_NAME_RETRY = "NtfyDeviceRegistrationRetry"
         private const val MAX_RETRY_EXPONENT = 20
-        private const val REFRESH_JITTER = 0.1
+        private const val RETRY_AFTER_JITTER = 0.1
 
         // Registration failures that send a device on device delivery back to FCM topics, besides any permanent 4xx (see
         // isPermanent, e.g. 401 or too many topics): too many new devices (42912), registry full (50702)
@@ -438,6 +416,17 @@ class DeviceRegistrar private constructor(
                 }
                 handled.addAll(topics)
             }
+        }
+
+        fun retryWork(delayMillis: Long, attempt: Int): OneTimeWorkRequest {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+            return OneTimeWorkRequest.Builder(DeviceRegistrationWorker::class.java)
+                .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
+                .setConstraints(constraints)
+                .setInputData(workDataOf(DeviceRegistrationWorker.KEY_ATTEMPT to attempt))
+                .build()
         }
 
         fun isValidFid(fid: String): Boolean {
@@ -584,12 +573,7 @@ class DeviceRegistrar private constructor(
             if (retryAfterMillis == null || retryAfterMillis <= 0) {
                 return backoff
             }
-            return maxOf(backoff, (retryAfterMillis * (1 + random * REFRESH_JITTER)).toLong())
-        }
-
-        /** REFRESH_INTERVAL_MILLIS +-10%, so running apps don't refresh in lockstep. `random` is in [0, 1). */
-        fun refreshDelay(random: Double): Long {
-            return (REFRESH_INTERVAL_MILLIS * (1 - REFRESH_JITTER + 2 * REFRESH_JITTER * random)).toLong()
+            return maxOf(backoff, (retryAfterMillis * (1 + random * RETRY_AFTER_JITTER)).toLong())
         }
 
         private fun describe(outcome: DeviceRegistrationOutcome): String {

@@ -148,7 +148,8 @@ data class DeviceState(
     val delivery: DeviceDelivery = DeviceDelivery.TOPIC, // What the app does now, and reports as "delivery"
     val needsFcmUnsubscribe: Boolean = false, // On device delivery, leaving all FCM topics has not fully worked yet
     val lastRegisteredAt: Long? = null, // Millis
-    val fingerprint: String? = null // Hash of the last registered state (topics, FID, delivery, version, credentials)
+    val fingerprint: String? = null, // Hash of the last registered state (topics, FID, delivery, version, credentials)
+    val fid: String? = null // Last FID from FCM, so a retry in a new process (no onRegistered yet) can register
 ) {
     val usesFcmTopics: Boolean
         get() = delivery == DeviceDelivery.TOPIC

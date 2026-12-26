@@ -1,5 +1,6 @@
 package io.heckel.ntfy.firebase
 
+import androidx.work.NetworkType
 import io.heckel.ntfy.util.sha256
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -394,10 +395,11 @@ class DeviceRegistrarTest {
     }
 
     @Test
-    fun refreshDelayIsJitteredAroundThreeHours() {
-        assertEquals(3 * hour * 9 / 10, DeviceRegistrar.refreshDelay(random = 0.0))
-        assertEquals(3 * hour, DeviceRegistrar.refreshDelay(random = 0.5))
-        assertTrue(DeviceRegistrar.refreshDelay(random = 0.999) < 3 * hour * 11 / 10)
+    fun retryWorkWaitsForNetworkAndCarriesTheAttempt() {
+        val work = DeviceRegistrar.retryWork(delayMillis = 45_000L, attempt = 3)
+        assertEquals(45_000L, work.workSpec.initialDelay)
+        assertEquals(NetworkType.CONNECTED, work.workSpec.constraints.requiredNetworkType)
+        assertEquals(3, work.workSpec.input.getInt(DeviceRegistrationWorker.KEY_ATTEMPT, 0))
     }
 
     private fun request(

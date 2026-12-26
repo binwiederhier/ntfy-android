@@ -47,17 +47,13 @@ class Application : Application() {
     }
 
     private fun registerDeviceRegistrar() {
-        // Subscriptions and users are part of the device registration, and it is refreshed while the app is
-        // in the foreground (a no-op in the F-Droid flavor, see DeviceRegistrar)
+        // Subscriptions and users are part of the device registration, and it is refreshed when the app comes
+        // to the foreground (a no-op in the F-Droid flavor, see DeviceRegistrar)
         val registrar = DeviceRegistrar.getInstance(this)
         repository.deviceStateListener = { registrar.stateChanged() }
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
                 registrar.appBecameActive()
-            }
-
-            override fun onStop(owner: LifecycleOwner) {
-                registrar.appWentToBackground()
             }
         })
     }

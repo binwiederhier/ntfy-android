@@ -28,7 +28,8 @@ class DeviceStateStoreTest {
             delivery = DeviceDelivery.DEVICE,
             needsFcmUnsubscribe = true,
             lastRegisteredAt = 1_800_000_000_000L,
-            fingerprint = "fp"
+            fingerprint = "fp",
+            fid = "fid1"
         )
         DeviceStateStore(file).save(state)
         assertEquals(state, DeviceStateStore(file).load())

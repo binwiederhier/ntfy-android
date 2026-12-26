@@ -31,7 +31,8 @@ class DeviceStateStore(file: File) {
             delivery = DeviceDelivery.parse(json.delivery),
             needsFcmUnsubscribe = json.needsFcmUnsubscribe ?: false,
             lastRegisteredAt = json.lastRegisteredAt,
-            fingerprint = json.fingerprint
+            fingerprint = json.fingerprint,
+            fid = json.fid
         )
     }
 
@@ -41,7 +42,8 @@ class DeviceStateStore(file: File) {
             delivery = state.delivery.value,
             needsFcmUnsubscribe = state.needsFcmUnsubscribe,
             lastRegisteredAt = state.lastRegisteredAt,
-            fingerprint = state.fingerprint
+            fingerprint = state.fingerprint,
+            fid = state.fid
         )
         try {
             file.writeText(gson.toJson(json)) // AtomicFile: a crash mid-write never leaves a half-written file behind
@@ -56,7 +58,8 @@ class DeviceStateStore(file: File) {
         @SerializedName("delivery") val delivery: String?,
         @SerializedName("needs_fcm_unsubscribe") val needsFcmUnsubscribe: Boolean?,
         @SerializedName("last_registered_at") val lastRegisteredAt: Long?,
-        @SerializedName("fingerprint") val fingerprint: String?
+        @SerializedName("fingerprint") val fingerprint: String?,
+        @SerializedName("fid") val fid: String?
     )
 
     companion object {
