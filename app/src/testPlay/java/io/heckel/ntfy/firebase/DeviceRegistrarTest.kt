@@ -99,7 +99,7 @@ class DeviceRegistrarTest {
         assertFalse(DeviceRegistrar.isValidFid("colon:x"))
     }
 
-    // Fingerprint and plan
+    // Fingerprint and freshness
 
     @Test
     fun fingerprintIgnoresIdButNotTopicsFidDeliveryOrUser() {
@@ -112,37 +112,22 @@ class DeviceRegistrarTest {
     }
 
     @Test
-    fun planRegistersWhenNeverRegistered() {
-        val req = request()
-        val fp = DeviceRegistrar.fingerprint(req, null)
-        assertEquals(RegistrationPlan.Register, DeviceRegistrar.plan(req, DeviceState(), fp, now, force = false))
+    fun neverRegisteredIsNotFresh() {
+        assertFalse(DeviceRegistrar.isFresh(DeviceState(), "fp", now))
     }
 
     @Test
-    fun planSkipsUnchangedStateWithinThreeHours() {
-        val req = request()
-        val fp = DeviceRegistrar.fingerprint(req, null)
-        val state = DeviceState(id = "d_x", fingerprint = fp, lastRegisteredAt = now - 2 * hour)
-        assertEquals(RegistrationPlan.Skip, DeviceRegistrar.plan(req, state, fp, now, force = false))
-        assertEquals(RegistrationPlan.Register, DeviceRegistrar.plan(req, state, fp, now, force = true))
-        assertEquals(RegistrationPlan.Register, DeviceRegistrar.plan(req, state, "changed", now, force = false))
+    fun unchangedStateWithinThreeHoursIsFresh() {
+        val state = DeviceState(id = "d_x", fingerprint = "fp", lastRegisteredAt = now - 2 * hour)
+        assertTrue(DeviceRegistrar.isFresh(state, "fp", now))
+        assertFalse(DeviceRegistrar.isFresh(state, "changed", now))
     }
 
     @Test
-    fun planRefreshesAfterThreeHours() {
-        val req = request()
-        val fp = DeviceRegistrar.fingerprint(req, null)
-        val state = DeviceState(fingerprint = fp, lastRegisteredAt = now - 3 * hour)
+    fun registrationIsStaleAfterThreeHours() {
+        val state = DeviceState(fingerprint = "fp", lastRegisteredAt = now - 3 * hour)
         assertEquals(3 * hour, DeviceRegistrar.REFRESH_INTERVAL_MILLIS)
-        assertEquals(RegistrationPlan.Register, DeviceRegistrar.plan(req, state, fp, now, force = false))
-    }
-
-    @Test
-    fun planDeletesWhenNoSubscriptionsAreLeft() {
-        val req = request(topics = emptyList())
-        val fp = DeviceRegistrar.fingerprint(req, null)
-        assertEquals(RegistrationPlan.Skip, DeviceRegistrar.plan(req, DeviceState(), fp, now, force = true))
-        assertEquals(RegistrationPlan.Delete("d_x"), DeviceRegistrar.plan(req, DeviceState(id = "d_x"), fp, now, force = false))
+        assertFalse(DeviceRegistrar.isFresh(state, "fp", now))
     }
 
     // Staying put
@@ -454,7 +439,7 @@ class DeviceRegistrarTest {
         reported: DeviceDelivery? = null,
         alwaysDevice: Boolean = false,
         overLimit: Boolean = false
-    ): Pair<DeviceState, SwitchActions> {
+    ): Decision {
         return DeviceRegistrar.decide(outcome, state, reported ?: state.delivery, alwaysDevice, overLimit, "fp", now)
     }
 

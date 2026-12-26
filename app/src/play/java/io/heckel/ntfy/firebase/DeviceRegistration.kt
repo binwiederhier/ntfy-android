@@ -155,11 +155,11 @@ data class DeviceState(
         get() = delivery == DeviceDelivery.TOPIC
 }
 
-sealed class RegistrationPlan {
-    object Skip : RegistrationPlan()
-    object Register : RegistrationPlan()
-    data class Delete(val id: String) : RegistrationPlan()
-}
+/** The state to save after a registration, and what to do about it (DeviceRegistrar.decide). */
+data class Decision(
+    val state: DeviceState,
+    val actions: SwitchActions
+)
 
 /** Side effects of a registration result. The app is on at least one path (FCM topics or device) at all times. */
 data class SwitchActions(
