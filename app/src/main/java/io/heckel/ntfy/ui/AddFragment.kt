@@ -237,6 +237,10 @@ class AddFragment : DialogFragment(), TrustedCertificateFragment.TrustedCertific
         subscribeErrorTextImage.visibility = View.GONE
         enableSubscribeView(false)
         lifecycleScope.launch(Dispatchers.IO) {
+            if (BuildConfig.FIREBASE_AVAILABLE && repository.subscriptionLimitReached(baseUrl, appBaseUrl)) {
+                showErrorAndReenableSubscribeView(getString(R.string.add_dialog_error_too_many_subscriptions, Repository.MAX_APP_BASE_URL_SUBSCRIPTIONS, shortUrl(appBaseUrl)))
+                return@launch
+            }
             try {
                 val user = repository.getUser(baseUrl) // May be null
                 val authorized = api.checkAuth(baseUrl, topic, user)

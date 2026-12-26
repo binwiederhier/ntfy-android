@@ -34,6 +34,9 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
     val detailViewSubscriptionId = AtomicLong(0L) // Omg, what a hack ...
     val mediaPlayer = MediaPlayer()
 
+    // Called after a change to what the device registration contains (subscriptions, users), see DeviceRegistrar
+    @Volatile var deviceStateListener: (() -> Unit)? = null
+
     init {
         Log.d(TAG, "Created $this")
     }
@@ -56,6 +59,19 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
 
     suspend fun getSubscriptions(): List<Subscription> {
         return toSubscriptionList(subscriptionDao.list())
+    }
+
+    // True if no further topic can be subscribed on the app base URL: the server registers at most
+    // MAX_APP_BASE_URL_SUBSCRIPTIONS topics per device (UnifiedPush topics aren't registered)
+    suspend fun subscriptionLimitReached(baseUrl: String, appBaseUrl: String): Boolean {
+        if (baseUrl != appBaseUrl) {
+            return false
+        }
+        val topics = subscriptionDao.list()
+            .filter { it.baseUrl == appBaseUrl && it.upAppId == null }
+            .map { it.topic }
+            .distinct()
+        return topics.size >= MAX_APP_BASE_URL_SUBSCRIPTIONS
     }
 
     suspend fun getSubscriptionIdsWithInstantStatus(): Set<Pair<Long, Boolean>> {
@@ -84,6 +100,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
     @WorkerThread
     suspend fun addSubscription(subscription: Subscription) {
         subscriptionDao.add(subscription)
+        deviceStateListener?.invoke()
     }
 
     @Suppress("RedundantSuspendModifier")
@@ -102,6 +119,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         notificationDao.removeAll(subscription.id)
         subscriptionDao.remove(subscription.id)
         updateConnectionDetails(subscription.baseUrl, ConnectionState.NOT_APPLICABLE)
+        deviceStateListener?.invoke()
     }
 
     suspend fun getNotifications(): List<Notification> {
@@ -208,10 +226,12 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
 
     suspend fun addUser(user: User) {
         userDao.insert(user)
+        deviceStateListener?.invoke()
     }
 
     suspend fun updateUser(user: User) {
         userDao.update(user)
+        deviceStateListener?.invoke()
     }
 
     suspend fun getUser(baseUrl: String): User? {
@@ -220,6 +240,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
 
     suspend fun deleteUser(baseUrl: String) {
         userDao.delete(baseUrl)
+        deviceStateListener?.invoke()
     }
 
     // Trusted certificates
@@ -363,6 +384,16 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
 
     fun getConnectionProtocol(): String {
         return sharedPrefs.getString(SHARED_PREFS_CONNECTION_PROTOCOL, null) ?: CONNECTION_PROTOCOL_JSONHTTP
+    }
+
+    fun getAlwaysDeviceDelivery(): Boolean {
+        return sharedPrefs.getBoolean(SHARED_PREFS_ALWAYS_DEVICE_DELIVERY, false)
+    }
+
+    fun setAlwaysDeviceDelivery(enabled: Boolean) {
+        sharedPrefs.edit {
+            putBoolean(SHARED_PREFS_ALWAYS_DEVICE_DELIVERY, enabled)
+        }
     }
 
     fun getBroadcastEnabled(): Boolean {
@@ -655,6 +686,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         const val SHARED_PREFS_DARK_MODE = "DarkMode"
         const val SHARED_PREFS_DYNAMIC_COLORS = "DynamicColors"
         const val SHARED_PREFS_BROADCAST_ENABLED = "BroadcastEnabled"
+        const val SHARED_PREFS_ALWAYS_DEVICE_DELIVERY = "AlwaysDeviceDelivery" // Experimental, play flavor only
         const val SHARED_PREFS_UNIFIEDPUSH_ENABLED = "UnifiedPushEnabled"
         const val SHARED_PREFS_INSISTENT_MAX_PRIORITY_ENABLED = "InsistentMaxPriority"
         const val SHARED_PREFS_RECORD_LOGS_ENABLED = "RecordLogs"
@@ -675,6 +707,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
 
         const val MUTED_UNTIL_SHOW_ALL = 0L
         const val MUTED_UNTIL_FOREVER = 1L
+        const val MAX_APP_BASE_URL_SUBSCRIPTIONS = 100 // Topics per device on the app base URL (server limit, 40070 above it)
         const val MUTED_UNTIL_TOMORROW = 2L
 
         private const val ONE_MB_BYTES = 1024 * 1024L

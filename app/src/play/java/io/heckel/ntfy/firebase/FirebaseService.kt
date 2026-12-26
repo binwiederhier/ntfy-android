@@ -230,10 +230,10 @@ class FirebaseService : FirebaseMessagingService() {
         }
     }
 
-    override fun onNewToken(token: String) {
-        // Called if the FCM registration token is updated
-        // We don't actually use or care about the token, since we're using topics
-        Log.d(TAG, "Registration token was updated: $token")
+    override fun onRegistered(installationId: String) {
+        // Called with the Firebase installation ID (FID), since installation IDs are enabled in the manifest:
+        // after FirebaseMessenger.register() and whenever the FID changes
+        DeviceRegistrar.getInstance(this).fidReceived(installationId)
     }
 
     override fun onDestroy() {

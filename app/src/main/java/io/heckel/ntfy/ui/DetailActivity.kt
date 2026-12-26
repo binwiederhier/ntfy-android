@@ -36,7 +36,7 @@ import io.heckel.ntfy.app.Application
 import io.heckel.ntfy.db.Notification
 import io.heckel.ntfy.db.Repository
 import io.heckel.ntfy.db.Subscription
-import io.heckel.ntfy.firebase.FirebaseMessenger
+import io.heckel.ntfy.firebase.DeviceRegistrar
 import io.heckel.ntfy.msg.ApiService
 import io.heckel.ntfy.msg.NotificationService
 import io.heckel.ntfy.msg.Poller
@@ -49,6 +49,7 @@ import io.heckel.ntfy.util.displayName
 import io.heckel.ntfy.util.formatDateShort
 import io.heckel.ntfy.util.isDarkThemeOn
 import io.heckel.ntfy.util.randomSubscriptionId
+import io.heckel.ntfy.util.shortUrl
 import io.heckel.ntfy.util.topicShortUrl
 import io.heckel.ntfy.util.topicUrl
 import kotlinx.coroutines.Dispatchers
@@ -73,7 +74,7 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
     private val repository by lazy { (application as Application).repository }
     private val api by lazy { ApiService(this) }
     private val poller by lazy { Poller(api, repository) }
-    private val messenger = FirebaseMessenger()
+    private val registrar by lazy { DeviceRegistrar.getInstance(this) }
     private var notifier: NotificationService? = null // Context-dependent
     private var appBaseUrl: String? = null // Context-dependent
 
@@ -215,6 +216,14 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
         // Subscribe to topic if it doesn't already exist
         lifecycleScope.launch(Dispatchers.IO) {
             var subscription = repository.getSubscription(baseUrl, topic)
+            if (subscription == null && BuildConfig.FIREBASE_AVAILABLE && repository.subscriptionLimitReached(baseUrl, appBaseUrl ?: "")) {
+                val message = getString(R.string.add_dialog_error_too_many_subscriptions, Repository.MAX_APP_BASE_URL_SUBSCRIPTIONS, shortUrl(appBaseUrl ?: ""))
+                runOnUiThread {
+                    Toast.makeText(this@DetailActivity, message, Toast.LENGTH_LONG).show()
+                    finish()
+                }
+                return@launch
+            }
             if (subscription == null) {
                 val instant = baseUrl != appBaseUrl
                 subscription = Subscription(
@@ -238,11 +247,8 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
                 )
                 repository.addSubscription(subscription)
 
-                // Subscribe to Firebase topic if ntfy.sh (even if instant, just to be sure!)
-                if (baseUrl == appBaseUrl) {
-                    Log.d(TAG, "Subscribing to Firebase topic $topic")
-                    messenger.subscribe(topic)
-                }
+                // Subscribe to Firebase topic if ntfy.sh (even if instant, just to be sure!), while on FCM topic delivery
+                registrar.maybeSubscribeFcmTopic(subscription)
 
                 // Fetch cached messages
                 try {
@@ -916,9 +922,7 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
                 GlobalScope.launch(Dispatchers.IO) {
                     val subscription = repository.getSubscription(subscriptionId) ?: return@launch
                     repository.removeSubscription(subscription)
-                    if (subscriptionBaseUrl == appBaseUrl) {
-                        messenger.unsubscribe(subscriptionTopic)
-                    }
+                    registrar.maybeUnsubscribeFcmTopic(subscription)
                 }
                 finish()
             }

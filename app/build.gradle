@@ -138,7 +138,7 @@ dependencies {
     implementation 'com.squareup.okhttp3:okhttp:5.5.1'
 
     // Firebase, sigh ... (only Google Play)
-    playImplementation 'com.google.firebase:firebase-messaging:25.0.2'
+    playImplementation 'com.google.firebase:firebase-messaging:25.1.2'
 
     // RecyclerView
     implementation "androidx.recyclerview:recyclerview:1.4.0"
@@ -151,6 +151,7 @@ dependencies {
 
     // LiveData
     implementation "androidx.lifecycle:lifecycle-livedata-ktx:2.11.1"
+    implementation "androidx.lifecycle:lifecycle-process:2.11.1" // App foreground/background, for the device registration
     implementation 'androidx.legacy:legacy-support-v4:1.0.0'
 
     // Image viewer

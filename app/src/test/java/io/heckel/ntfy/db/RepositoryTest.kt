@@ -54,10 +54,48 @@ class RepositoryTest {
     }
 
     @Test
+    fun subscriptionLimitCountsOnlyAppBaseUrlTopicsWithoutUnifiedPush() = runBlocking {
+        val appBaseUrl = "https://ntfy.sh"
+        for (i in 1L..Repository.MAX_APP_BASE_URL_SUBSCRIPTIONS - 1) {
+            repository.addSubscription(newSubscription(id = i, lastNotificationId = null))
+        }
+        repository.addSubscription(newSubscription(id = 1000, lastNotificationId = null, baseUrl = "https://ntfy.example.com"))
+        repository.addSubscription(newSubscription(id = 1001, lastNotificationId = null).copy(topic = "up123", upAppId = "org.example.app"))
+        assertFalse(repository.subscriptionLimitReached(appBaseUrl, appBaseUrl))
+
+        // One more on the app base URL reaches the limit; other servers are never limited
+        repository.addSubscription(newSubscription(id = 100, lastNotificationId = null))
+        assertTrue(repository.subscriptionLimitReached(appBaseUrl, appBaseUrl))
+        assertFalse(repository.subscriptionLimitReached("https://ntfy.example.com", appBaseUrl))
+    }
+
+    @Test
     fun updateLastNotificationIdMovesCursor() = runBlocking {
         repository.addSubscription(newSubscription(id = 1, lastNotificationId = "a"))
         repository.updateLastNotificationId(1, "c")
         assertEquals("c", repository.getSubscription(1)?.lastNotificationId)
+    }
+
+    @Test
+    fun deviceStateListenerFiresOnSubscriptionAndUserChanges() = runBlocking {
+        var calls = 0
+        repository.deviceStateListener = { calls++ }
+        val subscription = newSubscription(id = 1, lastNotificationId = null)
+        repository.addSubscription(subscription)
+        repository.addUser(User("https://ntfy.sh", "phil", "secret"))
+        repository.updateUser(User("https://ntfy.sh", "phil", "secret2"))
+        repository.deleteUser("https://ntfy.sh")
+        repository.removeSubscription(subscription)
+        assertEquals(5, calls)
+
+        // Not for anything the device registration doesn't contain
+        repository.addSubscription(subscription)
+        calls = 0
+        repository.updateSubscription(subscription.copy(mutedUntil = Repository.MUTED_UNTIL_FOREVER))
+        repository.addNotification(newNotification(id = "a", subscriptionId = 1))
+        repository.updateLastNotificationId(1, "a")
+        repository.setGlobalMutedUntil(Repository.MUTED_UNTIL_FOREVER)
+        assertEquals(0, calls)
     }
 
     companion object {
