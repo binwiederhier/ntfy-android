@@ -7,7 +7,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
 class DeviceRegistrarTest {
@@ -48,34 +47,6 @@ class DeviceRegistrarTest {
         // Above the limit, the app stays on FCM topics (see overLimit*), so the row only needs to stay current
         val many = (0 until 150).map { "t%03d".format(it) }
         assertEquals(many.take(100), request(topics = many.reversed()).topics.map { it.topic })
-    }
-
-    // FCM topic rounds
-
-    @Test
-    fun topicRoundsPickUpTopicsAddedMeanwhile() = runBlocking {
-        val subscriptions = mutableListOf("a")
-        val called = mutableListOf<String>()
-        val succeeded = DeviceRegistrar.forEachTopicInRounds({ subscriptions.toList() }) { topic ->
-            called.add(topic)
-            if (topic == "a") subscriptions.add("b") // Subscribed while the first round runs
-            true
-        }
-        assertTrue(succeeded)
-        assertEquals(listOf("a", "b"), called)
-    }
-
-    @Test
-    fun topicRoundsStopOnFailure() = runBlocking {
-        val subscriptions = mutableListOf("a")
-        val called = mutableListOf<String>()
-        val succeeded = DeviceRegistrar.forEachTopicInRounds({ subscriptions.toList() }) { topic ->
-            called.add(topic)
-            subscriptions.add("b")
-            false
-        }
-        assertFalse(succeeded)
-        assertEquals(listOf("a"), called)
     }
 
     @Test
@@ -170,7 +141,7 @@ class DeviceRegistrarTest {
         val (state, actions) = decide(registered(wants = DeviceDelivery.DEVICE))
         assertEquals(DeviceDelivery.TOPIC, state.delivery)
         assertFalse(state.needsFcmUnsubscribe)
-        assertEquals(SwitchActions(report = DeviceDelivery.DEVICE), actions)
+        assertEquals(SwitchActions(deliveryToReport = DeviceDelivery.DEVICE), actions)
     }
 
     @Test
@@ -193,7 +164,7 @@ class DeviceRegistrarTest {
     fun deviceReportAnsweredWithTopicReportsTopicAgain() {
         val (state, actions) = decide(registered(wants = DeviceDelivery.TOPIC), reported = DeviceDelivery.DEVICE)
         assertEquals(DeviceDelivery.TOPIC, state.delivery)
-        assertEquals(SwitchActions(report = DeviceDelivery.TOPIC), actions)
+        assertEquals(SwitchActions(deliveryToReport = DeviceDelivery.TOPIC), actions)
     }
 
     // Switch back to topic
@@ -208,7 +179,7 @@ class DeviceRegistrarTest {
     @Test
     fun subscribeSucceededReportsTopic() {
         val (state, actions) = DeviceRegistrar.afterFcmSubscribe(succeeded = true, state = onDevice(needsFcmUnsubscribe = true))
-        assertEquals(SwitchActions(report = DeviceDelivery.TOPIC), actions)
+        assertEquals(SwitchActions(deliveryToReport = DeviceDelivery.TOPIC), actions)
         assertEquals(DeviceDelivery.TOPIC, state.delivery)
         assertFalse(state.needsFcmUnsubscribe)
     }
@@ -326,7 +297,7 @@ class DeviceRegistrarTest {
     @Test
     fun alwaysDeviceSwitchesWhateverTheServerSays() {
         val (_, step1) = decide(registered(wants = DeviceDelivery.TOPIC), alwaysDevice = true)
-        assertEquals(SwitchActions(report = DeviceDelivery.DEVICE), step1)
+        assertEquals(SwitchActions(deliveryToReport = DeviceDelivery.DEVICE), step1)
         val (state, step2) = decide(registered(wants = DeviceDelivery.TOPIC), reported = DeviceDelivery.DEVICE, alwaysDevice = true)
         assertEquals(DeviceDelivery.DEVICE, state.delivery)
         assertEquals(SwitchActions(unsubscribeFcmTopics = true, pollAllLater = true), step2)

@@ -163,7 +163,7 @@ data class Decision(
 
 /** Side effects of a registration result. The app is on at least one path (FCM topics or device) at all times. */
 data class SwitchActions(
-    val report: DeviceDelivery? = null, // Register again right away, reporting this delivery (first step of a switch to device)
+    val deliveryToReport: DeviceDelivery? = null, // Register again right away, reporting this delivery (first step of a switch to device)
     val subscribeFcmTopics: Boolean = false, // Back to topic: subscribe all FCM topics, then report "topic" only if all worked
     val unsubscribeFcmTopics: Boolean = false,
     val pollAllLater: Boolean = false, // Covers messages that fell between the two paths (replica lag)

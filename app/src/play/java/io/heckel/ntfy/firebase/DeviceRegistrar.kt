@@ -23,6 +23,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.Credentials
 import java.io.File
 import java.security.MessageDigest
@@ -44,13 +46,11 @@ class DeviceRegistrar private constructor(
     private val appBaseUrl: String
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+    private val registrationLock = Mutex()
 
     // Only touched on the scope's dispatcher
     private var cachedState: DeviceState? = null
     private var fid: String? = null
-    private var inFlight = false
-    private var pending = false
-    private var pendingForce = false
     private var debounceJob: Job? = null
     private var retryAttempt = 0
 
@@ -138,48 +138,37 @@ class DeviceRegistrar private constructor(
     // Registration
 
     /**
-     * Runs one registration at a time. A trigger during a run only marks it pending, so a burst ends in one more run.
-     * The second step of a switch (`report`) runs right after the first, before anything pending.
+     * Runs one registration at a time; a trigger during a run waits for it, then registers with the newer state. A
+     * switch takes a second step right after the first, inside the same lock.
      */
     private suspend fun runRegistration(force: Boolean) {
-        pending = true
-        pendingForce = pendingForce || force
-        if (inFlight) {
-            return
+        registrationLock.withLock {
+            val deliveryToReport = registerSafely(force, null) ?: return
+            registerSafely(force = true, deliveryToReport) // Second step of a switch; its answer is not followed, so a flipping server can't loop
         }
-        inFlight = true
-        try {
-            var report: DeviceDelivery? = null
-            while (report != null || pending) {
-                val forced = report != null || pendingForce
-                if (report == null) {
-                    pending = false
-                    pendingForce = false
-                }
-                report = try {
-                    register(forced, report)
-                } catch (e: Exception) {
-                    Log.w(TAG, "Device registration failed unexpectedly: ${e.message}", e)
-                    null
-                }
-            }
-        } finally {
-            inFlight = false
+    }
+
+    private suspend fun registerSafely(force: Boolean, deliveryToReport: DeviceDelivery?): DeviceDelivery? {
+        return try {
+            register(force, deliveryToReport)
+        } catch (e: Exception) {
+            Log.w(TAG, "Device registration failed unexpectedly: ${e.message}", e)
+            null
         }
     }
 
     /**
-     * One registration and its side effects. `report` overrides the reported delivery once, for the second step of a
-     * switch. Returns the delivery to report right away in a second step, if any.
+     * One registration and its side effects. `deliveryToReport` overrides the reported delivery, for the second step
+     * of a switch. Returns the delivery to report right away in a second step, if any.
      */
-    private suspend fun register(force: Boolean, report: DeviceDelivery?): DeviceDelivery? {
+    private suspend fun register(force: Boolean, deliveryToReport: DeviceDelivery?): DeviceDelivery? {
         val fid = fid ?: loadState().fid
         if (fid == null) {
             Log.d(TAG, "No Firebase installation ID yet, not registering")
             return null
         }
         val state = loadState()
-        val delivery = report ?: state.delivery
+        val delivery = deliveryToReport ?: state.delivery
         val request = makeRequest(currentSubscriptions(), appBaseUrl, state.id, fid, BuildConfig.VERSION_NAME, delivery)
         val user = repository.getUser(appBaseUrl)
         val fingerprint = fingerprint(request, user?.let { Credentials.basic(it.username, it.password, Charsets.UTF_8) })
@@ -193,7 +182,7 @@ class DeviceRegistrar private constructor(
         }
 
         // Nothing changed, and the last registration is recent
-        if (!force && report == null && isFresh(state, fingerprint, System.currentTimeMillis())) {
+        if (!force && deliveryToReport == null && isFresh(state, fingerprint, System.currentTimeMillis())) {
             return null
         }
 
@@ -230,11 +219,11 @@ class DeviceRegistrar private constructor(
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME_RETRY)
         }
         if (actions.subscribeFcmTopics) {
-            // Still in flight until the subscribes are done, so nothing reports a delivery in between
+            // Still holding the registration lock until the subscribes are done, so nothing reports a delivery in between
             val succeeded = forEachFcmTopic(subscribe = true)
             return apply(afterFcmSubscribe(succeeded, loadState()))
         }
-        return actions.report
+        return actions.deliveryToReport
     }
 
     /** Through WorkManager, so the retry survives the process being killed and waits for a network. */
@@ -289,13 +278,27 @@ class DeviceRegistrar private constructor(
         Log.d(TAG, "Left all FCM topics")
     }
 
-    /** Subscribes or unsubscribes all FCM topics; true if every call worked. */
+    /**
+     * Subscribes or unsubscribes all FCM topics at once, then again for topics added meanwhile (the list is read per
+     * round), so a subscription added during a switch isn't left on the wrong path. True if every call worked.
+     */
     private suspend fun forEachFcmTopic(subscribe: Boolean): Boolean {
-        val currentTopics = suspend { fcmTopics(currentSubscriptions(), appBaseUrl) }
-        val call: suspend (String) -> Boolean = { topic ->
-            if (subscribe) messenger.subscribeAndWait(topic) else messenger.unsubscribeAndWait(topic)
+        val handled = mutableSetOf<String>()
+        while (true) {
+            val topics = fcmTopics(currentSubscriptions(), appBaseUrl).filter { it !in handled }
+            if (topics.isEmpty()) {
+                return true
+            }
+            val results = coroutineScope {
+                topics.map { topic ->
+                    async { if (subscribe) messenger.subscribeAndWait(topic) else messenger.unsubscribeAndWait(topic) }
+                }.awaitAll()
+            }
+            if (!results.all { it }) {
+                return false
+            }
+            handled.addAll(topics)
         }
-        return forEachTopicInRounds(currentTopics, call)
     }
 
     private fun isFcmTopic(subscription: Subscription): Boolean {
@@ -400,29 +403,6 @@ class DeviceRegistrar private constructor(
                 .sorted()
         }
 
-        /**
-         * Runs the call for every topic at once, then again for topics added meanwhile (the list is read per round), so
-         * a subscription added during a switch isn't left on the wrong path. True if every call worked.
-         */
-        suspend fun forEachTopicInRounds(currentTopics: suspend () -> List<String>, call: suspend (String) -> Boolean): Boolean {
-            val handled = mutableSetOf<String>()
-            while (true) {
-                val topics = currentTopics().filter { it !in handled }
-                if (topics.isEmpty()) {
-                    return true
-                }
-                val results = coroutineScope {
-                    topics.map { topic ->
-                        async { call(topic) }
-                    }.awaitAll()
-                }
-                if (!results.all { it }) {
-                    return false
-                }
-                handled.addAll(topics)
-            }
-        }
-
         fun retryWork(delayMillis: Long, attempt: Int): OneTimeWorkRequest {
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -514,10 +494,10 @@ class DeviceRegistrar private constructor(
             if (wanted == DeviceDelivery.DEVICE && reported == DeviceDelivery.DEVICE) {
                 return Decision(next.copy(delivery = DeviceDelivery.DEVICE, needsFcmUnsubscribe = true), SwitchActions(unsubscribeFcmTopics = true, pollAllLater = true))
             } else if (wanted == DeviceDelivery.DEVICE) {
-                return Decision(next, SwitchActions(report = DeviceDelivery.DEVICE))
+                return Decision(next, SwitchActions(deliveryToReport = DeviceDelivery.DEVICE))
             } else if (reported == DeviceDelivery.DEVICE) {
                 // The server changed its mind between the two steps; the app never left the FCM topics
-                return Decision(next, SwitchActions(report = DeviceDelivery.TOPIC))
+                return Decision(next, SwitchActions(deliveryToReport = DeviceDelivery.TOPIC))
             }
             return Decision(next, SwitchActions())
         }
@@ -537,7 +517,7 @@ class DeviceRegistrar private constructor(
             if (!succeeded) {
                 return Decision(next, SwitchActions(retry = true))
             }
-            return Decision(next.copy(delivery = DeviceDelivery.TOPIC, needsFcmUnsubscribe = false), SwitchActions(report = DeviceDelivery.TOPIC))
+            return Decision(next.copy(delivery = DeviceDelivery.TOPIC, needsFcmUnsubscribe = false), SwitchActions(deliveryToReport = DeviceDelivery.TOPIC))
         }
 
         /**
