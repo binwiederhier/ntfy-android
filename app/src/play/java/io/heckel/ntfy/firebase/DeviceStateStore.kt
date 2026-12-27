@@ -33,7 +33,8 @@ class DeviceStateStore(file: File) {
             lastRegisteredAt = json.lastRegisteredAt,
             fingerprint = json.fingerprint,
             fid = json.fid,
-            received = json.received ?: emptyList()
+            received = json.received ?: emptyList(),
+            fcmResubscribedAt = json.fcmResubscribedAt
         )
     }
 
@@ -54,7 +55,8 @@ class DeviceStateStore(file: File) {
         @SerializedName("last_registered_at") val lastRegisteredAt: Long?,
         @SerializedName("fingerprint") val fingerprint: String?,
         @SerializedName("fid") val fid: String?,
-        @SerializedName("received") val received: List<ReceivedHour>?
+        @SerializedName("received") val received: List<ReceivedHour>?,
+        @SerializedName("fcm_resubscribed_at") val fcmResubscribedAt: Long?
     )
 
     companion object {

@@ -122,10 +122,11 @@ class DeviceRegistrarTest {
     fun fcmResubscribeIsDueMonthlyAndOnlyOnTopicDelivery() {
         val now = 1_800_000_000_000L
         val day = 24 * 3600 * 1000L
-        assertTrue(DeviceRegistrar.isFcmResubscribeDue(DeviceState(), now)) // Never, e.g. right after the upgrade
-        assertFalse(DeviceRegistrar.isFcmResubscribeDue(DeviceState(fcmResubscribedAt = now - 29 * day), now))
-        assertTrue(DeviceRegistrar.isFcmResubscribeDue(DeviceState(fcmResubscribedAt = now - 30 * day), now))
-        assertFalse(DeviceRegistrar.isFcmResubscribeDue(DeviceState(delivery = Delivery.DEVICE), now))
+        assertTrue(DeviceRegistrar.isFcmResubscribeDue(DeviceState(fid = "fid1"), now)) // Never, or the new-FID round failed
+        assertFalse(DeviceRegistrar.isFcmResubscribeDue(DeviceState(fid = "fid1", fcmResubscribedAt = now - 29 * day), now))
+        assertTrue(DeviceRegistrar.isFcmResubscribeDue(DeviceState(fid = "fid1", fcmResubscribedAt = now - 30 * day), now))
+        assertFalse(DeviceRegistrar.isFcmResubscribeDue(DeviceState(fid = "fid1", delivery = Delivery.DEVICE), now))
+        assertFalse(DeviceRegistrar.isFcmResubscribeDue(DeviceState(), now)) // No FID yet (first start): the FID callback subscribes them
     }
 
     @Test

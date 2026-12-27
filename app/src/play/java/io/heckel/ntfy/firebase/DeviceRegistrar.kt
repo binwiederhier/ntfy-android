@@ -66,7 +66,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
             val changed = fid != loadState().fid
             Log.d(TAG, "Firebase installation ID received: ${fid.take(8)}...${if (changed) " (new)" else ""}")
             if (changed) {
-                saveState(loadState().copy(fid = fid))
+                saveState(loadState().copy(fid = fid, fcmResubscribedAt = null)) // Not carried over; if the round fails, the 12h job retries
             }
             syncFcmTopics(fidChanged = changed)
             runRegistration(force = false)
@@ -129,9 +129,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
             registrationLock.withLock {
                 if (isFcmResubscribeDue(loadState(), System.currentTimeMillis())) {
                     Log.i(TAG, "Monthly re-subscribe of all FCM topics")
-                    if (subscribeAll()) {
-                        saveState(loadState().copy(fcmResubscribedAt = System.currentTimeMillis()))
-                    }
+                    subscribeAll()
                 }
             }
         }.await()
@@ -233,6 +231,9 @@ class DeviceRegistrar private constructor(private val context: Context) {
 
         // Register
         val outcome = api.register(request, user)
+        if (outcome is RegisterOutcome.Failed && isPermanent(outcome.error)) {
+            Log.w(TAG, "Registration failed permanently (HTTP ${outcome.error.status}, code ${outcome.error.code}); not retrying until the next change or app open")
+        }
         if (outcome is RegisterOutcome.Registered && outcome.response.rejected.isNotEmpty()) {
             // TODO: Show a warning on rejected subscriptions ("no permission for push notifications")
             Log.w(TAG, "Server rejected ${outcome.response.rejected.size} topic(s) for push: ${outcome.response.rejected.joinToString { "${it.topic} (${it.code})" }}")
@@ -256,9 +257,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
         }
         if (actions.unsubscribeFcmTopics) {
             Log.i(TAG, "Leaving all FCM topics (on device delivery)")
-            if (unsubscribeAll()) {
-                saveState(loadState().copy(needsFcmUnsubscribe = false))
-            } else {
+            if (!unsubscribeAll()) {
                 Log.w(TAG, "Could not leave all FCM topics; the next FID callback or registration tries again")
             }
         }
@@ -267,7 +266,9 @@ class DeviceRegistrar private constructor(private val context: Context) {
         }
         if (actions.retry) {
             scheduleRetry(actions.retryAfterMillis)
-        } else {
+        } else if (actions.deliveryToReport == null) {
+            // Not after a switch's first step: if the second fails (e.g. 429), the backoff must keep growing, else each
+            // retry spends the rate limit on the first step again and the switch never finishes
             retryAttempt = 0
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME_RETRY)
         }
@@ -321,27 +322,31 @@ class DeviceRegistrar private constructor(private val context: Context) {
                 val state = loadState()
                 if (state.usesFcmTopics && fidChanged) {
                     Log.i(TAG, "New Firebase installation ID: subscribing all FCM topics again")
-                    if (subscribeAll()) {
-                        saveState(loadState().copy(fcmResubscribedAt = System.currentTimeMillis())) // Counts as the monthly one
-                    }
+                    subscribeAll() // Counts as the monthly one
                 } else if (!state.usesFcmTopics && state.needsFcmUnsubscribe) {
                     Log.i(TAG, "Leaving FCM topics left over from an earlier switch to device delivery")
-                    if (unsubscribeAll()) {
-                        saveState(loadState().copy(needsFcmUnsubscribe = false))
-                    }
+                    unsubscribeAll()
                 }
             }
         }
     }
 
-    /** Subscribes all FCM topics; true if every call worked. See [subscribeOrUnsubscribeAll]. */
+    /** Subscribes all FCM topics; if every call worked, saves when (for the monthly re-subscribe). True if so. */
     private suspend fun subscribeAll(): Boolean {
-        return subscribeOrUnsubscribeAll(subscribe = true)
+        val succeeded = subscribeOrUnsubscribeAll(subscribe = true)
+        if (succeeded) {
+            saveState(loadState().copy(fcmResubscribedAt = System.currentTimeMillis()))
+        }
+        return succeeded
     }
 
-    /** Unsubscribes all FCM topics; true if every call worked. See [subscribeOrUnsubscribeAll]. */
+    /** Unsubscribes all FCM topics; if every call worked, clears needsFcmUnsubscribe. True if so. */
     private suspend fun unsubscribeAll(): Boolean {
-        return subscribeOrUnsubscribeAll(subscribe = false)
+        val succeeded = subscribeOrUnsubscribeAll(subscribe = false)
+        if (succeeded) {
+            saveState(loadState().copy(needsFcmUnsubscribe = false))
+        }
+        return succeeded
     }
 
     /**
@@ -356,10 +361,14 @@ class DeviceRegistrar private constructor(private val context: Context) {
         repeat(FCM_TOPIC_MAX_ROUNDS) {
             val topics = fcmTopics(repository.getSubscriptions(), appBaseUrl).filter { it !in handled }
             if (topics.isEmpty()) {
-                Log.d(TAG, "$what ${handled.size} FCM topic(s) done")
+                Log.d(TAG, "${if (subscribe) "Subscribed to" else "Unsubscribed from"} ${handled.size} FCM topic(s)")
                 return true
             }
             for (topic in topics) {
+                // Removed meanwhile: its unsubscribe already went out, so subscribing it now would leave it behind
+                if (subscribe && topic !in fcmTopics(repository.getSubscriptions(), appBaseUrl)) {
+                    continue
+                }
                 val succeeded = if (subscribe) messenger.subscribe(topic) else messenger.unsubscribe(topic)
                 if (!succeeded) {
                     Log.w(TAG, "$what FCM topics stopped after ${handled.size + topics.indexOf(topic)} topic(s): $topic failed")
@@ -522,8 +531,14 @@ class DeviceRegistrar private constructor(private val context: Context) {
             return digest.joinToString("") { "%02x".format(it) }
         }
 
-        /** True if, on FCM topic delivery, all topics were not subscribed again for FCM_RESUBSCRIBE_INTERVAL_MILLIS (or ever). */
+        /**
+         * True if, on FCM topic delivery, all topics were not subscribed again for FCM_RESUBSCRIBE_INTERVAL_MILLIS (or
+         * ever, or the new-FID round failed). Not before the first FID: its callback subscribes them anyway.
+         */
         fun isFcmResubscribeDue(state: DeviceState, now: Long): Boolean {
+            if (state.fid == null) {
+                return false
+            }
             val resubscribedAt = state.fcmResubscribedAt ?: return state.usesFcmTopics
             return state.usesFcmTopics && now - resubscribedAt >= FCM_RESUBSCRIBE_INTERVAL_MILLIS
         }
