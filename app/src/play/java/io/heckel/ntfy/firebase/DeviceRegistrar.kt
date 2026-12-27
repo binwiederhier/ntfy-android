@@ -127,7 +127,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
         scope.async {
             runRegistration(force = false)
             registrationLock.withLock {
-                if (isFcmResubscribeDue(loadState(), System.currentTimeMillis()) && forEachFcmTopic(subscribe = true)) {
+                if (isFcmResubscribeDue(loadState(), System.currentTimeMillis()) && subscribeAll()) {
                     saveState(loadState().copy(fcmResubscribedAt = System.currentTimeMillis()))
                 }
             }
@@ -263,7 +263,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
             // Still holding the registration lock until the subscribes are done, so nothing reports a delivery in between.
             // A leftover unsubscribe round must not remove topics this one subscribes.
             unsubscribeJob?.cancelAndJoin()
-            val succeeded = forEachFcmTopic(subscribe = true)
+            val succeeded = subscribeAll()
             return apply(afterFcmSubscribe(succeeded, loadState()))
         }
         return actions.deliveryToReport
@@ -301,7 +301,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
             messenger.subscribe(ApiService.CONTROL_TOPIC)
             val state = loadState() // After the await: a registration may have switched meanwhile
             if (state.usesFcmTopics && fidChanged) {
-                if (forEachFcmTopic(subscribe = true)) {
+                if (subscribeAll()) {
                     saveState(loadState().copy(fcmResubscribedAt = System.currentTimeMillis())) // Counts as the monthly one
                 }
             } else if (!state.usesFcmTopics && state.needsFcmUnsubscribe) {
@@ -319,7 +319,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
 
     /** Leaves all FCM topics. needsFcmUnsubscribe is cleared only if every unsubscribe worked; else the next FID retries. */
     private suspend fun unsubscribeFcmTopics() {
-        val succeeded = forEachFcmTopic(subscribe = false)
+        val succeeded = unsubscribeAll()
         val state = loadState()
         // A switch back to topic may have happened meanwhile
         if (!succeeded || state.delivery != Delivery.DEVICE) {
@@ -329,13 +329,23 @@ class DeviceRegistrar private constructor(private val context: Context) {
         Log.d(TAG, "Left all FCM topics")
     }
 
+    /** Subscribes all FCM topics; true if every call worked. See [subscribeOrUnsubscribeAll]. */
+    private suspend fun subscribeAll(): Boolean {
+        return subscribeOrUnsubscribeAll(subscribe = true)
+    }
+
+    /** Unsubscribes all FCM topics; true if every call worked. See [subscribeOrUnsubscribeAll]. */
+    private suspend fun unsubscribeAll(): Boolean {
+        return subscribeOrUnsubscribeAll(subscribe = false)
+    }
+
     /**
      * Subscribes or unsubscribes all FCM topics, then again for topics added meanwhile (the list is read per round), so
      * a subscription added during a switch isn't left on the wrong path. True if every call worked. Gives up after
      * FCM_TOPIC_MAX_ROUNDS, as if a call failed, so subscriptions added non-stop can't keep it going forever. One call
      * at a time: FCM runs them one by one anyway, so firing all at once only makes the last ones hit the call timeout.
      */
-    private suspend fun forEachFcmTopic(subscribe: Boolean): Boolean {
+    private suspend fun subscribeOrUnsubscribeAll(subscribe: Boolean): Boolean {
         val handled = mutableSetOf<String>()
         repeat(FCM_TOPIC_MAX_ROUNDS) {
             val topics = fcmTopics(repository.getSubscriptions(), appBaseUrl).filter { it !in handled }
