@@ -53,7 +53,6 @@ import io.heckel.ntfy.app.Application
 import io.heckel.ntfy.db.Repository
 import io.heckel.ntfy.db.Subscription
 import io.heckel.ntfy.firebase.DeviceRegistrar
-import io.heckel.ntfy.firebase.FirebaseMessenger
 import io.heckel.ntfy.msg.ApiService
 import io.heckel.ntfy.msg.DownloadManager
 import io.heckel.ntfy.msg.DownloadType
@@ -95,7 +94,6 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
     private val repository by lazy { (application as Application).repository }
     private val api by lazy { ApiService(this) }
     private val poller by lazy { Poller(api, repository) }
-    private val messenger = FirebaseMessenger()
 
     // UI elements
     private lateinit var menu: Menu
@@ -372,9 +370,6 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
 
         // Create notification channels right away, so we can configure them immediately after installing the app
         dispatcher?.init()
-
-        // Subscribe to control Firebase channel (so we can re-start the foreground service if it dies)
-        messenger.subscribe(ApiService.CONTROL_TOPIC)
 
         // Darrkkkk mode
         AppCompatDelegate.setDefaultNightMode(repository.getDarkMode())

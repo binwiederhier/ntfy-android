@@ -8,30 +8,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 class FirebaseMessenger {
-    fun subscribe(topic: String) {
-        val firebase = maybeInstance() ?: return
-        firebase
-            .subscribeToTopic(topic)
-            .addOnCompleteListener {
-                Log.d(TAG, "Subscribing to topic $topic complete: result=${it.result}, exception=${it.exception}, successful=${it.isSuccessful}")
-            }
-            .addOnFailureListener { e ->
-                Log.e(TAG, "Subscribing to topic $topic failed: ${e.message}", e)
-            }
-    }
-
-    /** Subscribes to an FCM topic and waits for the result; true if it worked. */
-    suspend fun subscribeAndWait(topic: String): Boolean {
-        val firebase = maybeInstance() ?: return false
-        return await(firebase.subscribeToTopic(topic), "Subscribing to topic $topic")
-    }
-
-    /** Unsubscribes from an FCM topic and waits for the result; true if it worked. */
-    suspend fun unsubscribeAndWait(topic: String): Boolean {
-        val firebase = maybeInstance() ?: return false
-        return await(firebase.unsubscribeFromTopic(topic), "Unsubscribing from topic $topic")
-    }
-
     /**
      * Asks FCM for this app's registration. With installation IDs enabled (manifest), FCM answers through
      * FirebaseService.onRegistered with the FID, also if it did not change.
@@ -42,6 +18,18 @@ class FirebaseMessenger {
             .addOnFailureListener { e ->
                 Log.w(TAG, "Firebase registration failed: ${e.message}", e)
             }
+    }
+
+    /** Subscribes to an FCM topic and waits for the result; true if it worked. */
+    suspend fun subscribe(topic: String): Boolean {
+        val firebase = maybeInstance() ?: return false
+        return await(firebase.subscribeToTopic(topic), "Subscribing to topic $topic")
+    }
+
+    /** Unsubscribes from an FCM topic and waits for the result; true if it worked. */
+    suspend fun unsubscribe(topic: String): Boolean {
+        val firebase = maybeInstance() ?: return false
+        return await(firebase.unsubscribeFromTopic(topic), "Unsubscribing from topic $topic")
     }
 
     private fun maybeInstance(): FirebaseMessaging? {

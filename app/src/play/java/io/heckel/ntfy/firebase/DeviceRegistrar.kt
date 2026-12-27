@@ -154,7 +154,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
     fun maybeSubscribeFcmTopic(subscription: Subscription) {
         scope.launch {
             if (isFcmTopic(subscription) && loadState().usesFcmTopics) {
-                messenger.subscribeAndWait(subscription.topic)
+                messenger.subscribe(subscription.topic)
             }
         }
     }
@@ -167,7 +167,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
     fun maybeUnsubscribeFcmTopic(subscription: Subscription) {
         scope.launch {
             if (subscription.baseUrl == appBaseUrl) {
-                messenger.unsubscribeAndWait(subscription.topic)
+                messenger.unsubscribe(subscription.topic)
             }
         }
     }
@@ -293,13 +293,12 @@ class DeviceRegistrar private constructor(private val context: Context) {
     // FCM topics
 
     /**
-     * On every FID callback: subscribe ~control (kept on device delivery too, for the foreground service keepalive),
-     * as the app always did on start, and finish a failed unsubscribe. On a new FID, also re-subscribe all FCM topics
-     * while on them.
+     * On every FID callback, so on every app open: subscribe ~control (kept on device delivery too, for the foreground
+     * service keepalive) and finish a failed unsubscribe. On a new FID, also re-subscribe all FCM topics while on them.
      */
     private fun syncFcmTopics(fidChanged: Boolean) {
         scope.launch {
-            messenger.subscribeAndWait(ApiService.CONTROL_TOPIC)
+            messenger.subscribe(ApiService.CONTROL_TOPIC)
             val state = loadState() // After the await: a registration may have switched meanwhile
             if (state.usesFcmTopics && fidChanged) {
                 if (forEachFcmTopic(subscribe = true)) {
@@ -344,7 +343,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
                 return true
             }
             for (topic in topics) {
-                val succeeded = if (subscribe) messenger.subscribeAndWait(topic) else messenger.unsubscribeAndWait(topic)
+                val succeeded = if (subscribe) messenger.subscribe(topic) else messenger.unsubscribe(topic)
                 if (!succeeded) {
                     return false
                 }

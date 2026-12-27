@@ -70,7 +70,9 @@ class FirebaseService : FirebaseMessagingService() {
         val topic = remoteMessage.data["topic"]
         if (topic != ApiService.CONTROL_TOPIC) {
             Log.d(TAG, "Keepalive on non-control topic $topic received, subscribing to control topic ${ApiService.CONTROL_TOPIC}")
-            messenger.subscribe(ApiService.CONTROL_TOPIC)
+            CoroutineScope(job).launch {
+                messenger.subscribe(ApiService.CONTROL_TOPIC)
+            }
         }
     }
 
