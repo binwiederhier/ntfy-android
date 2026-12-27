@@ -22,9 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -304,7 +302,9 @@ class DeviceRegistrar private constructor(private val context: Context) {
             messenger.subscribeAndWait(ApiService.CONTROL_TOPIC)
             val state = loadState() // After the await: a registration may have switched meanwhile
             if (state.usesFcmTopics && fidChanged) {
-                forEachFcmTopic(subscribe = true)
+                if (forEachFcmTopic(subscribe = true)) {
+                    saveState(loadState().copy(fcmResubscribedAt = System.currentTimeMillis())) // Counts as the monthly one
+                }
             } else if (!state.usesFcmTopics && state.needsFcmUnsubscribe) {
                 startFcmUnsubscribe()
             }
@@ -331,9 +331,10 @@ class DeviceRegistrar private constructor(private val context: Context) {
     }
 
     /**
-     * Subscribes or unsubscribes all FCM topics at once, then again for topics added meanwhile (the list is read per
-     * round), so a subscription added during a switch isn't left on the wrong path. True if every call worked. Gives
-     * up after FCM_TOPIC_MAX_ROUNDS, as if a call failed, so subscriptions added non-stop can't keep it going forever.
+     * Subscribes or unsubscribes all FCM topics, then again for topics added meanwhile (the list is read per round), so
+     * a subscription added during a switch isn't left on the wrong path. True if every call worked. Gives up after
+     * FCM_TOPIC_MAX_ROUNDS, as if a call failed, so subscriptions added non-stop can't keep it going forever. One call
+     * at a time: FCM runs them one by one anyway, so firing all at once only makes the last ones hit the call timeout.
      */
     private suspend fun forEachFcmTopic(subscribe: Boolean): Boolean {
         val handled = mutableSetOf<String>()
@@ -342,13 +343,11 @@ class DeviceRegistrar private constructor(private val context: Context) {
             if (topics.isEmpty()) {
                 return true
             }
-            val results = coroutineScope {
-                topics.map { topic ->
-                    async { if (subscribe) messenger.subscribeAndWait(topic) else messenger.unsubscribeAndWait(topic) }
-                }.awaitAll()
-            }
-            if (!results.all { it }) {
-                return false
+            for (topic in topics) {
+                val succeeded = if (subscribe) messenger.subscribeAndWait(topic) else messenger.unsubscribeAndWait(topic)
+                if (!succeeded) {
+                    return false
+                }
             }
             handled.addAll(topics)
         }
