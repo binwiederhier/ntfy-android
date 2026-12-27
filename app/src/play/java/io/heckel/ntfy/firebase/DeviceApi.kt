@@ -5,6 +5,8 @@ import io.heckel.ntfy.db.Repository
 import io.heckel.ntfy.db.User
 import io.heckel.ntfy.util.HttpUtil
 import io.heckel.ntfy.util.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -39,8 +41,9 @@ class DeviceApi(
         return execute(httpRequest) { DeviceRegistrationOutcome.Deleted }
     }
 
-    private suspend fun execute(httpRequest: Request, onSuccess: (String) -> DeviceRegistrationOutcome): DeviceRegistrationOutcome {
-        return try {
+    // On the IO pool, so a slow server doesn't block the registrar's single thread (FCM topic calls, received counts)
+    private suspend fun execute(httpRequest: Request, onSuccess: (String) -> DeviceRegistrationOutcome): DeviceRegistrationOutcome = withContext(Dispatchers.IO) {
+        try {
             HttpUtil.defaultClient(context, appBaseUrl).newCall(httpRequest).execute().use { response ->
                 val body = response.body.string()
                 if (response.isSuccessful) {
