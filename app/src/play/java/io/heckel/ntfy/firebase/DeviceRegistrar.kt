@@ -236,8 +236,8 @@ class DeviceRegistrar private constructor(private val context: Context) {
         }
 
         // Decide what the answer means for the delivery path, and do it
-        val alwaysDevice = repository.getAlwaysDeviceDelivery()
-        val decision = decide(outcome, loadState(), delivery, alwaysDevice, overLimit, fingerprint, System.currentTimeMillis())
+        val preferred = Delivery.entries.firstOrNull { it.value == repository.getFirebaseDelivery() } // null: follow the server
+        val decision = decide(outcome, loadState(), delivery, preferred, overLimit, fingerprint, System.currentTimeMillis())
         // The device id is a secret, so the outcome is not logged as a whole
         Log.d(TAG, "Registration done: ${describe(outcome)}, delivery ${decision.state.delivery.value}, actions ${decision.actions}")
         return apply(decision)
@@ -528,15 +528,15 @@ class DeviceRegistrar private constructor(private val context: Context) {
         }
 
         /**
-         * The switching rules. `reported` is the delivery the request carried, `alwaysDevice`
-         * the experimental setting that overrides the server's value. `overLimit` (more than MAX_TOPICS topics) overrides
+         * The switching rules. `reported` is the delivery the request carried, `preferred`
+         * the user's setting (null: follow the server) that overrides the server's value. `overLimit` (more than MAX_TOPICS topics) overrides
          * both: device delivery would only cover the registered topics, so the app stays on FCM topics.
          */
         fun decide(
             outcome: RegisterOutcome,
             state: DeviceState,
             reported: Delivery,
-            alwaysDevice: Boolean,
+            preferred: Delivery?,
             overLimit: Boolean,
             fingerprint: String,
             now: Long
@@ -566,7 +566,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
             val next = state.copy(id = response.id?.ifEmpty { null } ?: state.id, lastRegisteredAt = now, fingerprint = fingerprint)
             val wanted = when {
                 overLimit -> Delivery.TOPIC
-                alwaysDevice -> Delivery.DEVICE
+                preferred != null -> preferred
                 else -> response.requestedDelivery
             }
 

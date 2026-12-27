@@ -547,18 +547,25 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                 }
             }
 
-            // Always use device delivery (experimental, Firebase only)
-            val alwaysDeviceDeliveryPrefId = context?.getString(R.string.settings_advanced_always_device_delivery_key) ?: return
-            val alwaysDeviceDelivery: SwitchPreferenceCompat? = findPreference(alwaysDeviceDeliveryPrefId)
-            alwaysDeviceDelivery?.isVisible = BuildConfig.FIREBASE_AVAILABLE
-            alwaysDeviceDelivery?.isChecked = repository.getAlwaysDeviceDelivery()
-            alwaysDeviceDelivery?.preferenceDataStore = object : PreferenceDataStore() {
-                override fun putBoolean(key: String?, value: Boolean) {
-                    repository.setAlwaysDeviceDelivery(value)
+            // Firebase delivery: follow the server, or always FCM topics or device (Firebase only)
+            val firebaseDeliveryPrefId = context?.getString(R.string.settings_advanced_firebase_delivery_key) ?: return
+            val firebaseDelivery: ListPreference? = findPreference(firebaseDeliveryPrefId)
+            firebaseDelivery?.isVisible = BuildConfig.FIREBASE_AVAILABLE
+            firebaseDelivery?.value = repository.getFirebaseDelivery()
+            firebaseDelivery?.preferenceDataStore = object : PreferenceDataStore() {
+                override fun putString(key: String?, value: String?) {
+                    repository.setFirebaseDelivery(value ?: Repository.FIREBASE_DELIVERY_AUTO)
                     context?.let { DeviceRegistrar.getInstance(it).settingsChanged() }
                 }
-                override fun getBoolean(key: String?, defValue: Boolean): Boolean {
-                    return repository.getAlwaysDeviceDelivery()
+                override fun getString(key: String?, defValue: String?): String {
+                    return repository.getFirebaseDelivery()
+                }
+            }
+            firebaseDelivery?.summaryProvider = Preference.SummaryProvider<ListPreference> { pref ->
+                when (pref.value) {
+                    Repository.FIREBASE_DELIVERY_TOPIC -> getString(R.string.settings_advanced_firebase_delivery_summary_topic)
+                    Repository.FIREBASE_DELIVERY_DEVICE -> getString(R.string.settings_advanced_firebase_delivery_summary_device)
+                    else -> getString(R.string.settings_advanced_firebase_delivery_summary_auto)
                 }
             }
 

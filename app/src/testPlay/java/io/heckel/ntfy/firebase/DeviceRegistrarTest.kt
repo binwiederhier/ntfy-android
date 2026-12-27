@@ -336,27 +336,40 @@ class DeviceRegistrarTest {
     }
 
     @Test
-    fun overLimitBeatsAlwaysDevice() {
-        val (_, actions) = decide(registered(wants = Delivery.DEVICE), alwaysDevice = true, overLimit = true)
+    fun overLimitBeatsPreferredDevice() {
+        val (_, actions) = decide(registered(wants = Delivery.DEVICE), preferred = Delivery.DEVICE, overLimit = true)
         assertEquals(SwitchActions(), actions)
     }
 
-    // Always use device delivery (experimental setting)
+    // Delivery setting (follow the server, or always device or FCM topics)
 
     @Test
-    fun alwaysDeviceSwitchesWhateverTheServerSays() {
-        val (_, step1) = decide(registered(wants = Delivery.TOPIC), alwaysDevice = true)
+    fun preferredDeviceSwitchesWhateverTheServerSays() {
+        val (_, step1) = decide(registered(wants = Delivery.TOPIC), preferred = Delivery.DEVICE)
         assertEquals(SwitchActions(deliveryToReport = Delivery.DEVICE), step1)
-        val (state, step2) = decide(registered(wants = Delivery.TOPIC), reported = Delivery.DEVICE, alwaysDevice = true)
+        val (state, step2) = decide(registered(wants = Delivery.TOPIC), reported = Delivery.DEVICE, preferred = Delivery.DEVICE)
         assertEquals(Delivery.DEVICE, state.delivery)
         assertEquals(SwitchActions(unsubscribeFcmTopics = true, pollAllLater = true), step2)
-        val (_, stays) = decide(registered(id = "d_x", wants = Delivery.TOPIC), state = onDevice(), alwaysDevice = true)
+        val (_, stays) = decide(registered(id = "d_x", wants = Delivery.TOPIC), state = onDevice(), preferred = Delivery.DEVICE)
         assertEquals(SwitchActions(), stays)
     }
 
     @Test
-    fun alwaysDeviceOffFollowsServerAgain() {
-        val (_, actions) = decide(registered(id = "d_x", wants = Delivery.TOPIC), state = onDevice(), alwaysDevice = false)
+    fun preferredTopicStaysOnTopicWhateverTheServerSays() {
+        val (state, actions) = decide(registered(wants = Delivery.DEVICE), preferred = Delivery.TOPIC)
+        assertEquals(Delivery.TOPIC, state.delivery)
+        assertEquals(SwitchActions(), actions)
+    }
+
+    @Test
+    fun preferredTopicTakesADeviceBackToTopic() {
+        val (_, actions) = decide(registered(id = "d_x", wants = Delivery.DEVICE), state = onDevice(), preferred = Delivery.TOPIC)
+        assertEquals(SwitchActions(subscribeFcmTopics = true), actions)
+    }
+
+    @Test
+    fun noPreferenceFollowsServerAgain() {
+        val (_, actions) = decide(registered(id = "d_x", wants = Delivery.TOPIC), state = onDevice(), preferred = null)
         assertEquals(SwitchActions(subscribeFcmTopics = true), actions)
     }
 
@@ -483,10 +496,10 @@ class DeviceRegistrarTest {
         outcome: RegisterOutcome,
         state: DeviceState = DeviceState(),
         reported: Delivery? = null,
-        alwaysDevice: Boolean = false,
+        preferred: Delivery? = null,
         overLimit: Boolean = false
     ): Decision {
-        return DeviceRegistrar.decide(outcome, state, reported ?: state.delivery, alwaysDevice, overLimit, "fp", now)
+        return DeviceRegistrar.decide(outcome, state, reported ?: state.delivery, preferred, overLimit, "fp", now)
     }
 
     companion object {

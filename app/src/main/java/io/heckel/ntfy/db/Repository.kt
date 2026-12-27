@@ -386,13 +386,13 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         return sharedPrefs.getString(SHARED_PREFS_CONNECTION_PROTOCOL, null) ?: CONNECTION_PROTOCOL_JSONHTTP
     }
 
-    fun getAlwaysDeviceDelivery(): Boolean {
-        return sharedPrefs.getBoolean(SHARED_PREFS_ALWAYS_DEVICE_DELIVERY, false)
+    fun getFirebaseDelivery(): String {
+        return sharedPrefs.getString(SHARED_PREFS_FIREBASE_DELIVERY, null) ?: FIREBASE_DELIVERY_AUTO
     }
 
-    fun setAlwaysDeviceDelivery(enabled: Boolean) {
+    fun setFirebaseDelivery(delivery: String) {
         sharedPrefs.edit {
-            putBoolean(SHARED_PREFS_ALWAYS_DEVICE_DELIVERY, enabled)
+            putString(SHARED_PREFS_FIREBASE_DELIVERY, delivery)
         }
     }
 
@@ -686,7 +686,7 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         const val SHARED_PREFS_DARK_MODE = "DarkMode"
         const val SHARED_PREFS_DYNAMIC_COLORS = "DynamicColors"
         const val SHARED_PREFS_BROADCAST_ENABLED = "BroadcastEnabled"
-        const val SHARED_PREFS_ALWAYS_DEVICE_DELIVERY = "AlwaysDeviceDelivery" // Experimental, play flavor only
+        const val SHARED_PREFS_FIREBASE_DELIVERY = "FirebaseDelivery" // Play flavor only
         const val SHARED_PREFS_UNIFIEDPUSH_ENABLED = "UnifiedPushEnabled"
         const val SHARED_PREFS_INSISTENT_MAX_PRIORITY_ENABLED = "InsistentMaxPriority"
         const val SHARED_PREFS_RECORD_LOGS_ENABLED = "RecordLogs"
@@ -740,6 +740,9 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
 
         const val CONNECTION_PROTOCOL_JSONHTTP = "jsonhttp"
         const val CONNECTION_PROTOCOL_WS = "ws"
+        const val FIREBASE_DELIVERY_AUTO = "auto" // Follow the server; "topic" and "device" match the registration API
+        const val FIREBASE_DELIVERY_TOPIC = "topic"
+        const val FIREBASE_DELIVERY_DEVICE = "device"
 
         const val BATTERY_OPTIMIZATIONS_REMIND_TIME_ALWAYS = 1L
         const val BATTERY_OPTIMIZATIONS_REMIND_TIME_NEVER = Long.MAX_VALUE
