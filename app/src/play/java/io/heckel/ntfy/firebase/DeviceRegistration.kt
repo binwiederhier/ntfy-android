@@ -167,15 +167,15 @@ sealed class RegisterOutcome {
 /** What the registrar remembers between runs (DeviceStateStore). */
 data class DeviceState(
     @SerializedName("id") val id: String? = null, // Server-generated device id; a secret, sent with every registration once known
-    @SerializedName("delivery") val delivery: Delivery = Delivery.TOPIC, // What the app does now, and reports as "delivery"
-    @SerializedName("needs_fcm_unsubscribe") val needsFcmUnsubscribe: Boolean = false, // On device delivery, leaving all FCM topics has not fully worked yet
-    @SerializedName("last_registered_at") val lastRegisteredAt: Long? = null, // Millis
-    @SerializedName("fingerprint") val fingerprint: String? = null, // Hash of the last registered state (topics, FID, delivery, version, credentials)
     @SerializedName("fid") val fid: String? = null, // Last FID from FCM, so a retry in a new process (no onRegistered yet) can register
+    @SerializedName("fingerprint") val fingerprint: String? = null, // Hash of the last registered state (topics, FID, delivery, version, credentials)
     @SerializedName("received") val received: List<ReceivedHour> = emptyList(), // Rolling 24 hours of received counts, sent with each registration
-    @SerializedName("fcm_resubscribed_at") val fcmResubscribedAt: Long? = null // Millis; last time all FCM topics were subscribed again
+    @SerializedName("delivery") val delivery: Delivery = Delivery.TOPIC, // What the app does now, and reports as "delivery"
+    @SerializedName("needs_unsubscribe") val needsUnsubscribe: Boolean = false, // On device delivery, leaving all FCM topics has not fully worked yet
+    @SerializedName("last_registered_at") val lastRegisteredAt: Long? = null, // Millis
+    @SerializedName("resubscribed_at") val resubscribedAt: Long? = null // Millis; last time all FCM topics were subscribed again
 ) {
-    val usesFcmTopics: Boolean
+    val usesTopics: Boolean
         get() = delivery == Delivery.TOPIC
 }
 
@@ -188,8 +188,8 @@ data class Decision(
 /** Side effects of a registration result. The app is on at least one path (FCM topics or device) at all times. */
 data class SwitchActions(
     val deliveryToReport: Delivery? = null, // Register again right away, reporting this delivery (first step of a switch to device)
-    val subscribeFcmTopics: Boolean = false, // Back to topic: subscribe all FCM topics, then report "topic" only if all worked
-    val unsubscribeFcmTopics: Boolean = false,
+    val subscribeTopics: Boolean = false, // Back to topic: subscribe all FCM topics, then report "topic" only if all worked
+    val unsubscribeTopics: Boolean = false,
     val pollAllLater: Boolean = false, // Covers messages that fell between the two paths (replica lag)
     val retry: Boolean = false,
     val retryAfterMillis: Long? = null

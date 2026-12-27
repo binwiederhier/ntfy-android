@@ -25,13 +25,13 @@ class DeviceStateStoreTest {
         val file = File(folder.root, "device.json")
         val state = DeviceState(
             id = "d_x",
-            delivery = Delivery.DEVICE,
-            needsFcmUnsubscribe = true,
-            lastRegisteredAt = 1_800_000_000_000L,
-            fingerprint = "fp",
             fid = "fid1",
+            fingerprint = "fp",
             received = listOf(ReceivedHour(hour = 500_000, topic = 1, device = 2)),
-            fcmResubscribedAt = 1_799_000_000_000L
+            delivery = Delivery.DEVICE,
+            needsUnsubscribe = true,
+            lastRegisteredAt = 1_800_000_000_000L,
+            resubscribedAt = 1_799_000_000_000L
         )
         DeviceStateStore(file).save(state)
         assertEquals(state, DeviceStateStore(file).load())

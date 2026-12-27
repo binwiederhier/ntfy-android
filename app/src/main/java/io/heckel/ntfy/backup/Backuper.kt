@@ -123,7 +123,7 @@ class Backuper(val context: Context) {
                 repository.addSubscription(subscription)
 
                 // Subscribe to Firebase topics (only while on FCM topic delivery)
-                registrar.maybeSubscribeFcmTopic(subscription)
+                registrar.maybeSubscribe(subscription)
 
                 // Create dedicated channels
                 if (s.dedicatedChannels) {

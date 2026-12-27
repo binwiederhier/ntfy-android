@@ -239,7 +239,7 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
                 repository.addSubscription(subscription)
 
                 // Subscribe to Firebase topic if main server (app base URL), even if instant, just to be sure, while on FCM topic delivery
-                registrar.maybeSubscribeFcmTopic(subscription)
+                registrar.maybeSubscribe(subscription)
 
                 // Fetch cached messages
                 try {
@@ -913,7 +913,7 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
                 GlobalScope.launch(Dispatchers.IO) {
                     val subscription = repository.getSubscription(subscriptionId) ?: return@launch
                     repository.removeSubscription(subscription)
-                    registrar.maybeUnsubscribeFcmTopic(subscription)
+                    registrar.maybeUnsubscribe(subscription)
                 }
                 finish()
             }

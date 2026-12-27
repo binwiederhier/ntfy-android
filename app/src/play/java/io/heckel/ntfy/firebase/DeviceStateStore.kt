@@ -28,13 +28,13 @@ class DeviceStateStore(file: File) {
         } ?: return DeviceState()
         return DeviceState(
             id = json.id,
-            delivery = Delivery.parse(json.delivery),
-            needsFcmUnsubscribe = json.needsFcmUnsubscribe ?: false,
-            lastRegisteredAt = json.lastRegisteredAt,
-            fingerprint = json.fingerprint,
             fid = json.fid,
+            fingerprint = json.fingerprint,
             received = json.received ?: emptyList(),
-            fcmResubscribedAt = json.fcmResubscribedAt
+            delivery = Delivery.parse(json.delivery),
+            needsUnsubscribe = json.needsUnsubscribe ?: false,
+            lastRegisteredAt = json.lastRegisteredAt,
+            resubscribedAt = json.resubscribedAt
         )
     }
 
@@ -50,13 +50,13 @@ class DeviceStateStore(file: File) {
     // DeviceState directly, under the same names.
     private data class StateJson(
         @SerializedName("id") val id: String?,
-        @SerializedName("delivery") val delivery: String?,
-        @SerializedName("needs_fcm_unsubscribe") val needsFcmUnsubscribe: Boolean?,
-        @SerializedName("last_registered_at") val lastRegisteredAt: Long?,
-        @SerializedName("fingerprint") val fingerprint: String?,
         @SerializedName("fid") val fid: String?,
+        @SerializedName("fingerprint") val fingerprint: String?,
         @SerializedName("received") val received: List<ReceivedHour>?,
-        @SerializedName("fcm_resubscribed_at") val fcmResubscribedAt: Long?
+        @SerializedName("delivery") val delivery: String?,
+        @SerializedName("needs_unsubscribe") val needsUnsubscribe: Boolean?,
+        @SerializedName("last_registered_at") val lastRegisteredAt: Long?,
+        @SerializedName("resubscribed_at") val resubscribedAt: Long?
     )
 
     companion object {

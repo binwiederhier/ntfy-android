@@ -113,8 +113,8 @@ class DeviceRegistrationTest {
     // State
 
     @Test
-    fun usesFcmTopicsFollowsDelivery() {
-        assertTrue(DeviceState().usesFcmTopics)
-        assertFalse(DeviceState(delivery = Delivery.DEVICE).usesFcmTopics)
+    fun usesTopicsFollowsDelivery() {
+        assertTrue(DeviceState().usesTopics)
+        assertFalse(DeviceState(delivery = Delivery.DEVICE).usesTopics)
     }
 }

@@ -50,11 +50,11 @@ class DeviceRegistrarTest {
     }
 
     @Test
-    fun fcmTopicsAreAppServerTopicsWithoutCap() {
+    fun firebaseTopicsAreAppServerTopicsWithoutCap() {
         val subscriptions = (0 until 150).map { subscription(APP_BASE_URL, "t%03d".format(it), upAppId = null) } +
             subscription(SELF_HOSTED, "backups", upAppId = null) +
             subscription(APP_BASE_URL, "t000", upAppId = null)
-        val topics = DeviceRegistrar.fcmTopics(subscriptions, APP_BASE_URL)
+        val topics = DeviceRegistrar.firebaseTopics(subscriptions, APP_BASE_URL)
         assertEquals(150, topics.size)
         assertFalse(topics.contains("$SELF_HOSTED/backups".sha256()))
         assertFalse(topics.contains("backups"))
@@ -119,14 +119,14 @@ class DeviceRegistrarTest {
     }
 
     @Test
-    fun fcmResubscribeIsDueMonthlyAndOnlyOnTopicDelivery() {
+    fun resubscribeIsDueMonthlyAndOnlyOnTopicDelivery() {
         val now = 1_800_000_000_000L
         val day = 24 * 3600 * 1000L
-        assertTrue(DeviceRegistrar.isFcmResubscribeDue(DeviceState(fid = "fid1"), now)) // Never, or the new-FID round failed
-        assertFalse(DeviceRegistrar.isFcmResubscribeDue(DeviceState(fid = "fid1", fcmResubscribedAt = now - 29 * day), now))
-        assertTrue(DeviceRegistrar.isFcmResubscribeDue(DeviceState(fid = "fid1", fcmResubscribedAt = now - 30 * day), now))
-        assertFalse(DeviceRegistrar.isFcmResubscribeDue(DeviceState(fid = "fid1", delivery = Delivery.DEVICE), now))
-        assertFalse(DeviceRegistrar.isFcmResubscribeDue(DeviceState(), now)) // No FID yet (first start): the FID callback subscribes them
+        assertTrue(DeviceRegistrar.isResubscribeDue(DeviceState(fid = "fid1"), now)) // Never, or the new-FID round failed
+        assertFalse(DeviceRegistrar.isResubscribeDue(DeviceState(fid = "fid1", resubscribedAt = now - 29 * day), now))
+        assertTrue(DeviceRegistrar.isResubscribeDue(DeviceState(fid = "fid1", resubscribedAt = now - 30 * day), now))
+        assertFalse(DeviceRegistrar.isResubscribeDue(DeviceState(fid = "fid1", delivery = Delivery.DEVICE), now))
+        assertFalse(DeviceRegistrar.isResubscribeDue(DeviceState(), now)) // No FID yet (first start): the FID callback subscribes them
     }
 
     @Test
@@ -164,9 +164,9 @@ class DeviceRegistrarTest {
 
     @Test
     fun deviceWhileOnDeviceRetriesFailedUnsubscribe() {
-        val (state, actions) = decide(registered(id = "d_x", wants = Delivery.DEVICE), state = onDevice(needsFcmUnsubscribe = true))
-        assertTrue(state.needsFcmUnsubscribe) // Cleared only once the unsubscribe worked
-        assertEquals(SwitchActions(unsubscribeFcmTopics = true), actions)
+        val (state, actions) = decide(registered(id = "d_x", wants = Delivery.DEVICE), state = onDevice(needsUnsubscribe = true))
+        assertTrue(state.needsUnsubscribe) // Cleared only once the unsubscribe worked
+        assertEquals(SwitchActions(unsubscribeTopics = true), actions)
     }
 
     @Test
@@ -182,17 +182,17 @@ class DeviceRegistrarTest {
         // Step 1: the server wants device, the app reports device first and stays on its FCM topics meanwhile
         val (state, actions) = decide(registered(wants = Delivery.DEVICE))
         assertEquals(Delivery.TOPIC, state.delivery)
-        assertFalse(state.needsFcmUnsubscribe)
+        assertFalse(state.needsUnsubscribe)
         assertEquals(SwitchActions(deliveryToReport = Delivery.DEVICE), actions)
     }
 
     @Test
-    fun deviceReportAcceptedLeavesFcmTopicsAndPollsLater() {
+    fun deviceReportAcceptedLeavesTopicsAndPollsLater() {
         // Step 2: only after the 200 for "device" does the app leave its FCM topics, and polls a minute later
         val (state, actions) = decide(registered(wants = Delivery.DEVICE), reported = Delivery.DEVICE)
         assertEquals(Delivery.DEVICE, state.delivery)
-        assertTrue(state.needsFcmUnsubscribe)
-        assertEquals(SwitchActions(unsubscribeFcmTopics = true, pollAllLater = true), actions)
+        assertTrue(state.needsUnsubscribe)
+        assertEquals(SwitchActions(unsubscribeTopics = true, pollAllLater = true), actions)
     }
 
     @Test
@@ -215,21 +215,21 @@ class DeviceRegistrarTest {
     fun topicWhileOnDeviceSubscribesFirst() {
         val (state, actions) = decide(registered(id = "d_x", wants = Delivery.TOPIC), state = onDevice())
         assertEquals(Delivery.DEVICE, state.delivery) // Until every subscribe worked
-        assertEquals(SwitchActions(subscribeFcmTopics = true), actions)
+        assertEquals(SwitchActions(subscribeTopics = true), actions)
     }
 
     @Test
     fun subscribeSucceededReportsTopic() {
-        val (state, actions) = DeviceRegistrar.afterFcmSubscribe(succeeded = true, state = onDevice(needsFcmUnsubscribe = true))
+        val (state, actions) = DeviceRegistrar.afterSubscribe(succeeded = true, state = onDevice(needsUnsubscribe = true))
         assertEquals(SwitchActions(deliveryToReport = Delivery.TOPIC), actions)
         assertEquals(Delivery.TOPIC, state.delivery)
-        assertFalse(state.needsFcmUnsubscribe)
+        assertFalse(state.needsUnsubscribe)
     }
 
     @Test
     fun subscribeFailedStaysOnDeviceAndRetries() {
         val before = onDevice().copy(fingerprint = "fp", lastRegisteredAt = now)
-        val (state, actions) = DeviceRegistrar.afterFcmSubscribe(succeeded = false, state = before)
+        val (state, actions) = DeviceRegistrar.afterSubscribe(succeeded = false, state = before)
         assertEquals(SwitchActions(retry = true), actions) // Else nothing tries again before the next open or change
         assertEquals(Delivery.DEVICE, state.delivery)
         assertNull(state.fingerprint) // So the next trigger registers (and tries again) even within 3h
@@ -321,7 +321,7 @@ class DeviceRegistrarTest {
         assertEquals(SwitchActions(deliveryToReport = Delivery.DEVICE), step1)
         val (state, step2) = decide(registered(wants = Delivery.TOPIC), reported = Delivery.DEVICE, preferred = Delivery.DEVICE)
         assertEquals(Delivery.DEVICE, state.delivery)
-        assertEquals(SwitchActions(unsubscribeFcmTopics = true, pollAllLater = true), step2)
+        assertEquals(SwitchActions(unsubscribeTopics = true, pollAllLater = true), step2)
         val (_, stays) = decide(registered(id = "d_x", wants = Delivery.TOPIC), state = onDevice(), preferred = Delivery.DEVICE)
         assertEquals(SwitchActions(), stays)
     }
@@ -336,13 +336,13 @@ class DeviceRegistrarTest {
     @Test
     fun preferredTopicTakesADeviceBackToTopic() {
         val (_, actions) = decide(registered(id = "d_x", wants = Delivery.DEVICE), state = onDevice(), preferred = Delivery.TOPIC)
-        assertEquals(SwitchActions(subscribeFcmTopics = true), actions)
+        assertEquals(SwitchActions(subscribeTopics = true), actions)
     }
 
     @Test
     fun noPreferenceFollowsServerAgain() {
         val (_, actions) = decide(registered(id = "d_x", wants = Delivery.TOPIC), state = onDevice(), preferred = null)
-        assertEquals(SwitchActions(subscribeFcmTopics = true), actions)
+        assertEquals(SwitchActions(subscribeTopics = true), actions)
     }
 
     // Delete
@@ -456,11 +456,11 @@ class DeviceRegistrarTest {
         )
     }
 
-    private fun onDevice(needsFcmUnsubscribe: Boolean = false): DeviceState {
+    private fun onDevice(needsUnsubscribe: Boolean = false): DeviceState {
         return DeviceState(
             id = "d_x",
             delivery = Delivery.DEVICE,
-            needsFcmUnsubscribe = needsFcmUnsubscribe
+            needsUnsubscribe = needsUnsubscribe
         )
     }
 
