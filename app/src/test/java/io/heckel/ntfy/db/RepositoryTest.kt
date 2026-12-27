@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.heckel.ntfy.msg.ApiService
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -58,6 +59,46 @@ class RepositoryTest {
         repository.addSubscription(newSubscription(id = 1, lastNotificationId = "a"))
         repository.updateLastNotificationId(1, "c")
         assertEquals("c", repository.getSubscription(1)?.lastNotificationId)
+    }
+
+    @Test
+    fun searchMatchesWildcardCharactersLiterally() = runBlocking {
+        repository.addSubscription(newSubscription(id = 1, lastNotificationId = null))
+        repository.addNotification(newNotification(id = "a", subscriptionId = 1).copy(message = "Weekly report 2026-12"))
+        repository.addNotification(newNotification(id = "b", subscriptionId = 1).copy(message = "100% done"))
+        repository.addNotification(newNotification(id = "c", subscriptionId = 1).copy(title = "backup_test_1"))
+        repository.addNotification(newNotification(id = "d", subscriptionId = 1).copy(tags = "path\\to"))
+
+        assertEquals(listOf("b"), search(1, "%"))
+        assertEquals(listOf("b"), search(1, "100%"))
+        assertEquals(listOf("c"), search(1, "_"))
+        assertEquals(listOf("c"), search(1, "backup_test"))
+        assertEquals(listOf("d"), search(1, "\\"))
+        assertEquals(listOf("d"), search(1, "path\\to"))
+        assertEquals(emptyList<String>(), search(1, "backup%test"))
+    }
+
+    @Test
+    fun searchIsStillCaseInsensitiveSubstringMatch() = runBlocking {
+        repository.addSubscription(newSubscription(id = 1, lastNotificationId = null))
+        repository.addNotification(newNotification(id = "a", subscriptionId = 1, timestamp = 1000).copy(message = "Weekly report"))
+        repository.addNotification(newNotification(id = "b", subscriptionId = 1, timestamp = 2000).copy(title = "Backup done"))
+
+        assertEquals(listOf("a"), search(1, "REPORT"))
+        assertEquals(listOf("b"), search(1, "backup"))
+        assertEquals(listOf("b", "a"), search(1, ""))
+    }
+
+    @Test
+    fun escapeLikeEscapesWildcardsAndEscapeCharacter() {
+        assertEquals("plain text", Repository.escapeLike("plain text"))
+        assertEquals("100\\%", Repository.escapeLike("100%"))
+        assertEquals("a\\_b", Repository.escapeLike("a_b"))
+        assertEquals("c:\\\\temp\\\\\\%", Repository.escapeLike("c:\\temp\\%"))
+    }
+
+    private suspend fun search(subscriptionId: Long, query: String): List<String> {
+        return repository.getNotificationsFilteredFlow(subscriptionId, query).first().map { it.id }
     }
 
     companion object {
