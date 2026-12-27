@@ -82,6 +82,10 @@ class FirebaseService : FirebaseMessagingService() {
             val subscription = repository.getSubscription(baseUrl, topic) ?: return@launch
             DeviceRegistrar.getInstance(this@FirebaseService).messageReceived(subscription, receivedVia(remoteMessage))
         }
+        schedulePoll(baseUrl, topic)
+    }
+
+    private fun schedulePoll(baseUrl: String, topic: String) {
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
@@ -94,7 +98,7 @@ class FirebaseService : FirebaseMessagingService() {
             ))
             .setConstraints(constraints)
             .build()
-        Log.d(TAG, "Poll request for ${topicShortUrl(baseUrl, topic)} received, scheduling unique poll worker with name $workName")
+        Log.d(TAG, "Scheduling unique poll worker for ${topicShortUrl(baseUrl, topic)} with name $workName")
 
         workManager.enqueueUniqueWork(workName, ExistingWorkPolicy.REPLACE, workRequest)
     }
@@ -175,10 +179,22 @@ class FirebaseService : FirebaseMessagingService() {
         CoroutineScope(job).launch {
             val baseUrl = getString(R.string.app_base_url) // Everything from Firebase comes from main service URL!
 
-            // Check if notification was truncated and discard if it will (or likely already did) arrive via instant delivery
+            // Check if notification was truncated (Firebase messages are capped at ~4KB). If so, discard
+            // this copy and fetch the full message instead: via the already-open instant-delivery connection,
+            // or, if that's not enabled, by scheduling a one-off poll against the plain HTTP API (which is not
+            // subject to Firebase's size limit). Never keep the truncated copy, since addNotification() would
+            // then permanently block the untruncated version from being stored under the same ID.
             val subscription = repository.getSubscription(baseUrl, topic) ?: return@launch
-            if (truncated && subscription.instant) {
-                Log.d(TAG, "Discarding truncated message that did/will arrive via instant delivery: from=${remoteMessage.from}, fcmprio=${remoteMessage.priority}, fcmprio_orig=${remoteMessage.originalPriority}, data=${data}")
+
+            // Counted even if truncated or already there (e.g. via instant delivery), since only the FCM path matters
+            DeviceRegistrar.getInstance(this@FirebaseService).messageReceived(subscription, receivedVia(remoteMessage))
+            if (truncated) {
+                if (subscription.instant) {
+                    Log.d(TAG, "Discarding truncated message that did/will arrive via instant delivery: from=${remoteMessage.from}, fcmprio=${remoteMessage.priority}, fcmprio_orig=${remoteMessage.originalPriority}, data=${data}")
+                } else {
+                    Log.d(TAG, "Discarding truncated message and scheduling poll to fetch full message: from=${remoteMessage.from}, fcmprio=${remoteMessage.priority}, fcmprio_orig=${remoteMessage.originalPriority}, data=${data}")
+                    schedulePoll(baseUrl, topic)
+                }
                 return@launch
             }
 
@@ -214,8 +230,6 @@ class FirebaseService : FirebaseMessagingService() {
                 event = ApiService.EVENT_MESSAGE
             )
 
-            // Counted even if the message is already there (e.g. via instant delivery), since only the FCM path matters
-            DeviceRegistrar.getInstance(this@FirebaseService).messageReceived(subscription, receivedVia(remoteMessage))
             val added = repository.addNotification(notification)
             if (added) {
                 Log.d(TAG, "Dispatching notification: from=${remoteMessage.from}, fcmprio=${remoteMessage.priority}, fcmprio_orig=${remoteMessage.originalPriority}, data=${data}")
