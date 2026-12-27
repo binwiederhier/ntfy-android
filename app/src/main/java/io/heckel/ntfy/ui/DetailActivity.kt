@@ -247,7 +247,7 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
                 )
                 repository.addSubscription(subscription)
 
-                // Subscribe to Firebase topic if ntfy.sh (even if instant, just to be sure!), while on FCM topic delivery
+                // Subscribe to Firebase topic if main server (app base URL), even if instant, just to be sure, while on FCM topic delivery
                 registrar.maybeSubscribeFcmTopic(subscription)
 
                 // Fetch cached messages
