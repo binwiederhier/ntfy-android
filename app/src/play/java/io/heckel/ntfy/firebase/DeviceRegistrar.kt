@@ -212,8 +212,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
         val request = makeRequest(repository.getSubscriptions(), appBaseUrl, state.id, fid, BuildConfig.VERSION_NAME, delivery)
             .copy(received = sumReceived(state.received, System.currentTimeMillis()))
         val user = repository.getUser(appBaseUrl)
-        val overLimit = fcmTopics(repository.getSubscriptions(), appBaseUrl).size > MAX_TOPICS
-        val fingerprint = fingerprint(request, user?.let { Credentials.basic(it.username, it.password, Charsets.UTF_8) }, overLimit)
+        val fingerprint = fingerprint(request, user?.let { Credentials.basic(it.username, it.password, Charsets.UTF_8) })
 
         // No main server (app base URL) subscriptions left: remove the device on the server
         if (request.topics.isEmpty()) {
@@ -237,7 +236,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
 
         // Decide what the answer means for the delivery path, and do it
         val preferred = Delivery.entries.firstOrNull { it.value == repository.getFirebaseDelivery() } // null: follow the server
-        val decision = decide(outcome, loadState(), delivery, preferred, overLimit, fingerprint, System.currentTimeMillis())
+        val decision = decide(outcome, loadState(), delivery, preferred, fingerprint, System.currentTimeMillis())
         // The device id is a secret, so the outcome is not logged as a whole
         Log.d(TAG, "Registration done: ${describe(outcome)}, delivery ${decision.state.delivery.value}, actions ${decision.actions}")
         return apply(decision)
@@ -378,12 +377,12 @@ class DeviceRegistrar private constructor(private val context: Context) {
     }
 
     companion object {
-        const val MAX_TOPICS = Repository.MAX_APP_BASE_URL_SUBSCRIPTIONS // Server limit per device (40070 above it)
         const val REFRESH_INTERVAL_MILLIS = 3 * 3600 * 1000L
         const val RETRY_BASE_DELAY_MILLIS = 30_000L
         const val RETRY_MAX_DELAY_MILLIS = 3600 * 1000L
 
         private const val TAG = "NtfyDeviceRegistrar"
+        private const val MAX_TOPICS = 100 // Server limit per device; topics past it aren't registered
         private const val PLATFORM = "android"
         private const val STATE_FILE = "device_registration.json"
         private const val DEBOUNCE_DELAY_MILLIS = 2_000L
@@ -416,7 +415,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
 
         /**
          * Full state, every time: the server replaces what it has. Sorted, so the fingerprint only changes with the state.
-         * At most MAX_TOPICS: above that the app stays on FCM topics (see decide), and the row only has to stay current.
+         * Capped at the server's limit per device.
          */
         fun makeRequest(
             subscriptions: List<Subscription>,
@@ -506,11 +505,10 @@ class DeviceRegistrar private constructor(private val context: Context) {
 
         /**
          * The id is left out: the first response assigns it, which must not count as a change. So are the received
-         * counts, which ride along on registrations that happen anyway. `overLimit` is in, since the request is capped
-         * at MAX_TOPICS and a topic past the cap would otherwise not count as a change.
+         * counts, which ride along on registrations that happen anyway.
          */
-        fun fingerprint(request: RegisterRequest, authorization: String?, overLimit: Boolean = false): String {
-            val input = request.copy(id = null, received = null).toJson() + "\n" + (authorization ?: "") + "\n" + overLimit
+        fun fingerprint(request: RegisterRequest, authorization: String?): String {
+            val input = request.copy(id = null, received = null).toJson() + "\n" + (authorization ?: "")
             val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray())
             return digest.joinToString("") { "%02x".format(it) }
         }
@@ -529,15 +527,13 @@ class DeviceRegistrar private constructor(private val context: Context) {
 
         /**
          * The switching rules. `reported` is the delivery the request carried, `preferred`
-         * the user's setting (null: follow the server) that overrides the server's value. `overLimit` (more than MAX_TOPICS topics) overrides
-         * both: device delivery would only cover the registered topics, so the app stays on FCM topics.
+         * the user's setting (null: follow the server) that overrides the server's value.
          */
         fun decide(
             outcome: RegisterOutcome,
             state: DeviceState,
             reported: Delivery,
             preferred: Delivery?,
-            overLimit: Boolean,
             fingerprint: String,
             now: Long
         ): Decision {
@@ -560,15 +556,10 @@ class DeviceRegistrar private constructor(private val context: Context) {
                 return Decision(state, SwitchActions(retry = true)) // Deleted: not an answer to a registration
             }
 
-            // Registered: remember the id and what was sent, then follow the wanted delivery. Over the limit, device
-            // delivery would only cover the registered topics, so that beats the setting and the server.
+            // Registered: remember the id and what was sent, then follow the wanted delivery
             val response = outcome.response
             val next = state.copy(id = response.id?.ifEmpty { null } ?: state.id, lastRegisteredAt = now, fingerprint = fingerprint)
-            val wanted = when {
-                overLimit -> Delivery.TOPIC
-                preferred != null -> preferred
-                else -> response.requestedDelivery
-            }
+            val wanted = preferred ?: response.requestedDelivery
 
             // On device: back to FCM topics if wanted (subscribe first), else finish a failed unsubscribe
             if (state.delivery == Delivery.DEVICE) {

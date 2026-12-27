@@ -45,7 +45,6 @@ class DeviceRegistrarTest {
 
     @Test
     fun requestTopicsAreCappedAtTheServerLimit() {
-        // Above the limit, the app stays on FCM topics (see overLimit*), so the row only needs to stay current
         val many = (0 until 150).map { "t%03d".format(it) }
         assertEquals(many.take(100), request(topics = many.reversed()).topics.map { it.topic })
     }
@@ -87,13 +86,6 @@ class DeviceRegistrarTest {
         assertNotEquals(base, DeviceRegistrar.fingerprint(request(fid = "fid2"), authorization = null))
         assertNotEquals(base, DeviceRegistrar.fingerprint(request(delivery = Delivery.DEVICE), authorization = null))
         assertNotEquals(base, DeviceRegistrar.fingerprint(request(), authorization = "Basic abc"))
-    }
-
-    @Test
-    fun fingerprintChangesWhenGoingOverTheTopicLimit() {
-        // The request is capped at MAX_TOPICS, so a topic past the cap would otherwise leave it unchanged and skip the registration
-        val under = DeviceRegistrar.fingerprint(request(), authorization = null, overLimit = false)
-        assertNotEquals(under, DeviceRegistrar.fingerprint(request(), authorization = null, overLimit = true))
     }
 
     @Test
@@ -320,27 +312,6 @@ class DeviceRegistrarTest {
         assertEquals(SwitchActions(retry = true, retryAfterMillis = 60_000L), actions)
     }
 
-    // More than 100 topics
-
-    @Test
-    fun overLimitOnTopicStaysOnTopicEvenIfServerWantsDevice() {
-        val (state, actions) = decide(registered(wants = Delivery.DEVICE), overLimit = true)
-        assertEquals(Delivery.TOPIC, state.delivery)
-        assertEquals(SwitchActions(), actions)
-    }
-
-    @Test
-    fun overLimitOnDeviceGoesBackToTopic() {
-        val (_, actions) = decide(registered(wants = Delivery.DEVICE), state = onDevice(), overLimit = true)
-        assertEquals(SwitchActions(subscribeFcmTopics = true), actions)
-    }
-
-    @Test
-    fun overLimitBeatsPreferredDevice() {
-        val (_, actions) = decide(registered(wants = Delivery.DEVICE), preferred = Delivery.DEVICE, overLimit = true)
-        assertEquals(SwitchActions(), actions)
-    }
-
     // Delivery setting (follow the server, or always device or FCM topics)
 
     @Test
@@ -496,10 +467,9 @@ class DeviceRegistrarTest {
         outcome: RegisterOutcome,
         state: DeviceState = DeviceState(),
         reported: Delivery? = null,
-        preferred: Delivery? = null,
-        overLimit: Boolean = false
+        preferred: Delivery? = null
     ): Decision {
-        return DeviceRegistrar.decide(outcome, state, reported ?: state.delivery, preferred, overLimit, "fp", now)
+        return DeviceRegistrar.decide(outcome, state, reported ?: state.delivery, preferred, "fp", now)
     }
 
     companion object {
