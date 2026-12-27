@@ -89,6 +89,32 @@ class DeviceRegistrarTest {
     }
 
     @Test
+    fun fingerprintIgnoresReceivedCounts() {
+        val base = DeviceRegistrar.fingerprint(request(), authorization = null)
+        assertEquals(base, DeviceRegistrar.fingerprint(request().copy(received = DeviceReceived(1, 2, 3, 4)), authorization = null))
+    }
+
+    // Received counts
+
+    @Test
+    fun receivedCountsGoIntoTheCurrentHour() {
+        var hours = DeviceRegistrar.countReceived(emptyList(), ReceivedVia.TOPIC, 1, now)
+        hours = DeviceRegistrar.countReceived(hours, ReceivedVia.DEVICE, 2, now + 60_000)
+        hours = DeviceRegistrar.countReceived(hours, ReceivedVia.STREAM, 3, now + hour)
+        hours = DeviceRegistrar.countReceived(hours, ReceivedVia.POLL, 4, now + hour)
+        assertEquals(2, hours.size)
+        assertEquals(DeviceReceived(topic = 1, device = 2, stream = 3, poll = 4), DeviceRegistrar.sumReceived(hours, now + hour))
+    }
+
+    @Test
+    fun receivedCountsOlderThanADayAreDropped() {
+        val hours = DeviceRegistrar.countReceived(emptyList(), ReceivedVia.TOPIC, 5, now)
+        assertEquals(DeviceReceived(5, 0, 0, 0), DeviceRegistrar.sumReceived(hours, now + 23 * hour))
+        assertEquals(DeviceReceived(0, 0, 0, 0), DeviceRegistrar.sumReceived(hours, now + 24 * hour))
+        assertEquals(listOf(ReceivedHour(hour = (now + 24 * hour) / hour, poll = 1)), DeviceRegistrar.countReceived(hours, ReceivedVia.POLL, 1, now + 24 * hour))
+    }
+
+    @Test
     fun neverRegisteredIsNotFresh() {
         assertFalse(DeviceRegistrar.isFresh(DeviceState(), "fp", now))
     }
@@ -362,6 +388,14 @@ class DeviceRegistrarTest {
         assertEquals(45_000L, work.workSpec.initialDelay)
         assertEquals(NetworkType.CONNECTED, work.workSpec.constraints.requiredNetworkType)
         assertEquals(3, work.workSpec.input.getInt(DeviceRegistrationWorker.KEY_ATTEMPT, 0))
+    }
+
+    @Test
+    fun refreshWorkRegistersEveryTwelveHoursWithNetwork() {
+        val work = DeviceRegistrar.refreshWork()
+        assertEquals(12 * hour, work.workSpec.intervalDuration)
+        assertEquals(NetworkType.CONNECTED, work.workSpec.constraints.requiredNetworkType)
+        assertTrue(work.workSpec.input.getBoolean(DeviceRegistrationWorker.KEY_REFRESH, false))
     }
 
     private fun request(

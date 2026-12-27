@@ -21,6 +21,14 @@ class DeviceRegistrar private constructor() {
         // No Firebase, nothing to register
     }
 
+    fun scheduleRefresh() {
+        // No Firebase, nothing to register
+    }
+
+    fun messagesReceived(subscription: Subscription, via: ReceivedVia, count: Int = 1) {
+        // No Firebase, nothing to count for
+    }
+
     suspend fun supportId(): String? {
         return null // Never registered
     }

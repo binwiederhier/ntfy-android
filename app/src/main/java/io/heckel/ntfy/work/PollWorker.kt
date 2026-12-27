@@ -5,6 +5,8 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import io.heckel.ntfy.BuildConfig
 import io.heckel.ntfy.db.Repository
+import io.heckel.ntfy.firebase.DeviceRegistrar
+import io.heckel.ntfy.firebase.ReceivedVia
 import io.heckel.ntfy.msg.ApiService
 import io.heckel.ntfy.msg.NotificationDispatcher
 import io.heckel.ntfy.msg.Poller
@@ -31,6 +33,8 @@ class PollWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
 
             val baseUrl = inputData.getString(INPUT_DATA_BASE_URL)
             val topic = inputData.getString(INPUT_DATA_TOPIC)
+            val pushedId = inputData.getString(INPUT_DATA_PUSHED_ID) // Already counted by FirebaseService
+            val registrar = DeviceRegistrar.getInstance(applicationContext)
             val subscriptions = if (baseUrl != null && topic != null) {
                 val subscription = repository.getSubscription(baseUrl, topic) ?: return@withContext Result.success()
                 listOf(subscription)
@@ -44,6 +48,7 @@ class PollWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                     newNotifications.forEach { notification ->
                         dispatcher.dispatch(subscription, notification)
                     }
+                    registrar.messagesReceived(subscription, ReceivedVia.POLL, newNotifications.count { it.id != pushedId })
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed checking messages: ${e.message}", e)
                 }
@@ -60,5 +65,6 @@ class PollWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
         const val WORK_NAME_ONCE_SINGE_PREFIX = "NtfyPollWorkerSingle" // e.g. NtfyPollWorkerSingle_https://ntfy.sh_mytopic
         const val INPUT_DATA_BASE_URL = "baseUrl"
         const val INPUT_DATA_TOPIC = "topic"
+        const val INPUT_DATA_PUSHED_ID = "pushedId" // Message ID a poll request push announced
     }
 }

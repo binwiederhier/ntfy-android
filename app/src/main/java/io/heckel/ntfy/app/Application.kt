@@ -50,6 +50,7 @@ class Application : Application() {
         // Subscriptions and users are part of the device registration, and it is refreshed when the app comes
         // to the foreground (a no-op in the F-Droid flavor, see DeviceRegistrar)
         val registrar = DeviceRegistrar.getInstance(this)
+        registrar.scheduleRefresh()
         repository.deviceStateListener = { registrar.stateChanged() }
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {

@@ -36,12 +36,30 @@ data class DeviceRegistrationRequest(
     @SerializedName("platform") val platform: String,
     @SerializedName("version") val version: String,
     @SerializedName("delivery") val delivery: DeviceDelivery, // The server sends to the FID only once this says "device"
-    @SerializedName("topics") val topics: List<DeviceTopic>
+    @SerializedName("topics") val topics: List<DeviceTopic>,
+    @SerializedName("received") val received: DeviceReceived? = null // Not part of the fingerprint
 ) {
     fun toJson(): String {
         return gson.toJson(this) // Gson skips null fields, so "id" is left out when null
     }
 }
+
+/** Messages received over the last 24 hours, by the path each first arrived on (ReceivedVia). */
+data class DeviceReceived(
+    @SerializedName("topic") val topic: Int,
+    @SerializedName("device") val device: Int,
+    @SerializedName("stream") val stream: Int,
+    @SerializedName("poll") val poll: Int
+)
+
+/** Received counts of one hour (hours since the epoch), kept for the last 24 hours in the DeviceState. */
+data class ReceivedHour(
+    @SerializedName("hour") val hour: Long,
+    @SerializedName("topic") val topic: Int = 0,
+    @SerializedName("device") val device: Int = 0,
+    @SerializedName("stream") val stream: Int = 0,
+    @SerializedName("poll") val poll: Int = 0
+)
 
 data class DeviceTopic(
     @SerializedName("topic") val topic: String
@@ -149,7 +167,8 @@ data class DeviceState(
     val needsFcmUnsubscribe: Boolean = false, // On device delivery, leaving all FCM topics has not fully worked yet
     val lastRegisteredAt: Long? = null, // Millis
     val fingerprint: String? = null, // Hash of the last registered state (topics, FID, delivery, version, credentials)
-    val fid: String? = null // Last FID from FCM, so a retry in a new process (no onRegistered yet) can register
+    val fid: String? = null, // Last FID from FCM, so a retry in a new process (no onRegistered yet) can register
+    val received: List<ReceivedHour> = emptyList() // Rolling 24 hours of received counts, sent with each registration
 ) {
     val usesFcmTopics: Boolean
         get() = delivery == DeviceDelivery.TOPIC

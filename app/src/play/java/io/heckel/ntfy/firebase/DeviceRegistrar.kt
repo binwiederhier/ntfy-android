@@ -2,9 +2,11 @@ package io.heckel.ntfy.firebase
 
 import android.content.Context
 import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
+import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import io.heckel.ntfy.BuildConfig
@@ -119,6 +121,27 @@ class DeviceRegistrar private constructor(
         return scope.async { supportId(loadState().id) }.await()
     }
 
+    /** The background registration worker fired: register if the last registration is stale (or the state changed). */
+    suspend fun refresh() {
+        scope.async { runRegistration(force = false) }.await()
+    }
+
+    /** Called on every app start; KEEP leaves an already scheduled refresh alone. */
+    fun scheduleRefresh() {
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK_NAME_REFRESH, ExistingPeriodicWorkPolicy.KEEP, refreshWork())
+    }
+
+    /** Messages were added (first arrival only), counted for the registration. Only app server subscriptions count. */
+    fun messagesReceived(subscription: Subscription, via: ReceivedVia, count: Int = 1) {
+        if (count <= 0 || subscription.baseUrl != appBaseUrl) {
+            return
+        }
+        scope.launch {
+            val state = loadState()
+            saveState(state.copy(received = countReceived(state.received, via, count, System.currentTimeMillis())))
+        }
+    }
+
     /** A subscription was added: subscribe its FCM topic, but only while the app is on FCM topics. */
     fun maybeSubscribeFcmTopic(subscription: Subscription) {
         scope.launch {
@@ -176,6 +199,7 @@ class DeviceRegistrar private constructor(
         val state = loadState()
         val delivery = deliveryToReport ?: state.delivery
         val request = makeRequest(currentSubscriptions(), appBaseUrl, state.id, fid, BuildConfig.VERSION_NAME, delivery)
+            .copy(received = sumReceived(state.received, System.currentTimeMillis()))
         val user = repository.getUser(appBaseUrl)
         val fingerprint = fingerprint(request, user?.let { Credentials.basic(it.username, it.password, Charsets.UTF_8) })
 
@@ -346,6 +370,10 @@ class DeviceRegistrar private constructor(
         private const val WORK_NAME_RETRY = "NtfyDeviceRegistrationRetry"
         private const val MAX_RETRY_EXPONENT = 20
         private const val RETRY_AFTER_JITTER = 0.1
+        private const val BACKGROUND_REFRESH_INTERVAL_MILLIS = 12 * 3600 * 1000L
+        private const val WORK_NAME_REFRESH = "NtfyDeviceRegistrationRefresh"
+        private const val HOUR_MILLIS = 3600 * 1000L
+        private const val RECEIVED_WINDOW_HOURS = 24
         private const val SUPPORT_ID_LENGTH = 8 // Same prefix as the server logs (maskSecret)
 
         // Registration failures that send a device on device delivery back to FCM topics, besides any permanent 4xx (see
@@ -417,6 +445,42 @@ class DeviceRegistrar private constructor(
                 .sorted()
         }
 
+        /** Registers in the background too, so server-side flips reach apps that aren't opened, and counts get sent. */
+        fun refreshWork(): PeriodicWorkRequest {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+            return PeriodicWorkRequest.Builder(DeviceRegistrationWorker::class.java, BACKGROUND_REFRESH_INTERVAL_MILLIS, TimeUnit.MILLISECONDS)
+                .setConstraints(constraints)
+                .setInputData(workDataOf(DeviceRegistrationWorker.KEY_REFRESH to true))
+                .build()
+        }
+
+        /** Adds `count` messages to the current hour, and drops hours that fell out of the last 24. */
+        fun countReceived(hours: List<ReceivedHour>, via: ReceivedVia, count: Int, now: Long): List<ReceivedHour> {
+            val currentHour = now / HOUR_MILLIS
+            val kept = hours.filter { it.hour > currentHour - RECEIVED_WINDOW_HOURS && it.hour != currentHour }
+            val current = hours.firstOrNull { it.hour == currentHour } ?: ReceivedHour(hour = currentHour)
+            val updated = when (via) {
+                ReceivedVia.TOPIC -> current.copy(topic = current.topic + count)
+                ReceivedVia.DEVICE -> current.copy(device = current.device + count)
+                ReceivedVia.STREAM -> current.copy(stream = current.stream + count)
+                ReceivedVia.POLL -> current.copy(poll = current.poll + count)
+            }
+            return kept + updated
+        }
+
+        /** Sums the hours within the last 24, for the registration. */
+        fun sumReceived(hours: List<ReceivedHour>, now: Long): DeviceReceived {
+            val recent = hours.filter { it.hour > now / HOUR_MILLIS - RECEIVED_WINDOW_HOURS }
+            return DeviceReceived(
+                topic = recent.sumOf { it.topic },
+                device = recent.sumOf { it.device },
+                stream = recent.sumOf { it.stream },
+                poll = recent.sumOf { it.poll }
+            )
+        }
+
         fun retryWork(delayMillis: Long, attempt: Int): OneTimeWorkRequest {
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -437,9 +501,12 @@ class DeviceRegistrar private constructor(
             return fidRegex.matches(fid)
         }
 
-        /** The id is left out: the first response assigns it, which must not count as a change. */
+        /**
+         * The id is left out: the first response assigns it, which must not count as a change. So are the received
+         * counts, which ride along on registrations that happen anyway.
+         */
         fun fingerprint(request: DeviceRegistrationRequest, authorization: String?): String {
-            val input = request.copy(id = null).toJson() + "\n" + (authorization ?: "")
+            val input = request.copy(id = null, received = null).toJson() + "\n" + (authorization ?: "")
             val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray())
             return digest.joinToString("") { "%02x".format(it) }
         }

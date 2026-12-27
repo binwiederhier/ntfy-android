@@ -77,6 +77,12 @@ class FirebaseService : FirebaseMessagingService() {
     private fun handlePollRequest(remoteMessage: RemoteMessage) {
         val baseUrl = getString(R.string.app_base_url) // Everything from Firebase comes from main service URL!
         val topic = remoteMessage.data["topic"] ?: return
+        val pollId = remoteMessage.data["poll_id"] ?: ""
+        CoroutineScope(job).launch {
+            // The push arrived, it just didn't carry the message: count it here, and not as a poll (see PollWorker)
+            val subscription = repository.getSubscription(baseUrl, topic) ?: return@launch
+            DeviceRegistrar.getInstance(this@FirebaseService).messagesReceived(subscription, receivedVia(remoteMessage))
+        }
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
@@ -85,7 +91,8 @@ class FirebaseService : FirebaseMessagingService() {
         val workRequest = OneTimeWorkRequest.Builder(PollWorker::class.java)
             .setInputData(workDataOf(
                 PollWorker.INPUT_DATA_BASE_URL to baseUrl,
-                PollWorker.INPUT_DATA_TOPIC to topic
+                PollWorker.INPUT_DATA_TOPIC to topic,
+                PollWorker.INPUT_DATA_PUSHED_ID to pollId
             ))
             .setConstraints(constraints)
             .build()
@@ -211,10 +218,16 @@ class FirebaseService : FirebaseMessagingService() {
 
             val added = repository.addNotification(notification)
             if (added) {
+                DeviceRegistrar.getInstance(this@FirebaseService).messagesReceived(subscription, receivedVia(remoteMessage))
                 Log.d(TAG, "Dispatching notification: from=${remoteMessage.from}, fcmprio=${remoteMessage.priority}, fcmprio_orig=${remoteMessage.originalPriority}, data=${data}")
                 dispatcher.dispatch(subscription, notification)
             }
         }
+    }
+
+    // Topic messages come "from" /topics/<topic>, messages to the FID from the sender ID
+    private fun receivedVia(remoteMessage: RemoteMessage): ReceivedVia {
+        return if (remoteMessage.from?.startsWith("/topics/") == true) ReceivedVia.TOPIC else ReceivedVia.DEVICE
     }
 
     override fun onRegistered(installationId: String) {

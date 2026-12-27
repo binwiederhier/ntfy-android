@@ -32,7 +32,8 @@ class DeviceStateStore(file: File) {
             needsFcmUnsubscribe = json.needsFcmUnsubscribe ?: false,
             lastRegisteredAt = json.lastRegisteredAt,
             fingerprint = json.fingerprint,
-            fid = json.fid
+            fid = json.fid,
+            received = json.received ?: emptyList()
         )
     }
 
@@ -43,7 +44,8 @@ class DeviceStateStore(file: File) {
             needsFcmUnsubscribe = state.needsFcmUnsubscribe,
             lastRegisteredAt = state.lastRegisteredAt,
             fingerprint = state.fingerprint,
-            fid = state.fid
+            fid = state.fid,
+            received = state.received
         )
         try {
             file.writeText(gson.toJson(json)) // AtomicFile: a crash mid-write never leaves a half-written file behind
@@ -59,7 +61,8 @@ class DeviceStateStore(file: File) {
         @SerializedName("needs_fcm_unsubscribe") val needsFcmUnsubscribe: Boolean?,
         @SerializedName("last_registered_at") val lastRegisteredAt: Long?,
         @SerializedName("fingerprint") val fingerprint: String?,
-        @SerializedName("fid") val fid: String?
+        @SerializedName("fid") val fid: String?,
+        @SerializedName("received") val received: List<ReceivedHour>?
     )
 
     companion object {
