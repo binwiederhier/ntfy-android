@@ -317,11 +317,12 @@ class DeviceRegistrar private constructor(
 
     /**
      * Subscribes or unsubscribes all FCM topics at once, then again for topics added meanwhile (the list is read per
-     * round), so a subscription added during a switch isn't left on the wrong path. True if every call worked.
+     * round), so a subscription added during a switch isn't left on the wrong path. True if every call worked. Gives
+     * up after FCM_TOPIC_MAX_ROUNDS, as if a call failed, so subscriptions added non-stop can't keep it going forever.
      */
     private suspend fun forEachFcmTopic(subscribe: Boolean): Boolean {
         val handled = mutableSetOf<String>()
-        while (true) {
+        repeat(FCM_TOPIC_MAX_ROUNDS) {
             val topics = fcmTopics(currentSubscriptions(), appBaseUrl).filter { it !in handled }
             if (topics.isEmpty()) {
                 return true
@@ -336,6 +337,8 @@ class DeviceRegistrar private constructor(
             }
             handled.addAll(topics)
         }
+        Log.w(TAG, "FCM topics still changing after $FCM_TOPIC_MAX_ROUNDS rounds, giving up for now")
+        return false
     }
 
     private fun isFcmTopic(subscription: Subscription): Boolean {
@@ -366,6 +369,7 @@ class DeviceRegistrar private constructor(
         private const val STATE_FILE = "device_registration.json"
         private const val DEBOUNCE_DELAY_MILLIS = 2_000L
         private const val POLL_ALL_DELAY_MILLIS = 60_000L
+        private const val FCM_TOPIC_MAX_ROUNDS = 10
         private const val WORK_NAME_POLL_ALL_AFTER_SWITCH = "NtfyPollWorkerAfterSwitch"
         private const val WORK_NAME_RETRY = "NtfyDeviceRegistrationRetry"
         private const val MAX_RETRY_EXPONENT = 20
