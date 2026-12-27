@@ -116,13 +116,15 @@
                 android:value="This is the main feature of this application. The foreground notification displays the connectivity status to the configurable remote server and the service notifies the user when a new message has been published on the remote server." />
         </service>
 
-        <!-- Subscriber service restart on reboot -->
+        <!-- Subscriber service restart on reboot, and after an app update (also starts the process, so FCM topics
+             are subscribed again with the Firebase installation ID right away, see DeviceRegistrar) -->
         <receiver
                 android:name=".service.SubscriberService$BootStartReceiver"
                 android:enabled="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
             </intent-filter>
         </receiver>

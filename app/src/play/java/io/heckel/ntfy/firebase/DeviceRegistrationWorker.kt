@@ -7,8 +7,8 @@ import io.heckel.ntfy.util.Log
 
 /**
  * Retries a failed device registration (see DeviceRegistrar.scheduleRetry), or registers every 12 hours in the
- * background (KEY_REFRESH, see DeviceRegistrar.scheduleRefresh). WorkManager runs it once there is a network, also if
- * the process was killed in between.
+ * background (KEY_REFRESH, see DeviceRegistrar.scheduleRefresh), re-subscribing the FCM topics once a month. WorkManager
+ * runs it once there is a network, also if the process was killed in between.
  */
 class DeviceRegistrationWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     init {

@@ -127,6 +127,16 @@ class DeviceRegistrarTest {
     }
 
     @Test
+    fun fcmResubscribeIsDueMonthlyAndOnlyOnTopicDelivery() {
+        val now = 1_800_000_000_000L
+        val day = 24 * 3600 * 1000L
+        assertTrue(DeviceRegistrar.isFcmResubscribeDue(DeviceState(), now)) // Never, e.g. right after the upgrade
+        assertFalse(DeviceRegistrar.isFcmResubscribeDue(DeviceState(fcmResubscribedAt = now - 29 * day), now))
+        assertTrue(DeviceRegistrar.isFcmResubscribeDue(DeviceState(fcmResubscribedAt = now - 30 * day), now))
+        assertFalse(DeviceRegistrar.isFcmResubscribeDue(DeviceState(delivery = DeviceDelivery.DEVICE), now))
+    }
+
+    @Test
     fun unchangedStateWithinThreeHoursIsFresh() {
         val state = DeviceState(id = "d_x", fingerprint = "fp", lastRegisteredAt = now - 2 * hour)
         assertTrue(DeviceRegistrar.isFresh(state, "fp", now))

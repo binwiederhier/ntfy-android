@@ -119,9 +119,21 @@ class DeviceRegistrar private constructor(private val context: Context) {
         return scope.async { supportId(loadState().id) }.await()
     }
 
-    /** The background registration worker fired: register if the last registration is stale (or the state changed). */
+    /**
+     * The background registration worker fired: register if the last registration is stale (or the state changed).
+     * Then, while on FCM topics, subscribe all of them again once a month, to repair one FCM dropped (Firebase
+     * recommends no more often, the topic calls are limited per project). Inside the registration lock, so it can't
+     * re-subscribe topics that a switch to device is leaving.
+     */
     suspend fun refresh() {
-        scope.async { runRegistration(force = false) }.await()
+        scope.async {
+            runRegistration(force = false)
+            registrationLock.withLock {
+                if (isFcmResubscribeDue(loadState(), System.currentTimeMillis()) && forEachFcmTopic(subscribe = true)) {
+                    saveState(loadState().copy(fcmResubscribedAt = System.currentTimeMillis()))
+                }
+            }
+        }.await()
     }
 
     /** Called on every app start; KEEP leaves an already scheduled refresh alone. */
@@ -376,6 +388,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
         private const val BACKGROUND_REFRESH_INTERVAL_MILLIS = 12 * 3600 * 1000L
         private const val WORK_NAME_REFRESH = "NtfyDeviceRegistrationRefresh"
         private const val HOUR_MILLIS = 3600 * 1000L
+        private const val FCM_RESUBSCRIBE_INTERVAL_MILLIS = 30 * 24 * HOUR_MILLIS
         private const val RECEIVED_WINDOW_HOURS = 24
         private const val SUPPORT_ID_LENGTH = 8 // Same prefix as the server logs (maskSecret)
 
@@ -492,6 +505,12 @@ class DeviceRegistrar private constructor(private val context: Context) {
             val input = request.copy(id = null, received = null).toJson() + "\n" + (authorization ?: "") + "\n" + overLimit
             val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray())
             return digest.joinToString("") { "%02x".format(it) }
+        }
+
+        /** True if, on FCM topic delivery, all topics were not subscribed again for FCM_RESUBSCRIBE_INTERVAL_MILLIS (or ever). */
+        fun isFcmResubscribeDue(state: DeviceState, now: Long): Boolean {
+            val resubscribedAt = state.fcmResubscribedAt ?: return state.usesFcmTopics
+            return state.usesFcmTopics && now - resubscribedAt >= FCM_RESUBSCRIBE_INTERVAL_MILLIS
         }
 
         /** True if the last registration sent exactly this (same fingerprint) less than REFRESH_INTERVAL_MILLIS ago. */

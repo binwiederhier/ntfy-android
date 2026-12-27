@@ -172,7 +172,8 @@ data class DeviceState(
     @SerializedName("last_registered_at") val lastRegisteredAt: Long? = null, // Millis
     @SerializedName("fingerprint") val fingerprint: String? = null, // Hash of the last registered state (topics, FID, delivery, version, credentials)
     @SerializedName("fid") val fid: String? = null, // Last FID from FCM, so a retry in a new process (no onRegistered yet) can register
-    @SerializedName("received") val received: List<ReceivedHour> = emptyList() // Rolling 24 hours of received counts, sent with each registration
+    @SerializedName("received") val received: List<ReceivedHour> = emptyList(), // Rolling 24 hours of received counts, sent with each registration
+    @SerializedName("fcm_resubscribed_at") val fcmResubscribedAt: Long? = null // Millis; last time all FCM topics were subscribed again
 ) {
     val usesFcmTopics: Boolean
         get() = delivery == DeviceDelivery.TOPIC
