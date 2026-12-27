@@ -22,7 +22,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -51,7 +50,6 @@ class DeviceRegistrar private constructor(private val context: Context) {
     // Only touched on the scope's dispatcher
     private var cachedState: DeviceState? = null
     private var debounceJob: Job? = null
-    private var unsubscribeJob: Job? = null
     private var retryAttempt = 0
 
     /**
@@ -247,7 +245,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
         val actions = decision.actions
         saveState(decision.state)
         if (actions.unsubscribeFcmTopics) {
-            startFcmUnsubscribe()
+            unsubscribeFcmTopics()
         }
         if (actions.pollAllLater) {
             schedulePollAll()
@@ -259,9 +257,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME_RETRY)
         }
         if (actions.subscribeFcmTopics) {
-            // Still holding the registration lock until the subscribes are done, so nothing reports a delivery in between.
-            // A leftover unsubscribe round must not remove topics this one subscribes.
-            unsubscribeJob?.cancelAndJoin()
+            // Still holding the registration lock until the subscribes are done, so nothing reports a delivery in between
             val succeeded = subscribeAll()
             return apply(afterFcmSubscribe(succeeded, loadState()))
         }
@@ -298,34 +294,29 @@ class DeviceRegistrar private constructor(private val context: Context) {
     private fun syncFcmTopics(fidChanged: Boolean) {
         scope.launch {
             messenger.subscribe(ApiService.CONTROL_TOPIC)
-            val state = loadState() // After the await: a registration may have switched meanwhile
-            if (state.usesFcmTopics && fidChanged) {
-                if (subscribeAll()) {
-                    saveState(loadState().copy(fcmResubscribedAt = System.currentTimeMillis())) // Counts as the monthly one
+            // Under the registration lock, like the FCM topic calls of a switch, so the two can't overlap
+            registrationLock.withLock {
+                val state = loadState()
+                if (state.usesFcmTopics && fidChanged) {
+                    if (subscribeAll()) {
+                        saveState(loadState().copy(fcmResubscribedAt = System.currentTimeMillis())) // Counts as the monthly one
+                    }
+                } else if (!state.usesFcmTopics && state.needsFcmUnsubscribe) {
+                    unsubscribeFcmTopics()
                 }
-            } else if (!state.usesFcmTopics && state.needsFcmUnsubscribe) {
-                startFcmUnsubscribe()
             }
         }
     }
 
-    /** One at a time: a switch and the FID callback right after an app start would otherwise both leave all topics. */
-    private fun startFcmUnsubscribe() {
-        if (unsubscribeJob?.isActive != true) {
-            unsubscribeJob = scope.launch { unsubscribeFcmTopics() }
-        }
-    }
-
-    /** Leaves all FCM topics. needsFcmUnsubscribe is cleared only if every unsubscribe worked; else the next FID retries. */
+    /**
+     * Leaves all FCM topics; called under the registration lock. needsFcmUnsubscribe is cleared only if every
+     * unsubscribe worked; else the next FID callback retries.
+     */
     private suspend fun unsubscribeFcmTopics() {
-        val succeeded = unsubscribeAll()
-        val state = loadState()
-        // A switch back to topic may have happened meanwhile
-        if (!succeeded || state.delivery != Delivery.DEVICE) {
-            return
+        if (unsubscribeAll()) {
+            saveState(loadState().copy(needsFcmUnsubscribe = false))
+            Log.d(TAG, "Left all FCM topics")
         }
-        saveState(state.copy(needsFcmUnsubscribe = false))
-        Log.d(TAG, "Left all FCM topics")
     }
 
     /** Subscribes all FCM topics; true if every call worked. See [subscribeOrUnsubscribeAll]. */
