@@ -136,5 +136,9 @@
         <Preference
                 app:key="@string/settings_about_version_key"
                 app:title="@string/settings_about_version_title"/>
+        <Preference
+                app:key="@string/settings_about_support_id_key"
+                app:title="@string/settings_about_support_id_title"
+                app:isPreferenceVisible="false"/>
     </PreferenceCategory>
 </PreferenceScreen>

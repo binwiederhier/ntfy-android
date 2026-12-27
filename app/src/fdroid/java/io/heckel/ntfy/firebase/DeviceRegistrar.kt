@@ -21,6 +21,10 @@ class DeviceRegistrar private constructor() {
         // No Firebase, nothing to register
     }
 
+    suspend fun supportId(): String? {
+        return null // Never registered
+    }
+
     fun maybeSubscribeFcmTopic(subscription: Subscription) {
         // No Firebase, no FCM topics
     }

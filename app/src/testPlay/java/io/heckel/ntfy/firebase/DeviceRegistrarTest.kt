@@ -61,6 +61,12 @@ class DeviceRegistrarTest {
     }
 
     @Test
+    fun supportIdIsTheFirstEightCharsOfTheDeviceIdLikeInServerLogs() {
+        assertEquals("d_XmyROq", DeviceRegistrar.supportId("d_XmyROqDlvQEt6ltif6OCdlQx"))
+        assertNull(DeviceRegistrar.supportId(null))
+    }
+
+    @Test
     fun fidMustBeUrlSafeAndAtMost512Chars() {
         assertTrue(DeviceRegistrar.isValidFid("cR4x-Phone_A7Lq2mN9vB1zW"))
         assertTrue(DeviceRegistrar.isValidFid("a".repeat(512)))

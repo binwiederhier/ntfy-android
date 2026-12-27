@@ -771,6 +771,20 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                 copyToClipboard(context, "ntfy version", version)
                 true
             }
+
+            // Support ID (prefix of the device id, as in the server logs)
+            val supportIdPrefId = context?.getString(R.string.settings_about_support_id_key) ?: return
+            val supportIdPref: Preference? = findPreference(supportIdPrefId)
+            supportIdPref?.isVisible = BuildConfig.FIREBASE_AVAILABLE
+            lifecycleScope.launch {
+                val supportId = context?.let { DeviceRegistrar.getInstance(it).supportId() }
+                supportIdPref?.summary = supportId ?: getString(R.string.settings_about_support_id_not_registered)
+                supportIdPref?.onPreferenceClickListener = OnPreferenceClickListener {
+                    val context = context ?: return@OnPreferenceClickListener false
+                    supportId?.let { copyToClipboard(context, "ntfy support ID", it) }
+                    supportId != null
+                }
+            }
         }
 
         fun setAutoDownload() {

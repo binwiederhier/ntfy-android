@@ -52,6 +52,7 @@ class DeviceRegistrar private constructor(
     private var cachedState: DeviceState? = null
     private var fid: String? = null
     private var debounceJob: Job? = null
+    private var unsubscribeJob: Job? = null
     private var retryAttempt = 0
 
     /**
@@ -111,6 +112,11 @@ class DeviceRegistrar private constructor(
             retryAttempt = maxOf(retryAttempt, attempt)
             runRegistration(force = true)
         }.await()
+    }
+
+    /** First chars of the device id for the settings, or null if not registered yet. */
+    suspend fun supportId(): String? {
+        return scope.async { supportId(loadState().id) }.await()
     }
 
     /** A subscription was added: subscribe its FCM topic, but only while the app is on FCM topics. */
@@ -207,7 +213,7 @@ class DeviceRegistrar private constructor(
         val actions = decision.actions
         saveState(decision.state)
         if (actions.unsubscribeFcmTopics) {
-            scope.launch { unsubscribeFcmTopics() }
+            startFcmUnsubscribe()
         }
         if (actions.pollAllLater) {
             schedulePollAll()
@@ -261,8 +267,15 @@ class DeviceRegistrar private constructor(
             if (state.usesFcmTopics && fidChanged) {
                 forEachFcmTopic(subscribe = true)
             } else if (!state.usesFcmTopics && state.needsFcmUnsubscribe) {
-                unsubscribeFcmTopics()
+                startFcmUnsubscribe()
             }
+        }
+    }
+
+    /** One at a time: a switch and the FID callback right after an app start would otherwise both leave all topics. */
+    private fun startFcmUnsubscribe() {
+        if (unsubscribeJob?.isActive != true) {
+            unsubscribeJob = scope.launch { unsubscribeFcmTopics() }
         }
     }
 
@@ -333,6 +346,7 @@ class DeviceRegistrar private constructor(
         private const val WORK_NAME_RETRY = "NtfyDeviceRegistrationRetry"
         private const val MAX_RETRY_EXPONENT = 20
         private const val RETRY_AFTER_JITTER = 0.1
+        private const val SUPPORT_ID_LENGTH = 8 // Same prefix as the server logs (maskSecret)
 
         // Registration failures that send a device on device delivery back to FCM topics, besides any permanent 4xx (see
         // isPermanent, e.g. 401 or too many topics): too many new devices (42912), registry full (50702)
@@ -412,6 +426,11 @@ class DeviceRegistrar private constructor(
                 .setConstraints(constraints)
                 .setInputData(workDataOf(DeviceRegistrationWorker.KEY_ATTEMPT to attempt))
                 .build()
+        }
+
+        /** Shown in the settings for troubleshooting. Only a prefix: the full id lets anyone take over the device's row. */
+        fun supportId(id: String?): String? {
+            return id?.take(SUPPORT_ID_LENGTH)
         }
 
         fun isValidFid(fid: String): Boolean {
