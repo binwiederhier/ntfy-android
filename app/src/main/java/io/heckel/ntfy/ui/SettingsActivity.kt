@@ -761,17 +761,6 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
             // Update "Exact alarms" preference to match system setting
             updateExactAlarmsPref()
 
-            // Version
-            val versionPrefId = context?.getString(R.string.settings_about_version_key) ?: return
-            val versionPref: Preference? = findPreference(versionPrefId)
-            val version = getString(R.string.settings_about_version_format, BuildConfig.VERSION_NAME, BuildConfig.FLAVOR)
-            versionPref?.summary = version
-            versionPref?.onPreferenceClickListener = OnPreferenceClickListener {
-                val context = context ?: return@OnPreferenceClickListener false
-                copyToClipboard(context, "ntfy version", version)
-                true
-            }
-
             // Support ID (prefix of the device id, as in the server logs)
             val supportIdPrefId = context?.getString(R.string.settings_about_support_id_key) ?: return
             val supportIdPref: Preference? = findPreference(supportIdPrefId)
@@ -784,6 +773,17 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                     supportId?.let { copyToClipboard(context, "ntfy support ID", it) }
                     supportId != null
                 }
+            }
+
+            // Version
+            val versionPrefId = context?.getString(R.string.settings_about_version_key) ?: return
+            val versionPref: Preference? = findPreference(versionPrefId)
+            val version = getString(R.string.settings_about_version_format, BuildConfig.VERSION_NAME, BuildConfig.FLAVOR)
+            versionPref?.summary = version
+            versionPref?.onPreferenceClickListener = OnPreferenceClickListener {
+                val context = context ?: return@OnPreferenceClickListener false
+                copyToClipboard(context, "ntfy version", version)
+                true
             }
         }
 
