@@ -22,13 +22,6 @@ enum class DeviceDelivery(val value: String) {
     }
 }
 
-/** A subscription as the registration sees it, detached from Room. */
-data class DeviceSubscription(
-    val baseUrl: String,
-    val topic: String,
-    val upAppId: String?
-)
-
 /** Full device state for POST /v1/devices. A null id is omitted (first registration). */
 data class DeviceRegistrationRequest(
     @SerializedName("id") val id: String?,
@@ -73,22 +66,25 @@ data class DeviceRejectedTopic(
 )
 
 data class DeviceRegistrationResponse(
-    val success: Boolean,
     val id: String?,
     val requestedDelivery: DeviceDelivery, // What the server wants this device to do
     val rejected: List<DeviceRejectedTopic>
 ) {
     companion object {
+        /** Null unless it is a valid ntfy answer, so a proxy or captive portal answering 200 can't switch the delivery. */
         fun fromJson(body: String): DeviceRegistrationResponse? {
             val json = try {
                 gson.fromJson(body, ResponseJson::class.java)
             } catch (_: Exception) {
                 null
             } ?: return null
+            val requestedDelivery = DeviceDelivery.entries.firstOrNull { it.value == json.requestedDelivery }
+            if (json.success != true || requestedDelivery == null) {
+                return null
+            }
             return DeviceRegistrationResponse(
-                success = json.success ?: false,
                 id = json.id,
-                requestedDelivery = DeviceDelivery.parse(json.requestedDelivery),
+                requestedDelivery = requestedDelivery,
                 rejected = json.rejected.orEmpty().mapNotNull { r ->
                     if (r.topic != null && r.code != null) DeviceRejectedTopic(r.topic, r.code) else null
                 }
@@ -117,7 +113,13 @@ data class DeviceRegistrationError(
     val retryAfterMillis: Long?, // From the Retry-After header (429)
     val reason: String
 ) {
+    // Only ntfy's own 404 (an old server, or Firebase off); any other 404 comes from something in between
+    val meansNoDeviceRegistry: Boolean
+        get() = status == 404 && code == NOT_FOUND_CODE
+
     companion object {
+        private const val NOT_FOUND_CODE = 40401
+
         fun fromHttp(status: Int, body: String, retryAfter: String?, now: Long): DeviceRegistrationError {
             val code = try {
                 gson.fromJson(body, ErrorJson::class.java)?.code
@@ -164,13 +166,13 @@ sealed class DeviceRegistrationOutcome {
 
 /** What the registrar remembers between runs (DeviceStateStore). */
 data class DeviceState(
-    val id: String? = null, // Server-generated device id; a secret, sent with every registration once known
-    val delivery: DeviceDelivery = DeviceDelivery.TOPIC, // What the app does now, and reports as "delivery"
-    val needsFcmUnsubscribe: Boolean = false, // On device delivery, leaving all FCM topics has not fully worked yet
-    val lastRegisteredAt: Long? = null, // Millis
-    val fingerprint: String? = null, // Hash of the last registered state (topics, FID, delivery, version, credentials)
-    val fid: String? = null, // Last FID from FCM, so a retry in a new process (no onRegistered yet) can register
-    val received: List<ReceivedHour> = emptyList() // Rolling 24 hours of received counts, sent with each registration
+    @SerializedName("id") val id: String? = null, // Server-generated device id; a secret, sent with every registration once known
+    @SerializedName("delivery") val delivery: DeviceDelivery = DeviceDelivery.TOPIC, // What the app does now, and reports as "delivery"
+    @SerializedName("needs_fcm_unsubscribe") val needsFcmUnsubscribe: Boolean = false, // On device delivery, leaving all FCM topics has not fully worked yet
+    @SerializedName("last_registered_at") val lastRegisteredAt: Long? = null, // Millis
+    @SerializedName("fingerprint") val fingerprint: String? = null, // Hash of the last registered state (topics, FID, delivery, version, credentials)
+    @SerializedName("fid") val fid: String? = null, // Last FID from FCM, so a retry in a new process (no onRegistered yet) can register
+    @SerializedName("received") val received: List<ReceivedHour> = emptyList() // Rolling 24 hours of received counts, sent with each registration
 ) {
     val usesFcmTopics: Boolean
         get() = delivery == DeviceDelivery.TOPIC

@@ -1,6 +1,7 @@
 package io.heckel.ntfy.firebase
 
 import androidx.work.NetworkType
+import io.heckel.ntfy.db.Subscription
 import io.heckel.ntfy.util.sha256
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,9 +20,9 @@ class DeviceRegistrarTest {
     fun requestHasAppServerTopicsOnly() {
         val request = DeviceRegistrar.makeRequest(
             subscriptions = listOf(
-                DeviceSubscription(APP_BASE_URL, "alerts", upAppId = null),
-                DeviceSubscription(SELF_HOSTED, "backups", upAppId = null),
-                DeviceSubscription(APP_BASE_URL, "upAbc123", upAppId = "org.example.chat")
+                subscription(APP_BASE_URL, "alerts", upAppId = null),
+                subscription(SELF_HOSTED, "backups", upAppId = null),
+                subscription(APP_BASE_URL, "upAbc123", upAppId = "org.example.chat")
             ),
             appBaseUrl = APP_BASE_URL,
             id = "d_abc",
@@ -51,9 +52,9 @@ class DeviceRegistrarTest {
 
     @Test
     fun fcmTopicsAreAppServerTopicsWithoutCap() {
-        val subscriptions = (0 until 150).map { DeviceSubscription(APP_BASE_URL, "t%03d".format(it), upAppId = null) } +
-            DeviceSubscription(SELF_HOSTED, "backups", upAppId = null) +
-            DeviceSubscription(APP_BASE_URL, "t000", upAppId = null)
+        val subscriptions = (0 until 150).map { subscription(APP_BASE_URL, "t%03d".format(it), upAppId = null) } +
+            subscription(SELF_HOSTED, "backups", upAppId = null) +
+            subscription(APP_BASE_URL, "t000", upAppId = null)
         val topics = DeviceRegistrar.fcmTopics(subscriptions, APP_BASE_URL)
         assertEquals(150, topics.size)
         assertFalse(topics.contains("$SELF_HOSTED/backups".sha256()))
@@ -86,6 +87,13 @@ class DeviceRegistrarTest {
         assertNotEquals(base, DeviceRegistrar.fingerprint(request(fid = "fid2"), authorization = null))
         assertNotEquals(base, DeviceRegistrar.fingerprint(request(delivery = DeviceDelivery.DEVICE), authorization = null))
         assertNotEquals(base, DeviceRegistrar.fingerprint(request(), authorization = "Basic abc"))
+    }
+
+    @Test
+    fun fingerprintChangesWhenGoingOverTheTopicLimit() {
+        // The request is capped at MAX_TOPICS, so a topic past the cap would otherwise leave it unchanged and skip the registration
+        val under = DeviceRegistrar.fingerprint(request(), authorization = null, overLimit = false)
+        assertNotEquals(under, DeviceRegistrar.fingerprint(request(), authorization = null, overLimit = true))
     }
 
     @Test
@@ -227,38 +235,36 @@ class DeviceRegistrarTest {
     // Failures
 
     @Test
-    fun failureStatusOnDeviceGoesBackToTopic() {
-        listOf(DeviceRegistrationOutcome.NotFound, failed(status = 401)).forEach { outcome ->
-            val (state, actions) = decide(outcome, state = onDevice())
-            assertEquals(DeviceDelivery.DEVICE, state.delivery)
-            assertEquals(SwitchActions(subscribeFcmTopics = true), actions)
+    fun errorsOnDeviceNeverSwitch() {
+        // Only a valid answer with requested_delivery "topic" takes a device back to FCM topics
+        val before = onDevice().copy(fingerprint = "old")
+        listOf(failed(status = 401, code = 40101), failed(status = 400, code = 40070), failed(status = 403, code = 40301)).forEach { outcome ->
+            assertEquals(Decision(before, SwitchActions()), decide(outcome, state = before))
         }
-    }
-
-    @Test
-    fun failureCodeOnDeviceGoesBackToTopic() {
-        listOf(429 to 42912, 507 to 50702).forEach { (status, code) ->
-            val (_, actions) = decide(failed(status = status, code = code), state = onDevice())
-            assertEquals(SwitchActions(subscribeFcmTopics = true), actions)
-        }
-    }
-
-    @Test
-    fun permanentClientErrorOnDeviceGoesBackToTopic() {
-        listOf(failed(status = 400, code = 40070), failed(status = 400, code = 40072), failed(status = 403, code = 40301)).forEach { outcome ->
-            val (state, actions) = decide(outcome, state = onDevice())
-            assertEquals(DeviceDelivery.DEVICE, state.delivery)
-            assertEquals(SwitchActions(subscribeFcmTopics = true), actions)
+        listOf(failed(status = 429, code = 42912), failed(status = 507, code = 50702)).forEach { outcome ->
+            assertEquals(Decision(before, SwitchActions(retry = true)), decide(outcome, state = before))
         }
     }
 
     @Test
     fun permanentClientErrorOnTopicIsNotRetried() {
         val before = DeviceState(fingerprint = "old")
-        listOf(failed(status = 400, code = 40070), failed(status = 401), failed(status = 403, code = 40301)).forEach { outcome ->
+        listOf(failed(status = 400, code = 40070), failed(status = 401, code = 40101), failed(status = 403, code = 40301)).forEach { outcome ->
             val (state, actions) = decide(outcome, state = before)
             assertEquals(before, state)
             assertEquals(SwitchActions(), actions)
+        }
+    }
+
+    @Test
+    fun clientErrorWithoutNtfyCodeNeverSwitchesAndIsRetried() {
+        // Not from ntfy (e.g. a misconfigured proxy or load balancer): no switch, try again later
+        listOf(onDevice(), DeviceState()).forEach { before ->
+            listOf(failed(status = 400), failed(status = 401), failed(status = 403), failed(status = 404)).forEach { outcome ->
+                val (state, actions) = decide(outcome, state = before)
+                assertEquals(before, state)
+                assertEquals(SwitchActions(retry = true), actions)
+            }
         }
     }
 
@@ -271,12 +277,14 @@ class DeviceRegistrarTest {
     }
 
     @Test
-    fun notFoundOnTopicStaysAndWaits() {
-        val (state, actions) = decide(DeviceRegistrationOutcome.NotFound)
-        assertEquals(DeviceDelivery.TOPIC, state.delivery)
-        assertEquals(now, state.lastRegisteredAt)
-        assertEquals("fp", state.fingerprint)
-        assertEquals(SwitchActions(), actions)
+    fun notFoundStaysAndWaits() {
+        listOf(DeviceState(), onDevice()).forEach { before ->
+            val (state, actions) = decide(DeviceRegistrationOutcome.NotFound, state = before)
+            assertEquals(before.delivery, state.delivery)
+            assertEquals(now, state.lastRegisteredAt)
+            assertEquals("fp", state.fingerprint)
+            assertEquals(SwitchActions(), actions)
+        }
     }
 
     @Test
@@ -397,6 +405,25 @@ class DeviceRegistrarTest {
         assertTrue(work.workSpec.input.getBoolean(DeviceRegistrationWorker.KEY_REFRESH, false))
     }
 
+    private fun subscription(baseUrl: String, topic: String, upAppId: String?): Subscription {
+        return Subscription(
+            id = 0,
+            baseUrl = baseUrl,
+            topic = topic,
+            instant = false,
+            mutedUntil = 0,
+            minPriority = 0,
+            autoDelete = 0,
+            insistent = 0,
+            lastNotificationId = null,
+            icon = null,
+            upAppId = upAppId,
+            upConnectorToken = null,
+            displayName = null,
+            dedicatedChannels = false
+        )
+    }
+
     private fun request(
         topics: List<String> = listOf("alerts"),
         fid: String = "fid1",
@@ -404,7 +431,7 @@ class DeviceRegistrarTest {
         delivery: DeviceDelivery = DeviceDelivery.TOPIC
     ): DeviceRegistrationRequest {
         return DeviceRegistrar.makeRequest(
-            subscriptions = topics.map { DeviceSubscription(APP_BASE_URL, it, upAppId = null) },
+            subscriptions = topics.map { subscription(APP_BASE_URL, it, upAppId = null) },
             appBaseUrl = APP_BASE_URL,
             id = id,
             fid = fid,
@@ -416,7 +443,6 @@ class DeviceRegistrarTest {
     private fun registered(id: String = "d_new", wants: DeviceDelivery): DeviceRegistrationOutcome {
         return DeviceRegistrationOutcome.Registered(
             DeviceRegistrationResponse(
-                success = true,
                 id = id,
                 requestedDelivery = wants,
                 rejected = emptyList()

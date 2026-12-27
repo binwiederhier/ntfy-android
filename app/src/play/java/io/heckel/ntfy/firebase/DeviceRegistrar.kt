@@ -16,12 +16,14 @@ import io.heckel.ntfy.db.Subscription
 import io.heckel.ntfy.msg.ApiService
 import io.heckel.ntfy.util.Log
 import io.heckel.ntfy.work.PollWorker
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -39,20 +41,17 @@ import kotlin.random.Random
  * and switches between FCM topic delivery and device delivery as the server says. A port of the iOS DeviceRegistrar:
  * same protocol, triggers and switching rules. All mutable state is only touched on a single-threaded dispatcher.
  */
-class DeviceRegistrar private constructor(
-    private val context: Context,
-    private val repository: Repository,
-    private val stateStore: DeviceStateStore,
-    private val messenger: FirebaseMessenger,
-    private val api: DeviceApi,
-    private val appBaseUrl: String
-) {
+class DeviceRegistrar private constructor(private val context: Context) {
+    private val appBaseUrl = context.getString(R.string.app_base_url)
+    private val repository = Repository.getInstance(context)
+    private val stateStore = DeviceStateStore(File(context.noBackupFilesDir, STATE_FILE))
+    private val messenger = FirebaseMessenger()
+    private val api = DeviceApi(context, repository, appBaseUrl)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val registrationLock = Mutex()
 
     // Only touched on the scope's dispatcher
     private var cachedState: DeviceState? = null
-    private var fid: String? = null
     private var debounceJob: Job? = null
     private var unsubscribeJob: Job? = null
     private var retryAttempt = 0
@@ -70,7 +69,6 @@ class DeviceRegistrar private constructor(
             }
             val changed = fid != loadState().fid
             Log.d(TAG, "Firebase installation ID received: ${fid.take(8)}...${if (changed) " (new)" else ""}")
-            this@DeviceRegistrar.fid = fid
             if (changed) {
                 saveState(loadState().copy(fid = fid))
             }
@@ -180,8 +178,11 @@ class DeviceRegistrar private constructor(
     private suspend fun registerSafely(force: Boolean, deliveryToReport: DeviceDelivery?): DeviceDelivery? {
         return try {
             register(force, deliveryToReport)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "Device registration failed unexpectedly: ${e.message}", e)
+            scheduleRetry(null)
             null
         }
     }
@@ -191,19 +192,20 @@ class DeviceRegistrar private constructor(
      * of a switch. Returns the delivery to report right away in a second step, if any.
      */
     private suspend fun register(force: Boolean, deliveryToReport: DeviceDelivery?): DeviceDelivery? {
-        val fid = fid ?: loadState().fid
+        val fid = loadState().fid
         if (fid == null) {
             Log.d(TAG, "No Firebase installation ID yet, not registering")
             return null
         }
         val state = loadState()
         val delivery = deliveryToReport ?: state.delivery
-        val request = makeRequest(currentSubscriptions(), appBaseUrl, state.id, fid, BuildConfig.VERSION_NAME, delivery)
+        val request = makeRequest(repository.getSubscriptions(), appBaseUrl, state.id, fid, BuildConfig.VERSION_NAME, delivery)
             .copy(received = sumReceived(state.received, System.currentTimeMillis()))
         val user = repository.getUser(appBaseUrl)
-        val fingerprint = fingerprint(request, user?.let { Credentials.basic(it.username, it.password, Charsets.UTF_8) })
+        val overLimit = fcmTopics(repository.getSubscriptions(), appBaseUrl).size > MAX_TOPICS
+        val fingerprint = fingerprint(request, user?.let { Credentials.basic(it.username, it.password, Charsets.UTF_8) }, overLimit)
 
-        // No ntfy.sh subscriptions left: remove the device on the server
+        // No main server (app base URL) subscriptions left: remove the device on the server
         if (request.topics.isEmpty()) {
             val id = state.id ?: return null // Never registered, nothing to remove
             val outcome = api.delete(id, user)
@@ -225,7 +227,6 @@ class DeviceRegistrar private constructor(
 
         // Decide what the answer means for the delivery path, and do it
         val alwaysDevice = repository.getAlwaysDeviceDelivery()
-        val overLimit = fcmTopics(currentSubscriptions(), appBaseUrl).size > MAX_TOPICS
         val decision = decide(outcome, loadState(), delivery, alwaysDevice, overLimit, fingerprint, System.currentTimeMillis())
         // The device id is a secret, so the outcome is not logged as a whole
         Log.d(TAG, "Registration done: ${describe(outcome)}, delivery ${decision.state.delivery.value}, actions ${decision.actions}")
@@ -249,7 +250,9 @@ class DeviceRegistrar private constructor(
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME_RETRY)
         }
         if (actions.subscribeFcmTopics) {
-            // Still holding the registration lock until the subscribes are done, so nothing reports a delivery in between
+            // Still holding the registration lock until the subscribes are done, so nothing reports a delivery in between.
+            // A leftover unsubscribe round must not remove topics this one subscribes.
+            unsubscribeJob?.cancelAndJoin()
             val succeeded = forEachFcmTopic(subscribe = true)
             return apply(afterFcmSubscribe(succeeded, loadState()))
         }
@@ -323,7 +326,7 @@ class DeviceRegistrar private constructor(
     private suspend fun forEachFcmTopic(subscribe: Boolean): Boolean {
         val handled = mutableSetOf<String>()
         repeat(FCM_TOPIC_MAX_ROUNDS) {
-            val topics = fcmTopics(currentSubscriptions(), appBaseUrl).filter { it !in handled }
+            val topics = fcmTopics(repository.getSubscriptions(), appBaseUrl).filter { it !in handled }
             if (topics.isEmpty()) {
                 return true
             }
@@ -343,10 +346,6 @@ class DeviceRegistrar private constructor(
 
     private fun isFcmTopic(subscription: Subscription): Boolean {
         return subscription.baseUrl == appBaseUrl && subscription.upAppId == null
-    }
-
-    private suspend fun currentSubscriptions(): List<DeviceSubscription> {
-        return repository.getSubscriptions().map { DeviceSubscription(it.baseUrl, it.topic, it.upAppId) }
     }
 
     private fun loadState(): DeviceState {
@@ -380,10 +379,6 @@ class DeviceRegistrar private constructor(
         private const val RECEIVED_WINDOW_HOURS = 24
         private const val SUPPORT_ID_LENGTH = 8 // Same prefix as the server logs (maskSecret)
 
-        // Registration failures that send a device on device delivery back to FCM topics, besides any permanent 4xx (see
-        // isPermanent, e.g. 401 or too many topics): too many new devices (42912), registry full (50702)
-        private val fallbackToTopicCodes = setOf(42912, 50702)
-
         // 4xx worth retrying as is; any other 4xx fails the same way every time
         private val retryableClientStatuses = setOf(408, 409, 429)
 
@@ -394,21 +389,8 @@ class DeviceRegistrar private constructor(
 
         fun getInstance(context: Context): DeviceRegistrar {
             return instance ?: synchronized(this) {
-                instance ?: create(context.applicationContext).also { instance = it }
+                instance ?: DeviceRegistrar(context.applicationContext).also { instance = it }
             }
-        }
-
-        private fun create(context: Context): DeviceRegistrar {
-            val appBaseUrl = context.getString(R.string.app_base_url)
-            val repository = Repository.getInstance(context)
-            return DeviceRegistrar(
-                context = context,
-                repository = repository,
-                stateStore = DeviceStateStore(File(context.noBackupFilesDir, STATE_FILE)),
-                messenger = FirebaseMessenger(),
-                api = DeviceApi(context, repository, appBaseUrl),
-                appBaseUrl = appBaseUrl
-            )
         }
 
         /**
@@ -416,7 +398,7 @@ class DeviceRegistrar private constructor(
          * At most MAX_TOPICS: above that the app stays on FCM topics (see decide), and the row only has to stay current.
          */
         fun makeRequest(
-            subscriptions: List<DeviceSubscription>,
+            subscriptions: List<Subscription>,
             appBaseUrl: String,
             id: String?,
             fid: String,
@@ -441,7 +423,7 @@ class DeviceRegistrar private constructor(
          * server by name. Self-hosted subscriptions are instant or polled and never had an FCM topic on Android, and
          * UnifiedPush subscriptions are instant. ~control (keepalive) is not part of this set; it is kept either way.
          */
-        fun fcmTopics(subscriptions: List<DeviceSubscription>, appBaseUrl: String): List<String> {
+        fun fcmTopics(subscriptions: List<Subscription>, appBaseUrl: String): List<String> {
             return subscriptions
                 .filter { it.baseUrl == appBaseUrl && it.upAppId == null }
                 .map { it.topic }
@@ -503,10 +485,11 @@ class DeviceRegistrar private constructor(
 
         /**
          * The id is left out: the first response assigns it, which must not count as a change. So are the received
-         * counts, which ride along on registrations that happen anyway.
+         * counts, which ride along on registrations that happen anyway. `overLimit` is in, since the request is capped
+         * at MAX_TOPICS and a topic past the cap would otherwise not count as a change.
          */
-        fun fingerprint(request: DeviceRegistrationRequest, authorization: String?): String {
-            val input = request.copy(id = null, received = null).toJson() + "\n" + (authorization ?: "")
+        fun fingerprint(request: DeviceRegistrationRequest, authorization: String?, overLimit: Boolean = false): String {
+            val input = request.copy(id = null, received = null).toJson() + "\n" + (authorization ?: "") + "\n" + overLimit
             val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray())
             return digest.joinToString("") { "%02x".format(it) }
         }
@@ -531,24 +514,17 @@ class DeviceRegistrar private constructor(
             fingerprint: String,
             now: Long
         ): Decision {
-            val onDevice = state.delivery == DeviceDelivery.DEVICE
-
-            // No device registry (old server, or device delivery switched off): back to FCM topics if on device;
-            // on topic, stay and ask again after the refresh interval or when the state changes
+            // Errors never switch: only a valid answer with requested_delivery "topic" takes a device back to FCM topics.
+            // No device registry (old server, or device delivery switched off): ask again after the refresh interval
+            // or when the state changes.
             if (outcome is DeviceRegistrationOutcome.NotFound) {
-                if (onDevice) {
-                    return Decision(state, SwitchActions(subscribeFcmTopics = true))
-                }
                 return Decision(state.copy(lastRegisteredAt = now, fingerprint = fingerprint), SwitchActions())
             }
 
-            // Failed: on device, a permanent 4xx, 42912 or 50702 goes back to FCM topics. Otherwise retry, unless the
-            // same request would fail the same way again; then the next open or change registers again.
+            // Failed: retry, unless the same request would fail the same way again; then the next open or change
+            // registers again
             if (outcome is DeviceRegistrationOutcome.Failed) {
-                val permanent = isPermanent(outcome.error)
-                if (onDevice && (permanent || outcome.error.code in fallbackToTopicCodes)) {
-                    return Decision(state, SwitchActions(subscribeFcmTopics = true))
-                } else if (permanent) {
+                if (isPermanent(outcome.error)) {
                     return Decision(state, SwitchActions())
                 }
                 return Decision(state, SwitchActions(retry = true, retryAfterMillis = outcome.error.retryAfterMillis))
@@ -568,7 +544,7 @@ class DeviceRegistrar private constructor(
             }
 
             // On device: back to FCM topics if wanted (subscribe first), else finish a failed unsubscribe
-            if (onDevice) {
+            if (state.delivery == DeviceDelivery.DEVICE) {
                 if (wanted == DeviceDelivery.TOPIC) {
                     return Decision(next, SwitchActions(subscribeFcmTopics = true))
                 }
@@ -588,10 +564,13 @@ class DeviceRegistrar private constructor(
             return Decision(next, SwitchActions())
         }
 
-        /** A 4xx the same request gets again, so retrying it as is can't help. */
+        /**
+         * A 4xx from ntfy (it has an ntfy error code) that the same request gets again, so retrying it as is can't help.
+         * Without a code it came from something in between (proxy, load balancer), so it is retried and never switches.
+         */
         fun isPermanent(error: DeviceRegistrationError): Boolean {
             val status = error.status ?: return false
-            return status in 400..499 && status !in retryableClientStatuses
+            return error.code != null && status in 400..499 && status !in retryableClientStatuses
         }
 
         /**

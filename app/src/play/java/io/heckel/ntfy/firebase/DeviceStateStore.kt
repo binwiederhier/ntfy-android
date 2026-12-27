@@ -38,23 +38,15 @@ class DeviceStateStore(file: File) {
     }
 
     fun save(state: DeviceState) {
-        val json = StateJson(
-            id = state.id,
-            delivery = state.delivery.value,
-            needsFcmUnsubscribe = state.needsFcmUnsubscribe,
-            lastRegisteredAt = state.lastRegisteredAt,
-            fingerprint = state.fingerprint,
-            fid = state.fid,
-            received = state.received
-        )
         try {
-            file.writeText(gson.toJson(json)) // AtomicFile: a crash mid-write never leaves a half-written file behind
+            file.writeText(gson.toJson(state)) // AtomicFile: a crash mid-write never leaves a half-written file behind
         } catch (e: Exception) {
             Log.w(TAG, "Cannot write device state: ${e.message}")
         }
     }
 
-    // Gson ignores Kotlin defaults and nullability, so the file is decoded into nullable fields first
+    // Gson ignores Kotlin defaults and nullability, so the file is decoded into nullable fields first. Saved from
+    // DeviceState directly, under the same names.
     private data class StateJson(
         @SerializedName("id") val id: String?,
         @SerializedName("delivery") val delivery: String?,

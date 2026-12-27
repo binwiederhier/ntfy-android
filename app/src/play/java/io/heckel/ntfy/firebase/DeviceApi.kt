@@ -16,8 +16,8 @@ class DeviceApi(
     private val appBaseUrl: String
 ) {
     /**
-     * Registers the device's full state. A 404 means a server without device delivery (old, or Firebase off); an unknown id gets a new row;
-     * any other non-2xx carries its status, ntfy error code and Retry-After.
+     * Registers the device's full state. ntfy's own 404 means a server without device delivery (old, or Firebase off); an unknown id
+     * gets a new row; any other non-2xx carries its status, ntfy error code (if the body has one) and Retry-After.
      */
     suspend fun register(request: DeviceRegistrationRequest, user: User?): DeviceRegistrationOutcome {
         Log.d(TAG, "Registering device (delivery ${request.delivery.value}) with ${request.topics.size} topic(s), user ${user?.username ?: "anonymous"}")
@@ -43,13 +43,11 @@ class DeviceApi(
         return try {
             HttpUtil.defaultClient(context, appBaseUrl).newCall(httpRequest).execute().use { response ->
                 val body = response.body.string()
-                when {
-                    response.code == 404 -> DeviceRegistrationOutcome.NotFound
-                    response.isSuccessful -> onSuccess(body)
-                    else -> DeviceRegistrationOutcome.Failed(
-                        DeviceRegistrationError.fromHttp(response.code, body, response.header("Retry-After"), System.currentTimeMillis())
-                    )
+                if (response.isSuccessful) {
+                    return@use onSuccess(body)
                 }
+                val error = DeviceRegistrationError.fromHttp(response.code, body, response.header("Retry-After"), System.currentTimeMillis())
+                if (error.meansNoDeviceRegistry) DeviceRegistrationOutcome.NotFound else DeviceRegistrationOutcome.Failed(error)
             }
         } catch (e: Exception) {
             DeviceRegistrationOutcome.Failed(DeviceRegistrationError(status = null, code = null, retryAfterMillis = null, reason = e.message ?: e.javaClass.simpleName))

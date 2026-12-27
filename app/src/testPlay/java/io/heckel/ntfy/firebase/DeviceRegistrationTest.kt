@@ -44,15 +44,23 @@ class DeviceRegistrationTest {
     }
 
     @Test
-    fun responseWithoutRequestedDeliveryMeansTopic() {
-        // A 200 without (or with an unknown) requested_delivery counts as topic
+    fun responseWithoutRejectedHasNone() {
+        val response = DeviceRegistrationResponse.fromJson("""{"success": true, "id": "d_1", "requested_delivery": "topic"}""")
+        assertEquals(DeviceDelivery.TOPIC, response?.requestedDelivery)
+        assertEquals(emptyList<DeviceRejectedTopic>(), response?.rejected)
+    }
+
+    @Test
+    fun responseThatIsNotAValidNtfyAnswerIsNull() {
+        // A proxy or captive portal answering 200 must not switch the delivery
         listOf(
+            """{}""",
+            """[]""",
+            """{"success": false, "requested_delivery": "device"}""",
             """{"success": true, "id": "d_1"}""",
             """{"success": true, "requested_delivery": "carrier-pigeon"}"""
         ).forEach { json ->
-            val response = DeviceRegistrationResponse.fromJson(json)
-            assertEquals(json, DeviceDelivery.TOPIC, response?.requestedDelivery)
-            assertEquals(json, emptyList<DeviceRejectedTopic>(), response?.rejected)
+            assertNull(json, DeviceRegistrationResponse.fromJson(json))
         }
     }
 
@@ -74,6 +82,14 @@ class DeviceRegistrationTest {
         assertEquals(429, error.status)
         assertEquals(42912, error.code)
         assertEquals(60_000L, error.retryAfterMillis)
+    }
+
+    @Test
+    fun onlyNtfyNotFoundMeansNoDeviceRegistry() {
+        val ntfy = DeviceRegistrationError.fromHttp(404, """{"code":40401,"http":404,"error":"page not found"}""", null, now)
+        val proxy = DeviceRegistrationError.fromHttp(404, "<html>Not Found</html>", null, now)
+        assertTrue(ntfy.meansNoDeviceRegistry)
+        assertFalse(proxy.meansNoDeviceRegistry)
     }
 
     @Test
