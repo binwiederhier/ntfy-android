@@ -10,27 +10,27 @@ import java.time.format.DateTimeFormatter
 private val gson = Gson()
 
 /** What the app does (request) or what the server wants (response): FCM topics, or sends to this device's FID. */
-enum class DeviceDelivery(val value: String) {
+enum class Delivery(val value: String) {
     @SerializedName("topic") TOPIC("topic"),
     @SerializedName("device") DEVICE("device");
 
     companion object {
         // Missing or unknown counts as topic, so a server that doesn't know device delivery never takes us off FCM topics
-        fun parse(value: String?): DeviceDelivery {
+        fun parse(value: String?): Delivery {
             return entries.firstOrNull { it.value == value } ?: TOPIC
         }
     }
 }
 
 /** Full device state for POST /v1/devices. A null id is omitted (first registration). */
-data class DeviceRegistrationRequest(
+data class RegisterRequest(
     @SerializedName("id") val id: String?,
     @SerializedName("fid") val fid: String, // Firebase installation ID, which FCM sends to
     @SerializedName("platform") val platform: String,
     @SerializedName("version") val version: String,
-    @SerializedName("delivery") val delivery: DeviceDelivery, // The server sends to the FID only once this says "device"
-    @SerializedName("topics") val topics: List<DeviceTopic>,
-    @SerializedName("received") val received: DeviceReceived? = null // Not part of the fingerprint
+    @SerializedName("delivery") val delivery: Delivery, // The server sends to the FID only once this says "device"
+    @SerializedName("topics") val topics: List<RegisterTopic>,
+    @SerializedName("received") val received: Received? = null // Not part of the fingerprint
 ) {
     fun toJson(): String {
         return gson.toJson(this) // Gson skips null fields, so "id" is left out when null
@@ -38,7 +38,7 @@ data class DeviceRegistrationRequest(
 }
 
 /** FCM messages received over the last 24 hours, by FCM path (ReceivedVia). */
-data class DeviceReceived(
+data class Received(
     @SerializedName("topic") val topic: Int,
     @SerializedName("device") val device: Int
 )
@@ -56,37 +56,37 @@ data class ReceivedHour(
     @SerializedName("device") val device: Int = 0
 )
 
-data class DeviceTopic(
+data class RegisterTopic(
     @SerializedName("topic") val topic: String
 )
 
-data class DeviceRejectedTopic(
+data class RejectedTopic(
     val topic: String,
     val code: Int
 )
 
-data class DeviceRegistrationResponse(
+data class RegisterResponse(
     val id: String?,
-    val requestedDelivery: DeviceDelivery, // What the server wants this device to do
-    val rejected: List<DeviceRejectedTopic>
+    val requestedDelivery: Delivery, // What the server wants this device to do
+    val rejected: List<RejectedTopic>
 ) {
     companion object {
         /** Null unless it is a valid ntfy answer, so a proxy or captive portal answering 200 can't switch the delivery. */
-        fun fromJson(body: String): DeviceRegistrationResponse? {
+        fun fromJson(body: String): RegisterResponse? {
             val json = try {
                 gson.fromJson(body, ResponseJson::class.java)
             } catch (_: Exception) {
                 null
             } ?: return null
-            val requestedDelivery = DeviceDelivery.entries.firstOrNull { it.value == json.requestedDelivery }
+            val requestedDelivery = Delivery.entries.firstOrNull { it.value == json.requestedDelivery }
             if (json.success != true || requestedDelivery == null) {
                 return null
             }
-            return DeviceRegistrationResponse(
+            return RegisterResponse(
                 id = json.id,
                 requestedDelivery = requestedDelivery,
                 rejected = json.rejected.orEmpty().mapNotNull { r ->
-                    if (r.topic != null && r.code != null) DeviceRejectedTopic(r.topic, r.code) else null
+                    if (r.topic != null && r.code != null) RejectedTopic(r.topic, r.code) else null
                 }
             )
         }
@@ -107,7 +107,7 @@ data class DeviceRegistrationResponse(
 }
 
 /** A failed registration: network error (no status), or a non-2xx with the ntfy error code from the body. */
-data class DeviceRegistrationError(
+data class RegisterError(
     val status: Int?,
     val code: Int?,
     val retryAfterMillis: Long?, // From the Retry-After header (429)
@@ -120,13 +120,13 @@ data class DeviceRegistrationError(
     companion object {
         private const val NOT_FOUND_CODE = 40401
 
-        fun fromHttp(status: Int, body: String, retryAfter: String?, now: Long): DeviceRegistrationError {
+        fun fromHttp(status: Int, body: String, retryAfter: String?, now: Long): RegisterError {
             val code = try {
                 gson.fromJson(body, ErrorJson::class.java)?.code
             } catch (_: Exception) {
                 null
             }
-            return DeviceRegistrationError(
+            return RegisterError(
                 status = status,
                 code = code,
                 retryAfterMillis = parseRetryAfter(retryAfter, now),
@@ -157,17 +157,17 @@ data class DeviceRegistrationError(
     )
 }
 
-sealed class DeviceRegistrationOutcome {
-    data class Registered(val response: DeviceRegistrationResponse) : DeviceRegistrationOutcome()
-    object Deleted : DeviceRegistrationOutcome()
-    object NotFound : DeviceRegistrationOutcome() // Old server without /v1/devices, or the device row is gone
-    data class Failed(val error: DeviceRegistrationError) : DeviceRegistrationOutcome()
+sealed class RegisterOutcome {
+    data class Registered(val response: RegisterResponse) : RegisterOutcome()
+    object Deleted : RegisterOutcome()
+    object NotFound : RegisterOutcome() // Old server without /v1/devices, or the device row is gone
+    data class Failed(val error: RegisterError) : RegisterOutcome()
 }
 
 /** What the registrar remembers between runs (DeviceStateStore). */
 data class DeviceState(
     @SerializedName("id") val id: String? = null, // Server-generated device id; a secret, sent with every registration once known
-    @SerializedName("delivery") val delivery: DeviceDelivery = DeviceDelivery.TOPIC, // What the app does now, and reports as "delivery"
+    @SerializedName("delivery") val delivery: Delivery = Delivery.TOPIC, // What the app does now, and reports as "delivery"
     @SerializedName("needs_fcm_unsubscribe") val needsFcmUnsubscribe: Boolean = false, // On device delivery, leaving all FCM topics has not fully worked yet
     @SerializedName("last_registered_at") val lastRegisteredAt: Long? = null, // Millis
     @SerializedName("fingerprint") val fingerprint: String? = null, // Hash of the last registered state (topics, FID, delivery, version, credentials)
@@ -176,7 +176,7 @@ data class DeviceState(
     @SerializedName("fcm_resubscribed_at") val fcmResubscribedAt: Long? = null // Millis; last time all FCM topics were subscribed again
 ) {
     val usesFcmTopics: Boolean
-        get() = delivery == DeviceDelivery.TOPIC
+        get() = delivery == Delivery.TOPIC
 }
 
 /** The state to save after a registration, and what to do about it (DeviceRegistrar.decide). */
@@ -187,7 +187,7 @@ data class Decision(
 
 /** Side effects of a registration result. The app is on at least one path (FCM topics or device) at all times. */
 data class SwitchActions(
-    val deliveryToReport: DeviceDelivery? = null, // Register again right away, reporting this delivery (first step of a switch to device)
+    val deliveryToReport: Delivery? = null, // Register again right away, reporting this delivery (first step of a switch to device)
     val subscribeFcmTopics: Boolean = false, // Back to topic: subscribe all FCM topics, then report "topic" only if all worked
     val unsubscribeFcmTopics: Boolean = false,
     val pollAllLater: Boolean = false, // Covers messages that fell between the two paths (replica lag)

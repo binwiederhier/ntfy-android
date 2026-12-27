@@ -28,7 +28,7 @@ class DeviceStateStore(file: File) {
         } ?: return DeviceState()
         return DeviceState(
             id = json.id,
-            delivery = DeviceDelivery.parse(json.delivery),
+            delivery = Delivery.parse(json.delivery),
             needsFcmUnsubscribe = json.needsFcmUnsubscribe ?: false,
             lastRegisteredAt = json.lastRegisteredAt,
             fingerprint = json.fingerprint,

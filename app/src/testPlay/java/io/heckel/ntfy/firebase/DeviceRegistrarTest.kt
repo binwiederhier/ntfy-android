@@ -28,14 +28,14 @@ class DeviceRegistrarTest {
             id = "d_abc",
             fid = "fid1",
             version = "1.26.0",
-            delivery = DeviceDelivery.DEVICE
+            delivery = Delivery.DEVICE
         )
         assertEquals("d_abc", request.id)
         assertEquals("fid1", request.fid)
         assertEquals("android", request.platform)
         assertEquals("1.26.0", request.version)
-        assertEquals(DeviceDelivery.DEVICE, request.delivery)
-        assertEquals(listOf(DeviceTopic("alerts")), request.topics)
+        assertEquals(Delivery.DEVICE, request.delivery)
+        assertEquals(listOf(RegisterTopic("alerts")), request.topics)
     }
 
     @Test
@@ -85,7 +85,7 @@ class DeviceRegistrarTest {
         assertEquals(base, DeviceRegistrar.fingerprint(request(id = "d_x"), authorization = null))
         assertNotEquals(base, DeviceRegistrar.fingerprint(request(topics = listOf("other")), authorization = null))
         assertNotEquals(base, DeviceRegistrar.fingerprint(request(fid = "fid2"), authorization = null))
-        assertNotEquals(base, DeviceRegistrar.fingerprint(request(delivery = DeviceDelivery.DEVICE), authorization = null))
+        assertNotEquals(base, DeviceRegistrar.fingerprint(request(delivery = Delivery.DEVICE), authorization = null))
         assertNotEquals(base, DeviceRegistrar.fingerprint(request(), authorization = "Basic abc"))
     }
 
@@ -99,7 +99,7 @@ class DeviceRegistrarTest {
     @Test
     fun fingerprintIgnoresReceivedCounts() {
         val base = DeviceRegistrar.fingerprint(request(), authorization = null)
-        assertEquals(base, DeviceRegistrar.fingerprint(request().copy(received = DeviceReceived(1, 2)), authorization = null))
+        assertEquals(base, DeviceRegistrar.fingerprint(request().copy(received = Received(1, 2)), authorization = null))
     }
 
     // Received counts
@@ -110,14 +110,14 @@ class DeviceRegistrarTest {
         hours = DeviceRegistrar.countReceived(hours, ReceivedVia.DEVICE, now + 60_000)
         hours = DeviceRegistrar.countReceived(hours, ReceivedVia.DEVICE, now + hour)
         assertEquals(2, hours.size)
-        assertEquals(DeviceReceived(topic = 1, device = 2), DeviceRegistrar.sumReceived(hours, now + hour))
+        assertEquals(Received(topic = 1, device = 2), DeviceRegistrar.sumReceived(hours, now + hour))
     }
 
     @Test
     fun receivedCountsOlderThanADayAreDropped() {
         val hours = DeviceRegistrar.countReceived(emptyList(), ReceivedVia.TOPIC, now)
-        assertEquals(DeviceReceived(1, 0), DeviceRegistrar.sumReceived(hours, now + 23 * hour))
-        assertEquals(DeviceReceived(0, 0), DeviceRegistrar.sumReceived(hours, now + 24 * hour))
+        assertEquals(Received(1, 0), DeviceRegistrar.sumReceived(hours, now + 23 * hour))
+        assertEquals(Received(0, 0), DeviceRegistrar.sumReceived(hours, now + 24 * hour))
         assertEquals(listOf(ReceivedHour(hour = (now + 24 * hour) / hour, device = 1)), DeviceRegistrar.countReceived(hours, ReceivedVia.DEVICE, now + 24 * hour))
     }
 
@@ -133,7 +133,7 @@ class DeviceRegistrarTest {
         assertTrue(DeviceRegistrar.isFcmResubscribeDue(DeviceState(), now)) // Never, e.g. right after the upgrade
         assertFalse(DeviceRegistrar.isFcmResubscribeDue(DeviceState(fcmResubscribedAt = now - 29 * day), now))
         assertTrue(DeviceRegistrar.isFcmResubscribeDue(DeviceState(fcmResubscribedAt = now - 30 * day), now))
-        assertFalse(DeviceRegistrar.isFcmResubscribeDue(DeviceState(delivery = DeviceDelivery.DEVICE), now))
+        assertFalse(DeviceRegistrar.isFcmResubscribeDue(DeviceState(delivery = Delivery.DEVICE), now))
     }
 
     @Test
@@ -154,9 +154,9 @@ class DeviceRegistrarTest {
 
     @Test
     fun topicWhileOnTopicStays() {
-        val (state, actions) = decide(registered(wants = DeviceDelivery.TOPIC))
+        val (state, actions) = decide(registered(wants = Delivery.TOPIC))
         assertEquals("d_new", state.id)
-        assertEquals(DeviceDelivery.TOPIC, state.delivery)
+        assertEquals(Delivery.TOPIC, state.delivery)
         assertEquals("fp", state.fingerprint)
         assertEquals(now, state.lastRegisteredAt)
         assertEquals(SwitchActions(), actions)
@@ -164,21 +164,21 @@ class DeviceRegistrarTest {
 
     @Test
     fun deviceWhileOnDeviceDoesNothingMore() {
-        val (state, actions) = decide(registered(id = "d_x", wants = DeviceDelivery.DEVICE), state = onDevice())
-        assertEquals(DeviceDelivery.DEVICE, state.delivery)
+        val (state, actions) = decide(registered(id = "d_x", wants = Delivery.DEVICE), state = onDevice())
+        assertEquals(Delivery.DEVICE, state.delivery)
         assertEquals(SwitchActions(), actions)
     }
 
     @Test
     fun deviceWhileOnDeviceRetriesFailedUnsubscribe() {
-        val (state, actions) = decide(registered(id = "d_x", wants = DeviceDelivery.DEVICE), state = onDevice(needsFcmUnsubscribe = true))
+        val (state, actions) = decide(registered(id = "d_x", wants = Delivery.DEVICE), state = onDevice(needsFcmUnsubscribe = true))
         assertTrue(state.needsFcmUnsubscribe) // Cleared only once the unsubscribe worked
         assertEquals(SwitchActions(unsubscribeFcmTopics = true), actions)
     }
 
     @Test
     fun alwaysStoresReturnedId() {
-        val (state, _) = decide(registered(id = "d_fresh", wants = DeviceDelivery.TOPIC), state = DeviceState(id = "d_expired"))
+        val (state, _) = decide(registered(id = "d_fresh", wants = Delivery.TOPIC), state = DeviceState(id = "d_expired"))
         assertEquals("d_fresh", state.id)
     }
 
@@ -187,49 +187,49 @@ class DeviceRegistrarTest {
     @Test
     fun deviceWhileOnTopicReportsDeviceFirst() {
         // Step 1: the server wants device, the app reports device first and stays on its FCM topics meanwhile
-        val (state, actions) = decide(registered(wants = DeviceDelivery.DEVICE))
-        assertEquals(DeviceDelivery.TOPIC, state.delivery)
+        val (state, actions) = decide(registered(wants = Delivery.DEVICE))
+        assertEquals(Delivery.TOPIC, state.delivery)
         assertFalse(state.needsFcmUnsubscribe)
-        assertEquals(SwitchActions(deliveryToReport = DeviceDelivery.DEVICE), actions)
+        assertEquals(SwitchActions(deliveryToReport = Delivery.DEVICE), actions)
     }
 
     @Test
     fun deviceReportAcceptedLeavesFcmTopicsAndPollsLater() {
         // Step 2: only after the 200 for "device" does the app leave its FCM topics, and polls a minute later
-        val (state, actions) = decide(registered(wants = DeviceDelivery.DEVICE), reported = DeviceDelivery.DEVICE)
-        assertEquals(DeviceDelivery.DEVICE, state.delivery)
+        val (state, actions) = decide(registered(wants = Delivery.DEVICE), reported = Delivery.DEVICE)
+        assertEquals(Delivery.DEVICE, state.delivery)
         assertTrue(state.needsFcmUnsubscribe)
         assertEquals(SwitchActions(unsubscribeFcmTopics = true, pollAllLater = true), actions)
     }
 
     @Test
     fun deviceReportFailedStaysOnTopicAndRetries() {
-        val (state, actions) = decide(failed(status = 503), reported = DeviceDelivery.DEVICE)
+        val (state, actions) = decide(failed(status = 503), reported = Delivery.DEVICE)
         assertEquals(DeviceState(), state)
         assertEquals(SwitchActions(retry = true), actions)
     }
 
     @Test
     fun deviceReportAnsweredWithTopicReportsTopicAgain() {
-        val (state, actions) = decide(registered(wants = DeviceDelivery.TOPIC), reported = DeviceDelivery.DEVICE)
-        assertEquals(DeviceDelivery.TOPIC, state.delivery)
-        assertEquals(SwitchActions(deliveryToReport = DeviceDelivery.TOPIC), actions)
+        val (state, actions) = decide(registered(wants = Delivery.TOPIC), reported = Delivery.DEVICE)
+        assertEquals(Delivery.TOPIC, state.delivery)
+        assertEquals(SwitchActions(deliveryToReport = Delivery.TOPIC), actions)
     }
 
     // Switch back to topic
 
     @Test
     fun topicWhileOnDeviceSubscribesFirst() {
-        val (state, actions) = decide(registered(id = "d_x", wants = DeviceDelivery.TOPIC), state = onDevice())
-        assertEquals(DeviceDelivery.DEVICE, state.delivery) // Until every subscribe worked
+        val (state, actions) = decide(registered(id = "d_x", wants = Delivery.TOPIC), state = onDevice())
+        assertEquals(Delivery.DEVICE, state.delivery) // Until every subscribe worked
         assertEquals(SwitchActions(subscribeFcmTopics = true), actions)
     }
 
     @Test
     fun subscribeSucceededReportsTopic() {
         val (state, actions) = DeviceRegistrar.afterFcmSubscribe(succeeded = true, state = onDevice(needsFcmUnsubscribe = true))
-        assertEquals(SwitchActions(deliveryToReport = DeviceDelivery.TOPIC), actions)
-        assertEquals(DeviceDelivery.TOPIC, state.delivery)
+        assertEquals(SwitchActions(deliveryToReport = Delivery.TOPIC), actions)
+        assertEquals(Delivery.TOPIC, state.delivery)
         assertFalse(state.needsFcmUnsubscribe)
     }
 
@@ -238,7 +238,7 @@ class DeviceRegistrarTest {
         val before = onDevice().copy(fingerprint = "fp", lastRegisteredAt = now)
         val (state, actions) = DeviceRegistrar.afterFcmSubscribe(succeeded = false, state = before)
         assertEquals(SwitchActions(retry = true), actions) // Else nothing tries again before the next open or change
-        assertEquals(DeviceDelivery.DEVICE, state.delivery)
+        assertEquals(Delivery.DEVICE, state.delivery)
         assertNull(state.fingerprint) // So the next trigger registers (and tries again) even within 3h
     }
 
@@ -289,7 +289,7 @@ class DeviceRegistrarTest {
     @Test
     fun notFoundStaysAndWaits() {
         listOf(DeviceState(), onDevice()).forEach { before ->
-            val (state, actions) = decide(DeviceRegistrationOutcome.NotFound, state = before)
+            val (state, actions) = decide(RegisterOutcome.NotFound, state = before)
             assertEquals(before.delivery, state.delivery)
             assertEquals(now, state.lastRegisteredAt)
             assertEquals("fp", state.fingerprint)
@@ -316,7 +316,7 @@ class DeviceRegistrarTest {
     @Test
     fun newDeviceLimitOnTopicRetries() {
         val (state, actions) = decide(failed(status = 429, code = 42912, retryAfterMillis = 60_000L))
-        assertEquals(DeviceDelivery.TOPIC, state.delivery)
+        assertEquals(Delivery.TOPIC, state.delivery)
         assertEquals(SwitchActions(retry = true, retryAfterMillis = 60_000L), actions)
     }
 
@@ -324,20 +324,20 @@ class DeviceRegistrarTest {
 
     @Test
     fun overLimitOnTopicStaysOnTopicEvenIfServerWantsDevice() {
-        val (state, actions) = decide(registered(wants = DeviceDelivery.DEVICE), overLimit = true)
-        assertEquals(DeviceDelivery.TOPIC, state.delivery)
+        val (state, actions) = decide(registered(wants = Delivery.DEVICE), overLimit = true)
+        assertEquals(Delivery.TOPIC, state.delivery)
         assertEquals(SwitchActions(), actions)
     }
 
     @Test
     fun overLimitOnDeviceGoesBackToTopic() {
-        val (_, actions) = decide(registered(wants = DeviceDelivery.DEVICE), state = onDevice(), overLimit = true)
+        val (_, actions) = decide(registered(wants = Delivery.DEVICE), state = onDevice(), overLimit = true)
         assertEquals(SwitchActions(subscribeFcmTopics = true), actions)
     }
 
     @Test
     fun overLimitBeatsAlwaysDevice() {
-        val (_, actions) = decide(registered(wants = DeviceDelivery.DEVICE), alwaysDevice = true, overLimit = true)
+        val (_, actions) = decide(registered(wants = Delivery.DEVICE), alwaysDevice = true, overLimit = true)
         assertEquals(SwitchActions(), actions)
     }
 
@@ -345,18 +345,18 @@ class DeviceRegistrarTest {
 
     @Test
     fun alwaysDeviceSwitchesWhateverTheServerSays() {
-        val (_, step1) = decide(registered(wants = DeviceDelivery.TOPIC), alwaysDevice = true)
-        assertEquals(SwitchActions(deliveryToReport = DeviceDelivery.DEVICE), step1)
-        val (state, step2) = decide(registered(wants = DeviceDelivery.TOPIC), reported = DeviceDelivery.DEVICE, alwaysDevice = true)
-        assertEquals(DeviceDelivery.DEVICE, state.delivery)
+        val (_, step1) = decide(registered(wants = Delivery.TOPIC), alwaysDevice = true)
+        assertEquals(SwitchActions(deliveryToReport = Delivery.DEVICE), step1)
+        val (state, step2) = decide(registered(wants = Delivery.TOPIC), reported = Delivery.DEVICE, alwaysDevice = true)
+        assertEquals(Delivery.DEVICE, state.delivery)
         assertEquals(SwitchActions(unsubscribeFcmTopics = true, pollAllLater = true), step2)
-        val (_, stays) = decide(registered(id = "d_x", wants = DeviceDelivery.TOPIC), state = onDevice(), alwaysDevice = true)
+        val (_, stays) = decide(registered(id = "d_x", wants = Delivery.TOPIC), state = onDevice(), alwaysDevice = true)
         assertEquals(SwitchActions(), stays)
     }
 
     @Test
     fun alwaysDeviceOffFollowsServerAgain() {
-        val (_, actions) = decide(registered(id = "d_x", wants = DeviceDelivery.TOPIC), state = onDevice(), alwaysDevice = false)
+        val (_, actions) = decide(registered(id = "d_x", wants = Delivery.TOPIC), state = onDevice(), alwaysDevice = false)
         assertEquals(SwitchActions(subscribeFcmTopics = true), actions)
     }
 
@@ -365,11 +365,11 @@ class DeviceRegistrarTest {
     @Test
     fun deleteSuccessForgetsDevice() {
         val before = onDevice()
-        listOf(DeviceRegistrationOutcome.Deleted, DeviceRegistrationOutcome.NotFound).forEach { outcome ->
+        listOf(RegisterOutcome.Deleted, RegisterOutcome.NotFound).forEach { outcome ->
             val (state, actions) = DeviceRegistrar.decideAfterDelete(outcome, before, "fp", now)
             assertNull(state.id)
             assertEquals("fp", state.fingerprint)
-            assertEquals(DeviceDelivery.DEVICE, state.delivery)
+            assertEquals(Delivery.DEVICE, state.delivery)
             assertEquals(SwitchActions(), actions)
         }
         val (failedState, actions) = DeviceRegistrar.decideAfterDelete(failed(status = 503), before, "fp", now)
@@ -438,8 +438,8 @@ class DeviceRegistrarTest {
         topics: List<String> = listOf("alerts"),
         fid: String = "fid1",
         id: String? = null,
-        delivery: DeviceDelivery = DeviceDelivery.TOPIC
-    ): DeviceRegistrationRequest {
+        delivery: Delivery = Delivery.TOPIC
+    ): RegisterRequest {
         return DeviceRegistrar.makeRequest(
             subscriptions = topics.map { subscription(APP_BASE_URL, it, upAppId = null) },
             appBaseUrl = APP_BASE_URL,
@@ -450,9 +450,9 @@ class DeviceRegistrarTest {
         )
     }
 
-    private fun registered(id: String = "d_new", wants: DeviceDelivery): DeviceRegistrationOutcome {
-        return DeviceRegistrationOutcome.Registered(
-            DeviceRegistrationResponse(
+    private fun registered(id: String = "d_new", wants: Delivery): RegisterOutcome {
+        return RegisterOutcome.Registered(
+            RegisterResponse(
                 id = id,
                 requestedDelivery = wants,
                 rejected = emptyList()
@@ -460,9 +460,9 @@ class DeviceRegistrarTest {
         )
     }
 
-    private fun failed(status: Int?, code: Int? = null, retryAfterMillis: Long? = null): DeviceRegistrationOutcome {
-        return DeviceRegistrationOutcome.Failed(
-            DeviceRegistrationError(
+    private fun failed(status: Int?, code: Int? = null, retryAfterMillis: Long? = null): RegisterOutcome {
+        return RegisterOutcome.Failed(
+            RegisterError(
                 status = status,
                 code = code,
                 retryAfterMillis = retryAfterMillis,
@@ -474,15 +474,15 @@ class DeviceRegistrarTest {
     private fun onDevice(needsFcmUnsubscribe: Boolean = false): DeviceState {
         return DeviceState(
             id = "d_x",
-            delivery = DeviceDelivery.DEVICE,
+            delivery = Delivery.DEVICE,
             needsFcmUnsubscribe = needsFcmUnsubscribe
         )
     }
 
     private fun decide(
-        outcome: DeviceRegistrationOutcome,
+        outcome: RegisterOutcome,
         state: DeviceState = DeviceState(),
-        reported: DeviceDelivery? = null,
+        reported: Delivery? = null,
         alwaysDevice: Boolean = false,
         overLimit: Boolean = false
     ): Decision {

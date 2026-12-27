@@ -25,7 +25,7 @@ class DeviceStateStoreTest {
         val file = File(folder.root, "device.json")
         val state = DeviceState(
             id = "d_x",
-            delivery = DeviceDelivery.DEVICE,
+            delivery = Delivery.DEVICE,
             needsFcmUnsubscribe = true,
             lastRegisteredAt = 1_800_000_000_000L,
             fingerprint = "fp",

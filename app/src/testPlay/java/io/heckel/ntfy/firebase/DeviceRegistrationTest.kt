@@ -16,38 +16,38 @@ class DeviceRegistrationTest {
 
     @Test
     fun requestEncodesContractFieldsAndOmitsMissingId() {
-        val request = DeviceRegistrationRequest(
+        val request = RegisterRequest(
             id = null,
             fid = "fid1",
             platform = "android",
             version = "1.26.0",
-            delivery = DeviceDelivery.TOPIC,
-            topics = listOf(DeviceTopic("alerts"))
+            delivery = Delivery.TOPIC,
+            topics = listOf(RegisterTopic("alerts"))
         )
         assertEquals(
             """{"fid":"fid1","platform":"android","version":"1.26.0","delivery":"topic","topics":[{"topic":"alerts"}]}""",
             request.toJson()
         )
-        val withId = request.copy(id = "d_x", delivery = DeviceDelivery.DEVICE).toJson()
+        val withId = request.copy(id = "d_x", delivery = Delivery.DEVICE).toJson()
         assertTrue(withId.contains(""""id":"d_x""""))
         assertTrue(withId.contains(""""delivery":"device""""))
     }
 
     @Test
     fun responseDecodesContractFields() {
-        val response = DeviceRegistrationResponse.fromJson(
+        val response = RegisterResponse.fromJson(
             """{"success": true, "id": "d_8fJ2", "requested_delivery": "device", "rejected": [{"topic": "x", "code": 40301}]}"""
         )
         assertEquals("d_8fJ2", response?.id)
-        assertEquals(DeviceDelivery.DEVICE, response?.requestedDelivery)
-        assertEquals(listOf(DeviceRejectedTopic("x", 40301)), response?.rejected)
+        assertEquals(Delivery.DEVICE, response?.requestedDelivery)
+        assertEquals(listOf(RejectedTopic("x", 40301)), response?.rejected)
     }
 
     @Test
     fun responseWithoutRejectedHasNone() {
-        val response = DeviceRegistrationResponse.fromJson("""{"success": true, "id": "d_1", "requested_delivery": "topic"}""")
-        assertEquals(DeviceDelivery.TOPIC, response?.requestedDelivery)
-        assertEquals(emptyList<DeviceRejectedTopic>(), response?.rejected)
+        val response = RegisterResponse.fromJson("""{"success": true, "id": "d_1", "requested_delivery": "topic"}""")
+        assertEquals(Delivery.TOPIC, response?.requestedDelivery)
+        assertEquals(emptyList<RejectedTopic>(), response?.rejected)
     }
 
     @Test
@@ -60,20 +60,20 @@ class DeviceRegistrationTest {
             """{"success": true, "id": "d_1"}""",
             """{"success": true, "requested_delivery": "carrier-pigeon"}"""
         ).forEach { json ->
-            assertNull(json, DeviceRegistrationResponse.fromJson(json))
+            assertNull(json, RegisterResponse.fromJson(json))
         }
     }
 
     @Test
     fun responseThatIsNotJsonIsNull() {
-        assertNull(DeviceRegistrationResponse.fromJson("<html>"))
+        assertNull(RegisterResponse.fromJson("<html>"))
     }
 
     // Errors
 
     @Test
     fun errorCarriesStatusCodeAndRetryAfter() {
-        val error = DeviceRegistrationError.fromHttp(
+        val error = RegisterError.fromHttp(
             status = 429,
             body = """{"code":42912,"http":429,"error":"limit reached: too many new devices, please wait"}""",
             retryAfter = "60",
@@ -86,15 +86,15 @@ class DeviceRegistrationTest {
 
     @Test
     fun onlyNtfyNotFoundMeansNoDeviceRegistry() {
-        val ntfy = DeviceRegistrationError.fromHttp(404, """{"code":40401,"http":404,"error":"page not found"}""", null, now)
-        val proxy = DeviceRegistrationError.fromHttp(404, "<html>Not Found</html>", null, now)
+        val ntfy = RegisterError.fromHttp(404, """{"code":40401,"http":404,"error":"page not found"}""", null, now)
+        val proxy = RegisterError.fromHttp(404, "<html>Not Found</html>", null, now)
         assertTrue(ntfy.meansNoDeviceRegistry)
         assertFalse(proxy.meansNoDeviceRegistry)
     }
 
     @Test
     fun errorWithoutJsonBodyHasNoCode() {
-        val error = DeviceRegistrationError.fromHttp(status = 502, body = "Bad Gateway", retryAfter = null, now = now)
+        val error = RegisterError.fromHttp(status = 502, body = "Bad Gateway", retryAfter = null, now = now)
         assertEquals(502, error.status)
         assertNull(error.code)
         assertNull(error.retryAfterMillis)
@@ -102,12 +102,12 @@ class DeviceRegistrationTest {
 
     @Test
     fun retryAfterParsesSecondsAndHttpDate() {
-        assertEquals(120_000L, DeviceRegistrationError.parseRetryAfter("120", now))
-        assertNull(DeviceRegistrationError.parseRetryAfter(null, now))
-        assertNull(DeviceRegistrationError.parseRetryAfter("soon", now))
-        assertNull(DeviceRegistrationError.parseRetryAfter("-5", now))
+        assertEquals(120_000L, RegisterError.parseRetryAfter("120", now))
+        assertNull(RegisterError.parseRetryAfter(null, now))
+        assertNull(RegisterError.parseRetryAfter("soon", now))
+        assertNull(RegisterError.parseRetryAfter("-5", now))
         val later = DateTimeFormatter.RFC_1123_DATE_TIME.format(Instant.ofEpochMilli(now + 90_000).atOffset(ZoneOffset.UTC))
-        assertEquals(90_000L, DeviceRegistrationError.parseRetryAfter(later, now))
+        assertEquals(90_000L, RegisterError.parseRetryAfter(later, now))
     }
 
     // State
@@ -115,6 +115,6 @@ class DeviceRegistrationTest {
     @Test
     fun usesFcmTopicsFollowsDelivery() {
         assertTrue(DeviceState().usesFcmTopics)
-        assertFalse(DeviceState(delivery = DeviceDelivery.DEVICE).usesFcmTopics)
+        assertFalse(DeviceState(delivery = Delivery.DEVICE).usesFcmTopics)
     }
 }

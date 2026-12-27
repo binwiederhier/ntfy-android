@@ -185,7 +185,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
         }
     }
 
-    private suspend fun registerSafely(force: Boolean, deliveryToReport: DeviceDelivery?): DeviceDelivery? {
+    private suspend fun registerSafely(force: Boolean, deliveryToReport: Delivery?): Delivery? {
         return try {
             register(force, deliveryToReport)
         } catch (e: CancellationException) {
@@ -201,7 +201,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
      * One registration and its side effects. `deliveryToReport` overrides the reported delivery, for the second step
      * of a switch. Returns the delivery to report right away in a second step, if any.
      */
-    private suspend fun register(force: Boolean, deliveryToReport: DeviceDelivery?): DeviceDelivery? {
+    private suspend fun register(force: Boolean, deliveryToReport: Delivery?): Delivery? {
         val fid = loadState().fid
         if (fid == null) {
             Log.d(TAG, "No Firebase installation ID yet, not registering")
@@ -230,7 +230,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
 
         // Register
         val outcome = api.register(request, user)
-        if (outcome is DeviceRegistrationOutcome.Registered && outcome.response.rejected.isNotEmpty()) {
+        if (outcome is RegisterOutcome.Registered && outcome.response.rejected.isNotEmpty()) {
             // TODO: Show a warning on rejected subscriptions ("no permission for push notifications")
             Log.w(TAG, "Server rejected ${outcome.response.rejected.size} topic(s) for push: ${outcome.response.rejected.joinToString { "${it.topic} (${it.code})" }}")
         }
@@ -244,7 +244,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
     }
 
     /** Saves the decided state and carries out the actions. Returns the delivery to report in a second step, if any. */
-    private suspend fun apply(decision: Decision): DeviceDelivery? {
+    private suspend fun apply(decision: Decision): Delivery? {
         val actions = decision.actions
         saveState(decision.state)
         if (actions.unsubscribeFcmTopics) {
@@ -323,7 +323,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
         val succeeded = forEachFcmTopic(subscribe = false)
         val state = loadState()
         // A switch back to topic may have happened meanwhile
-        if (!succeeded || state.delivery != DeviceDelivery.DEVICE) {
+        if (!succeeded || state.delivery != Delivery.DEVICE) {
             return
         }
         saveState(state.copy(needsFcmUnsubscribe = false))
@@ -415,12 +415,12 @@ class DeviceRegistrar private constructor(private val context: Context) {
             id: String?,
             fid: String,
             version: String,
-            delivery: DeviceDelivery
-        ): DeviceRegistrationRequest {
+            delivery: Delivery
+        ): RegisterRequest {
             val topics = fcmTopics(subscriptions, appBaseUrl)
                 .take(MAX_TOPICS)
-                .map { DeviceTopic(it) }
-            return DeviceRegistrationRequest(
+                .map { RegisterTopic(it) }
+            return RegisterRequest(
                 id = id,
                 fid = fid,
                 platform = PLATFORM,
@@ -467,9 +467,9 @@ class DeviceRegistrar private constructor(private val context: Context) {
         }
 
         /** Sums the hours within the last 24, for the registration. */
-        fun sumReceived(hours: List<ReceivedHour>, now: Long): DeviceReceived {
+        fun sumReceived(hours: List<ReceivedHour>, now: Long): Received {
             val recent = hours.filter { it.hour > now / HOUR_MILLIS - RECEIVED_WINDOW_HOURS }
-            return DeviceReceived(
+            return Received(
                 topic = recent.sumOf { it.topic },
                 device = recent.sumOf { it.device }
             )
@@ -500,7 +500,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
          * counts, which ride along on registrations that happen anyway. `overLimit` is in, since the request is capped
          * at MAX_TOPICS and a topic past the cap would otherwise not count as a change.
          */
-        fun fingerprint(request: DeviceRegistrationRequest, authorization: String?, overLimit: Boolean = false): String {
+        fun fingerprint(request: RegisterRequest, authorization: String?, overLimit: Boolean = false): String {
             val input = request.copy(id = null, received = null).toJson() + "\n" + (authorization ?: "") + "\n" + overLimit
             val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray())
             return digest.joinToString("") { "%02x".format(it) }
@@ -524,9 +524,9 @@ class DeviceRegistrar private constructor(private val context: Context) {
          * both: device delivery would only cover the registered topics, so the app stays on FCM topics.
          */
         fun decide(
-            outcome: DeviceRegistrationOutcome,
+            outcome: RegisterOutcome,
             state: DeviceState,
-            reported: DeviceDelivery,
+            reported: Delivery,
             alwaysDevice: Boolean,
             overLimit: Boolean,
             fingerprint: String,
@@ -535,19 +535,19 @@ class DeviceRegistrar private constructor(private val context: Context) {
             // Errors never switch: only a valid answer with requested_delivery "topic" takes a device back to FCM topics.
             // No device registry (old server, or device delivery switched off): ask again after the refresh interval
             // or when the state changes.
-            if (outcome is DeviceRegistrationOutcome.NotFound) {
+            if (outcome is RegisterOutcome.NotFound) {
                 return Decision(state.copy(lastRegisteredAt = now, fingerprint = fingerprint), SwitchActions())
             }
 
             // Failed: retry, unless the same request would fail the same way again; then the next open or change
             // registers again
-            if (outcome is DeviceRegistrationOutcome.Failed) {
+            if (outcome is RegisterOutcome.Failed) {
                 if (isPermanent(outcome.error)) {
                     return Decision(state, SwitchActions())
                 }
                 return Decision(state, SwitchActions(retry = true, retryAfterMillis = outcome.error.retryAfterMillis))
             }
-            if (outcome !is DeviceRegistrationOutcome.Registered) {
+            if (outcome !is RegisterOutcome.Registered) {
                 return Decision(state, SwitchActions(retry = true)) // Deleted: not an answer to a registration
             }
 
@@ -556,14 +556,14 @@ class DeviceRegistrar private constructor(private val context: Context) {
             val response = outcome.response
             val next = state.copy(id = response.id?.ifEmpty { null } ?: state.id, lastRegisteredAt = now, fingerprint = fingerprint)
             val wanted = when {
-                overLimit -> DeviceDelivery.TOPIC
-                alwaysDevice -> DeviceDelivery.DEVICE
+                overLimit -> Delivery.TOPIC
+                alwaysDevice -> Delivery.DEVICE
                 else -> response.requestedDelivery
             }
 
             // On device: back to FCM topics if wanted (subscribe first), else finish a failed unsubscribe
-            if (state.delivery == DeviceDelivery.DEVICE) {
-                if (wanted == DeviceDelivery.TOPIC) {
+            if (state.delivery == Delivery.DEVICE) {
+                if (wanted == Delivery.TOPIC) {
                     return Decision(next, SwitchActions(subscribeFcmTopics = true))
                 }
                 return Decision(next, SwitchActions(unsubscribeFcmTopics = state.needsFcmUnsubscribe))
@@ -571,13 +571,13 @@ class DeviceRegistrar private constructor(private val context: Context) {
 
             // On FCM topics, switching to device: first report "device" while still on FCM topics. Only once the
             // server accepted that does the app leave them (and polls once, for messages between the two paths).
-            if (wanted == DeviceDelivery.DEVICE && reported == DeviceDelivery.DEVICE) {
-                return Decision(next.copy(delivery = DeviceDelivery.DEVICE, needsFcmUnsubscribe = true), SwitchActions(unsubscribeFcmTopics = true, pollAllLater = true))
-            } else if (wanted == DeviceDelivery.DEVICE) {
-                return Decision(next, SwitchActions(deliveryToReport = DeviceDelivery.DEVICE))
-            } else if (reported == DeviceDelivery.DEVICE) {
+            if (wanted == Delivery.DEVICE && reported == Delivery.DEVICE) {
+                return Decision(next.copy(delivery = Delivery.DEVICE, needsFcmUnsubscribe = true), SwitchActions(unsubscribeFcmTopics = true, pollAllLater = true))
+            } else if (wanted == Delivery.DEVICE) {
+                return Decision(next, SwitchActions(deliveryToReport = Delivery.DEVICE))
+            } else if (reported == Delivery.DEVICE) {
                 // The server changed its mind between the two steps; the app never left the FCM topics
-                return Decision(next, SwitchActions(deliveryToReport = DeviceDelivery.TOPIC))
+                return Decision(next, SwitchActions(deliveryToReport = Delivery.TOPIC))
             }
             return Decision(next, SwitchActions())
         }
@@ -586,7 +586,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
          * A 4xx from ntfy (it has an ntfy error code) that the same request gets again, so retrying it as is can't help.
          * Without a code it came from something in between (proxy, load balancer), so it is retried and never switches.
          */
-        fun isPermanent(error: DeviceRegistrationError): Boolean {
+        fun isPermanent(error: RegisterError): Boolean {
             val status = error.status ?: return false
             return error.code != null && status in 400..499 && status !in retryableClientStatuses
         }
@@ -600,18 +600,18 @@ class DeviceRegistrar private constructor(private val context: Context) {
             if (!succeeded) {
                 return Decision(next, SwitchActions(retry = true))
             }
-            return Decision(next.copy(delivery = DeviceDelivery.TOPIC, needsFcmUnsubscribe = false), SwitchActions(deliveryToReport = DeviceDelivery.TOPIC))
+            return Decision(next.copy(delivery = Delivery.TOPIC, needsFcmUnsubscribe = false), SwitchActions(deliveryToReport = Delivery.TOPIC))
         }
 
         /**
          * After DELETE /v1/devices/<id> (no subscriptions left). 404 means the server forgot us already.
          * The delivery stays: the next subscription registers again and the server's answer decides.
          */
-        fun decideAfterDelete(outcome: DeviceRegistrationOutcome, state: DeviceState, fingerprint: String, now: Long): Decision {
-            if (outcome is DeviceRegistrationOutcome.Deleted || outcome is DeviceRegistrationOutcome.NotFound) {
+        fun decideAfterDelete(outcome: RegisterOutcome, state: DeviceState, fingerprint: String, now: Long): Decision {
+            if (outcome is RegisterOutcome.Deleted || outcome is RegisterOutcome.NotFound) {
                 return Decision(state.copy(id = null, lastRegisteredAt = now, fingerprint = fingerprint), SwitchActions())
             }
-            val retryAfterMillis = (outcome as? DeviceRegistrationOutcome.Failed)?.error?.retryAfterMillis
+            val retryAfterMillis = (outcome as? RegisterOutcome.Failed)?.error?.retryAfterMillis
             return Decision(state, SwitchActions(retry = true, retryAfterMillis = retryAfterMillis))
         }
 
@@ -629,12 +629,12 @@ class DeviceRegistrar private constructor(private val context: Context) {
             return maxOf(backoff, (retryAfterMillis * (1 + random * RETRY_AFTER_JITTER)).toLong())
         }
 
-        private fun describe(outcome: DeviceRegistrationOutcome): String {
+        private fun describe(outcome: RegisterOutcome): String {
             return when (outcome) {
-                is DeviceRegistrationOutcome.Registered -> "registered (requested_delivery ${outcome.response.requestedDelivery.value}, ${outcome.response.rejected.size} rejected)"
-                is DeviceRegistrationOutcome.Deleted -> "deleted"
-                is DeviceRegistrationOutcome.NotFound -> "not found"
-                is DeviceRegistrationOutcome.Failed -> "failed (${outcome.error.reason}, code ${outcome.error.code ?: "-"})"
+                is RegisterOutcome.Registered -> "registered (requested_delivery ${outcome.response.requestedDelivery.value}, ${outcome.response.rejected.size} rejected)"
+                is RegisterOutcome.Deleted -> "deleted"
+                is RegisterOutcome.NotFound -> "not found"
+                is RegisterOutcome.Failed -> "failed (${outcome.error.reason}, code ${outcome.error.code ?: "-"})"
             }
         }
     }
