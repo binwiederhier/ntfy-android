@@ -44,21 +44,23 @@ data class DeviceRegistrationRequest(
     }
 }
 
-/** Messages received over the last 24 hours, by the path each first arrived on (ReceivedVia). */
+/** FCM messages received over the last 24 hours, by FCM path (ReceivedVia). */
 data class DeviceReceived(
     @SerializedName("topic") val topic: Int,
-    @SerializedName("device") val device: Int,
-    @SerializedName("stream") val stream: Int,
-    @SerializedName("poll") val poll: Int
+    @SerializedName("device") val device: Int
 )
+
+/** The FCM path a message arrived on, counted for the registration (see DeviceRegistrar.messageReceived). */
+enum class ReceivedVia {
+    TOPIC, // FCM topic message
+    DEVICE // FCM message to this device's FID
+}
 
 /** Received counts of one hour (hours since the epoch), kept for the last 24 hours in the DeviceState. */
 data class ReceivedHour(
     @SerializedName("hour") val hour: Long,
     @SerializedName("topic") val topic: Int = 0,
-    @SerializedName("device") val device: Int = 0,
-    @SerializedName("stream") val stream: Int = 0,
-    @SerializedName("poll") val poll: Int = 0
+    @SerializedName("device") val device: Int = 0
 )
 
 data class DeviceTopic(

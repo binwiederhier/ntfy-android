@@ -54,7 +54,6 @@ import io.heckel.ntfy.db.Repository
 import io.heckel.ntfy.db.Subscription
 import io.heckel.ntfy.firebase.DeviceRegistrar
 import io.heckel.ntfy.firebase.FirebaseMessenger
-import io.heckel.ntfy.firebase.ReceivedVia
 import io.heckel.ntfy.msg.ApiService
 import io.heckel.ntfy.msg.DownloadManager
 import io.heckel.ntfy.msg.DownloadType
@@ -791,7 +790,6 @@ class MainActivity : AppCompatActivity(), AddFragment.SubscribeListener, Notific
                 try {
                     val newNotifications = poller.poll(subscription)
                     newNotificationsCount += newNotifications.size
-                    DeviceRegistrar.getInstance(this@MainActivity).messagesReceived(subscription, ReceivedVia.POLL, newNotifications.size)
                     newNotifications.forEach { notification ->
                         dispatcher?.dispatch(subscription, notification)
                     }

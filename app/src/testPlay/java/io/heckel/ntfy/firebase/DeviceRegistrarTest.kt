@@ -91,27 +91,26 @@ class DeviceRegistrarTest {
     @Test
     fun fingerprintIgnoresReceivedCounts() {
         val base = DeviceRegistrar.fingerprint(request(), authorization = null)
-        assertEquals(base, DeviceRegistrar.fingerprint(request().copy(received = DeviceReceived(1, 2, 3, 4)), authorization = null))
+        assertEquals(base, DeviceRegistrar.fingerprint(request().copy(received = DeviceReceived(1, 2)), authorization = null))
     }
 
     // Received counts
 
     @Test
     fun receivedCountsGoIntoTheCurrentHour() {
-        var hours = DeviceRegistrar.countReceived(emptyList(), ReceivedVia.TOPIC, 1, now)
-        hours = DeviceRegistrar.countReceived(hours, ReceivedVia.DEVICE, 2, now + 60_000)
-        hours = DeviceRegistrar.countReceived(hours, ReceivedVia.STREAM, 3, now + hour)
-        hours = DeviceRegistrar.countReceived(hours, ReceivedVia.POLL, 4, now + hour)
+        var hours = DeviceRegistrar.countReceived(emptyList(), ReceivedVia.TOPIC, now)
+        hours = DeviceRegistrar.countReceived(hours, ReceivedVia.DEVICE, now + 60_000)
+        hours = DeviceRegistrar.countReceived(hours, ReceivedVia.DEVICE, now + hour)
         assertEquals(2, hours.size)
-        assertEquals(DeviceReceived(topic = 1, device = 2, stream = 3, poll = 4), DeviceRegistrar.sumReceived(hours, now + hour))
+        assertEquals(DeviceReceived(topic = 1, device = 2), DeviceRegistrar.sumReceived(hours, now + hour))
     }
 
     @Test
     fun receivedCountsOlderThanADayAreDropped() {
-        val hours = DeviceRegistrar.countReceived(emptyList(), ReceivedVia.TOPIC, 5, now)
-        assertEquals(DeviceReceived(5, 0, 0, 0), DeviceRegistrar.sumReceived(hours, now + 23 * hour))
-        assertEquals(DeviceReceived(0, 0, 0, 0), DeviceRegistrar.sumReceived(hours, now + 24 * hour))
-        assertEquals(listOf(ReceivedHour(hour = (now + 24 * hour) / hour, poll = 1)), DeviceRegistrar.countReceived(hours, ReceivedVia.POLL, 1, now + 24 * hour))
+        val hours = DeviceRegistrar.countReceived(emptyList(), ReceivedVia.TOPIC, now)
+        assertEquals(DeviceReceived(1, 0), DeviceRegistrar.sumReceived(hours, now + 23 * hour))
+        assertEquals(DeviceReceived(0, 0), DeviceRegistrar.sumReceived(hours, now + 24 * hour))
+        assertEquals(listOf(ReceivedHour(hour = (now + 24 * hour) / hour, device = 1)), DeviceRegistrar.countReceived(hours, ReceivedVia.DEVICE, now + 24 * hour))
     }
 
     @Test

@@ -23,8 +23,6 @@ import io.heckel.ntfy.app.Application
 import io.heckel.ntfy.db.ConnectionState
 import io.heckel.ntfy.db.Repository
 import io.heckel.ntfy.db.Subscription
-import io.heckel.ntfy.firebase.DeviceRegistrar
-import io.heckel.ntfy.firebase.ReceivedVia
 import io.heckel.ntfy.msg.ApiService
 import io.heckel.ntfy.msg.NotificationDispatcher
 import io.heckel.ntfy.ui.Colors
@@ -454,7 +452,6 @@ class SubscriberService : Service() {
                     repository.updateLastNotificationId(subscription.id, notification.id) // Stream reads move the cursor, even for duplicates
                     val added = repository.addNotification(notification)
                     if (added) {
-                        DeviceRegistrar.getInstance(this@SubscriberService).messagesReceived(subscription, ReceivedVia.STREAM)
                         dispatcher.dispatch(subscription, notification)
                     }
                 }

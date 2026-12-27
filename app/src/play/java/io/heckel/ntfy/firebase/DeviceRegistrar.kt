@@ -131,14 +131,14 @@ class DeviceRegistrar private constructor(
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK_NAME_REFRESH, ExistingPeriodicWorkPolicy.KEEP, refreshWork())
     }
 
-    /** Messages were added (first arrival only), counted for the registration. Only app server subscriptions count. */
-    fun messagesReceived(subscription: Subscription, via: ReceivedVia, count: Int = 1) {
-        if (count <= 0 || subscription.baseUrl != appBaseUrl) {
+    /** An FCM message was received, counted for the registration. Only app server subscriptions count. */
+    fun messageReceived(subscription: Subscription, via: ReceivedVia) {
+        if (subscription.baseUrl != appBaseUrl) {
             return
         }
         scope.launch {
             val state = loadState()
-            saveState(state.copy(received = countReceived(state.received, via, count, System.currentTimeMillis())))
+            saveState(state.copy(received = countReceived(state.received, via, System.currentTimeMillis())))
         }
     }
 
@@ -460,16 +460,14 @@ class DeviceRegistrar private constructor(
                 .build()
         }
 
-        /** Adds `count` messages to the current hour, and drops hours that fell out of the last 24. */
-        fun countReceived(hours: List<ReceivedHour>, via: ReceivedVia, count: Int, now: Long): List<ReceivedHour> {
+        /** Adds one message to the current hour, and drops hours that fell out of the last 24. */
+        fun countReceived(hours: List<ReceivedHour>, via: ReceivedVia, now: Long): List<ReceivedHour> {
             val currentHour = now / HOUR_MILLIS
             val kept = hours.filter { it.hour > currentHour - RECEIVED_WINDOW_HOURS && it.hour != currentHour }
             val current = hours.firstOrNull { it.hour == currentHour } ?: ReceivedHour(hour = currentHour)
             val updated = when (via) {
-                ReceivedVia.TOPIC -> current.copy(topic = current.topic + count)
-                ReceivedVia.DEVICE -> current.copy(device = current.device + count)
-                ReceivedVia.STREAM -> current.copy(stream = current.stream + count)
-                ReceivedVia.POLL -> current.copy(poll = current.poll + count)
+                ReceivedVia.TOPIC -> current.copy(topic = current.topic + 1)
+                ReceivedVia.DEVICE -> current.copy(device = current.device + 1)
             }
             return kept + updated
         }
@@ -479,9 +477,7 @@ class DeviceRegistrar private constructor(
             val recent = hours.filter { it.hour > now / HOUR_MILLIS - RECEIVED_WINDOW_HOURS }
             return DeviceReceived(
                 topic = recent.sumOf { it.topic },
-                device = recent.sumOf { it.device },
-                stream = recent.sumOf { it.stream },
-                poll = recent.sumOf { it.poll }
+                device = recent.sumOf { it.device }
             )
         }
 

@@ -37,7 +37,6 @@ import io.heckel.ntfy.db.Notification
 import io.heckel.ntfy.db.Repository
 import io.heckel.ntfy.db.Subscription
 import io.heckel.ntfy.firebase.DeviceRegistrar
-import io.heckel.ntfy.firebase.ReceivedVia
 import io.heckel.ntfy.msg.ApiService
 import io.heckel.ntfy.msg.NotificationService
 import io.heckel.ntfy.msg.Poller
@@ -814,7 +813,6 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
             try {
                 val subscription = repository.getSubscription(subscriptionId) ?: return@launch
                 val newNotifications = poller.poll(subscription)
-                DeviceRegistrar.getInstance(this@DetailActivity).messagesReceived(subscription, ReceivedVia.POLL, newNotifications.size)
                 val toastMessage = if (newNotifications.isEmpty()) {
                     getString(R.string.refresh_message_no_results)
                 } else {

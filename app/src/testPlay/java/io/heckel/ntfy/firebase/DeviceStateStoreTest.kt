@@ -30,7 +30,7 @@ class DeviceStateStoreTest {
             lastRegisteredAt = 1_800_000_000_000L,
             fingerprint = "fp",
             fid = "fid1",
-            received = listOf(ReceivedHour(hour = 500_000, topic = 1, device = 2, stream = 3, poll = 4))
+            received = listOf(ReceivedHour(hour = 500_000, topic = 1, device = 2))
         )
         DeviceStateStore(file).save(state)
         assertEquals(state, DeviceStateStore(file).load())
