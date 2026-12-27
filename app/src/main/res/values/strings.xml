@@ -115,6 +115,7 @@
     <string name="manage_groups_ungrouped_summary">Topics that are not in a group</string>
     <string name="group_item_move_up">Move up</string>
     <string name="group_item_move_down">Move down</string>
+    <string name="group_item_reorder">Drag to reorder</string>
     <string name="group_item_delete">Delete group</string>
     <string name="group_dialog_title_new">New group</string>
     <string name="group_dialog_title_rename">Rename group</string>

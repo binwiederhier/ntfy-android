@@ -1,12 +1,12 @@
 package io.heckel.ntfy.ui
 
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.TextView
-import androidx.recyclerview.widget.DiffUtil
-import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import io.heckel.ntfy.R
 import io.heckel.ntfy.db.SubscriptionGroup
@@ -33,17 +33,47 @@ class GroupAdapter(
     private val onRename: (SubscriptionGroup) -> Unit,
     private val onDelete: (SubscriptionGroup) -> Unit,
     private val onMoveUp: (ManageItem) -> Unit,
-    private val onMoveDown: (ManageItem) -> Unit
-) : ListAdapter<ManageItem, GroupAdapter.ViewHolder>(DiffCallback) {
+    private val onMoveDown: (ManageItem) -> Unit,
+    private val onStartDrag: (RecyclerView.ViewHolder) -> Unit
+) : RecyclerView.Adapter<GroupAdapter.ViewHolder>() {
+
+    var items: List<ManageItem> = emptyList()
+        private set
+
+    fun submitRows(rows: List<ManageItem>) {
+        items = rows
+        notifyDataSetChanged()
+    }
+
+    /**
+     * Moves a row while dragging. The list is kept in sync locally so that the adapter can be
+     * persisted once the drag ends.
+     */
+    fun moveRow(from: Int, to: Int): Boolean {
+        if (from == to) return false
+        if (from !in items.indices || to !in items.indices) return false
+        val rows = items.toMutableList()
+        rows.add(to, rows.removeAt(from))
+        items = rows
+        notifyItemMoved(from, to)
+        return true
+    }
+
+    /** Re-binds all rows so position-dependent state (move buttons) is refreshed. */
+    fun refreshPositions() {
+        notifyItemRangeChanged(0, itemCount)
+    }
+
+    override fun getItemCount(): Int = items.size
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.fragment_group_item, parent, false)
-        return ViewHolder(view, onRename, onDelete, onMoveUp, onMoveDown)
+        return ViewHolder(view, onRename, onDelete, onMoveUp, onMoveDown, onStartDrag)
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        holder.bind(getItem(position), position, itemCount)
+        holder.bind(items[position], position, itemCount)
     }
 
     class ViewHolder(
@@ -51,10 +81,12 @@ class GroupAdapter(
         private val onRename: (SubscriptionGroup) -> Unit,
         private val onDelete: (SubscriptionGroup) -> Unit,
         private val onMoveUp: (ManageItem) -> Unit,
-        private val onMoveDown: (ManageItem) -> Unit
+        private val onMoveDown: (ManageItem) -> Unit,
+        private val onStartDrag: (RecyclerView.ViewHolder) -> Unit
     ) : RecyclerView.ViewHolder(itemView) {
         private val nameView: TextView = itemView.findViewById(R.id.group_item_name)
         private val summaryView: TextView = itemView.findViewById(R.id.group_item_summary)
+        private val dragHandle: ImageView = itemView.findViewById(R.id.group_item_drag)
         private val upButton: ImageButton = itemView.findViewById(R.id.group_item_up)
         private val downButton: ImageButton = itemView.findViewById(R.id.group_item_down)
         private val deleteButton: ImageButton = itemView.findViewById(R.id.group_item_delete)
@@ -88,16 +120,13 @@ class GroupAdapter(
 
             upButton.setOnClickListener { onMoveUp(item) }
             downButton.setOnClickListener { onMoveDown(item) }
-        }
-    }
 
-    object DiffCallback : DiffUtil.ItemCallback<ManageItem>() {
-        override fun areItemsTheSame(oldItem: ManageItem, newItem: ManageItem): Boolean {
-            return oldItem.key == newItem.key
-        }
-
-        override fun areContentsTheSame(oldItem: ManageItem, newItem: ManageItem): Boolean {
-            return oldItem == newItem
+            dragHandle.setOnTouchListener { _, event ->
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                    onStartDrag(this)
+                }
+                false
+            }
         }
     }
 }

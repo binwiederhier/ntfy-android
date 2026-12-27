@@ -6,6 +6,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.MaterialToolbar
@@ -25,6 +26,7 @@ import kotlinx.coroutines.launch
 class ManageGroupsActivity : AppCompatActivity() {
     private lateinit var repository: Repository
     private lateinit var adapter: GroupAdapter
+    private lateinit var itemTouchHelper: ItemTouchHelper
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -58,9 +60,46 @@ class ManageGroupsActivity : AppCompatActivity() {
             onRename = { showRenameDialog(it) },
             onDelete = { showDeleteDialog(it) },
             onMoveUp = { move(it, -1) },
-            onMoveDown = { move(it, 1) }
+            onMoveDown = { move(it, 1) },
+            onStartDrag = { holder -> itemTouchHelper.startDrag(holder) }
         )
         groupList.adapter = adapter
+        itemTouchHelper = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(
+            ItemTouchHelper.UP or ItemTouchHelper.DOWN, 0
+        ) {
+            override fun onMove(
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder,
+                target: RecyclerView.ViewHolder
+            ): Boolean {
+                val from = viewHolder.bindingAdapterPosition
+                val to = target.bindingAdapterPosition
+                if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION) {
+                    return false
+                }
+                return adapter.moveRow(from, to)
+            }
+
+            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) = Unit
+
+            override fun onSelectedChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {
+                super.onSelectedChanged(viewHolder, actionState)
+                if (actionState == ItemTouchHelper.ACTION_STATE_DRAG) {
+                    viewHolder?.itemView?.let { view ->
+                        view.alpha = 0.7f
+                        view.elevation = 6f * resources.displayMetrics.density
+                    }
+                }
+            }
+
+            override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
+                super.clearView(recyclerView, viewHolder)
+                viewHolder.itemView.alpha = 1f
+                viewHolder.itemView.elevation = 0f
+                persistOrder()
+            }
+        })
+        itemTouchHelper.attachToRecyclerView(groupList)
 
         findViewById<FloatingActionButton>(R.id.group_add_fab).setOnClickListener {
             showCreateDialog()
@@ -69,7 +108,7 @@ class ManageGroupsActivity : AppCompatActivity() {
         repository.getGroupsLiveData().observe(this) { groups ->
             val list = groups ?: emptyList()
             val rows = buildRows(list)
-            adapter.submitList(rows)
+            adapter.submitRows(rows)
             val noRealGroups = rows.none { it is ManageItem.Group }
             noGroups.visibility = if (noRealGroups) View.VISIBLE else View.GONE
             groupList.visibility = if (noRealGroups) View.GONE else View.VISIBLE
@@ -106,10 +145,10 @@ class ManageGroupsActivity : AppCompatActivity() {
             context = this,
             titleRes = R.string.group_dialog_title_new,
             initialName = null,
-            existingNames = adapter.currentList.filterIsInstance<ManageItem.Group>().map { it.group.name }
+            existingNames = adapter.items.filterIsInstance<ManageItem.Group>().map { it.group.name }
         ) { name ->
             lifecycleScope.launch(Dispatchers.IO) {
-                val groupCount = adapter.currentList.count { it is ManageItem.Group }
+                val groupCount = adapter.items.count { it is ManageItem.Group }
                 val ungroupedWasLast = repository.getUngroupedPosition() >= groupCount
                 repository.addGroup(name)
                 // Keep the Ungrouped section at the bottom if it was there before.
@@ -121,7 +160,7 @@ class ManageGroupsActivity : AppCompatActivity() {
     }
 
     private fun showRenameDialog(group: SubscriptionGroup) {
-        val otherNames = adapter.currentList
+        val otherNames = adapter.items
             .filterIsInstance<ManageItem.Group>()
             .filter { it.group.id != group.id }
             .map { it.group.name }
@@ -142,10 +181,10 @@ class ManageGroupsActivity : AppCompatActivity() {
             .setTitle(R.string.group_delete_title)
             .setMessage(getString(R.string.group_delete_message, group.name))
             .setPositiveButton(R.string.group_delete_confirm) { _, _ ->
-                val groupIndex = adapter.currentList.indexOfFirst { item ->
+                val groupIndex = adapter.items.indexOfFirst { item ->
                     item is ManageItem.Group && item.group.id == group.id
                 }
-                val ungroupedIndex = adapter.currentList.indexOfFirst { it is ManageItem.Ungrouped }
+                val ungroupedIndex = adapter.items.indexOfFirst { it is ManageItem.Ungrouped }
                 val deletedBeforeUngrouped = groupIndex in 0 until ungroupedIndex
                 lifecycleScope.launch(Dispatchers.IO) {
                     repository.removeGroup(group.id)
@@ -159,16 +198,20 @@ class ManageGroupsActivity : AppCompatActivity() {
     }
 
     private fun move(item: ManageItem, delta: Int) {
-        val rows = adapter.currentList.toMutableList()
+        val rows = adapter.items
         val index = rows.indexOfFirst { it.key == item.key }
         val target = index + delta
         if (index < 0 || target < 0 || target >= rows.size) {
             return
         }
-        rows.add(target, rows.removeAt(index))
-        adapter.submitList(rows)
+        adapter.moveRow(index, target)
+        persistOrder()
+    }
 
-        // Persist both the real group order and the position of the Ungrouped section.
+    /** Persists both the real group order and the position of the Ungrouped section. */
+    private fun persistOrder() {
+        adapter.refreshPositions()
+        val rows = adapter.items
         val ungroupedIndex = rows.indexOfFirst { it is ManageItem.Ungrouped }
         val groups = rows.filterIsInstance<ManageItem.Group>()
             .mapIndexed { order, row -> row.group.copy(sortOrder = order) }

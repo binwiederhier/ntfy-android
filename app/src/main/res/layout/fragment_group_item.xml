@@ -5,9 +5,18 @@
     android:orientation="horizontal"
     android:gravity="center_vertical"
     android:minHeight="56dp"
-    android:paddingStart="18dp"
+    android:paddingStart="6dp"
     android:paddingEnd="6dp"
     android:background="?android:attr/selectableItemBackground">
+
+    <ImageView
+        android:id="@+id/group_item_drag"
+        android:layout_width="36dp"
+        android:layout_height="40dp"
+        android:padding="6dp"
+        android:contentDescription="@string/group_item_reorder"
+        android:src="@drawable/ic_drag_indicator_24dp"
+        android:tint="?attr/colorOnSurfaceVariant" />
 
     <LinearLayout
         android:layout_width="0dp"
