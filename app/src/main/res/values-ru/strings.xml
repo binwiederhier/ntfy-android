@@ -256,6 +256,8 @@
     <string name="settings_advanced_connection_protocol_entry_jsonhttp">JSON поток поверх HTTP</string>
     <string name="settings_advanced_connection_protocol_entry_ws">WebSockets</string>
     <string name="settings_about_header">О программе</string>
+    <string name="settings_about_support_id_title">ID поддержки</string>
+    <string name="settings_about_support_id_not_registered">Ещё не зарегистрировано</string>
     <string name="settings_about_version_title">Версия</string>
     <string name="settings_about_version_format">ntfy %1$s (%2$s)</string>
     <string name="user_dialog_title_add">Добавить пользователя</string>
@@ -326,6 +328,13 @@
     <string name="settings_advanced_unifiedpush_summary_enabled">ntfy будет действовать как сервис доставки UnifiedPush</string>
     <string name="detail_settings_about_topic_url_title">URL-адрес темы</string>
     <string name="settings_advanced_unifiedpush_summary_disabled">ntfy не будет действовать как сервис доставки UnifiedPush</string>
+    <string name="settings_advanced_firebase_delivery_title">Доставка через Firebase</string>
+    <string name="settings_advanced_firebase_delivery_summary_auto">Сервер выбирает, как Firebase доставляет уведомления на это устройство</string>
+    <string name="settings_advanced_firebase_delivery_summary_topic">Получать уведомления через темы Firebase независимо от настроек сервера. Попробуйте, если уведомления не приходят.</string>
+    <string name="settings_advanced_firebase_delivery_summary_device">Получать уведомления, отправленные напрямую на это устройство, а не через темы Firebase, независимо от настроек сервера</string>
+    <string name="settings_advanced_firebase_delivery_entry_auto">Автоматически (рекомендуется)</string>
+    <string name="settings_advanced_firebase_delivery_entry_topic">Темы Firebase</string>
+    <string name="settings_advanced_firebase_delivery_entry_device">Напрямую на это устройство</string>
     <string name="detail_settings_appearance_icon_remove_summary">Иконка используемая в уведомлениях от этой темы</string>
     <string name="detail_settings_global_setting_title">Использовать глобальное значение</string>
     <string name="detail_settings_notifications_insistent_max_priority_list_item_enabled">Продолжать уведомлять</string>
@@ -474,6 +483,7 @@
     <string name="main_banner_no_network_text">Вы не в сети</string>
     <string name="detail_no_search_results">Ничего не найдено</string>
     <string name="detail_menu_search_hint">Искать в уведомлениях</string>
+    <string name="detail_action_mode_menu_select_all">Выбрать все</string>
     <string name="settings_advanced_connection_alert_title">Оповещение при отключении</string>
     <string name="settings_advanced_connection_alert_summary_never">Никогда не уведомлять о недоступности сервера</string>
     <string name="settings_advanced_connection_alert_summary_five_minutes">Уведомлять, если сервер недоступен более 5 минут</string>

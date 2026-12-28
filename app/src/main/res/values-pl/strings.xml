@@ -125,6 +125,7 @@
     <string name="detail_menu_test">Wyślij powiadomienie testowe</string>
     <string name="detail_menu_copy_url">Kopiuj adres tematu</string>
     <string name="detail_menu_unsubscribe">Zrezygnuj z subskrypcji</string>
+    <string name="detail_action_mode_menu_select_all">Zaznacz wszystko</string>
     <string name="detail_action_mode_menu_delete">Usuń</string>
     <string name="detail_menu_disable_instant">Wyłącz natychmiastowe dostarczanie</string>
     <string name="detail_item_download_info_download_failed_expired">pobieranie nie powiodło się, łącze wygasło</string>
@@ -139,6 +140,8 @@
     <string name="settings_general_default_base_url_title">Serwer domyślny</string>
     <string name="settings_advanced_broadcast_summary_enabled">Aplikacje mogą odbierać przychodzące powiadomienia jako transmisje</string>
     <string name="settings_about_header">Informacje o</string>
+    <string name="settings_about_support_id_title">ID dla pomocy technicznej</string>
+    <string name="settings_about_support_id_not_registered">Jeszcze nie zarejestrowano</string>
     <string name="user_dialog_button_add">Dodaj użytkownika</string>
     <string name="main_menu_notifications_disabled_forever">Powiadomienia wyciszone</string>
     <string name="main_menu_notifications_enabled">Powiadomienia włączone</string>
@@ -337,6 +340,13 @@
     <string name="settings_notifications_insistent_max_priority_summary_disabled">Powiadomienia o najwyższym priorytecie wysyłają powiadomienie tylko raz</string>
     <string name="settings_advanced_unifiedpush_summary_enabled">Ntfy będzie działać jako dystrybutor UnifiedPush</string>
     <string name="settings_advanced_unifiedpush_summary_disabled">Ntfy nie będzie dystrybutorem UnifiedPush</string>
+    <string name="settings_advanced_firebase_delivery_title">Dostarczanie przez Firebase</string>
+    <string name="settings_advanced_firebase_delivery_summary_auto">Pozwól serwerowi wybrać, jak Firebase dostarcza powiadomienia na to urządzenie</string>
+    <string name="settings_advanced_firebase_delivery_summary_topic">Odbieraj powiadomienia przez tematy Firebase, niezależnie od ustawień serwera. Wypróbuj, jeśli brakuje powiadomień.</string>
+    <string name="settings_advanced_firebase_delivery_summary_device">Odbieraj powiadomienia wysyłane bezpośrednio na to urządzenie zamiast przez tematy Firebase, niezależnie od ustawień serwera</string>
+    <string name="settings_advanced_firebase_delivery_entry_auto">Automatycznie (zalecane)</string>
+    <string name="settings_advanced_firebase_delivery_entry_topic">Tematy Firebase</string>
+    <string name="settings_advanced_firebase_delivery_entry_device">Bezpośrednio na to urządzenie</string>
     <string name="detail_settings_notifications_dedicated_channels_summary_off">Używa domyślnych ustawień (dźwięki, nadpisanie trybu nie przeszkadzać, itp.)</string>
     <string name="common_button_next">Następny</string>
     <string name="common_button_add">Dodaj</string>
