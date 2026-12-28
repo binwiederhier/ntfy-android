@@ -116,13 +116,15 @@
                 android:value="This is the main feature of this application. The foreground notification displays the connectivity status to the configurable remote server and the service notifies the user when a new message has been published on the remote server." />
         </service>
 
-        <!-- Subscriber service restart on reboot -->
+        <!-- Subscriber service restart on reboot, and after an app update (also starts the process, so FCM topics
+             are subscribed again with the Firebase installation ID right away, see DeviceRegistrar) -->
         <receiver
                 android:name=".service.SubscriberService$BootStartReceiver"
                 android:enabled="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
             </intent-filter>
         </receiver>
@@ -196,6 +198,11 @@
         <meta-data
                 android:name="com.google.firebase.messaging.default_notification_icon"
                 android:resource="@drawable/ic_notification"/>
+        <!-- Address this device by its Firebase installation ID (FID);
+             FCM then reports the FID through FirebaseService.onRegistered (firebase-messaging 25.1+) -->
+        <meta-data
+                android:name="firebase_messaging_installation_id_enabled"
+                android:value="true"/>
 
         <!-- FileProvider required for older Android versions (<= P), to allow passing the file URI in the open intent.
              Avoids "exposed beyond app through Intent.getData" exception, see see https://stackoverflow.com/a/57288352/1440785 -->
