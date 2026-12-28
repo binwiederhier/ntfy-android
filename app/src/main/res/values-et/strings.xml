@@ -484,4 +484,13 @@
     <string name="connection_alert_snoozed_toast">Ühendus kaotas hoiatuse, mis oli edasi lükatud %1$d-ks tunniks</string>
     <string name="channel_subscriber_notification_no_network_title">Võrguühenduse ootel</string>
     <string name="channel_subscriber_notification_no_network_text">Teavitused jätkuvad, kui WiFi või mobiilne andmesideühendus on taastunud</string>
+    <string name="settings_advanced_firebase_delivery_title">Touketeavituste edastamine Firebase\'i abil</string>
+    <string name="settings_advanced_firebase_delivery_entry_auto">Automaatne (soovitatud)</string>
+    <string name="settings_advanced_firebase_delivery_entry_device">Otse seadmesse</string>
+    <string name="settings_advanced_firebase_delivery_entry_topic">Firebase\'i teemad</string>
+    <string name="settings_about_support_id_not_registered">Pole veel registreeritud</string>
+    <string name="settings_about_support_id_title">Kasutajatoe tunnus</string>
+    <string name="settings_advanced_firebase_delivery_summary_auto">Lase serveril otsustada, kuidas Firebase edastab siia seadmesse teavitusi</string>
+    <string name="settings_advanced_firebase_delivery_summary_topic">Võta teavitusi vastu Firebase\'i teemade kaudu sõltumata sellest, mida server otsustab. Proovi seda valikut siis, kui teavitused kipuvad kaotsi minema.</string>
+    <string name="settings_advanced_firebase_delivery_summary_device">Võta teavitusi vastu otse ilma Firebase\'i teemasid kasutamata sõltumata sellest, mida server otsustab</string>
 </resources>
