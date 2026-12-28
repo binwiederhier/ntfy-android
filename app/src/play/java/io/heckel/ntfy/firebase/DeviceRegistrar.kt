@@ -151,11 +151,16 @@ class DeviceRegistrar private constructor(private val context: Context) {
         }
     }
 
-    /** A subscription was added: subscribe its FCM topic, but only while the app is on FCM topics. */
+    /**
+     * A subscription was added: subscribe its FCM topic, but only while the app is on FCM topics. Under the
+     * registration lock, so it waits for a running switch and then follows its outcome.
+     */
     fun maybeSubscribe(subscription: Subscription) {
         scope.launch {
-            if (isFirebaseTopic(subscription) && loadState().usesTopics) {
-                messenger.subscribe(subscription.topic)
+            registrationLock.withLock {
+                if (isFirebaseTopic(subscription) && loadState().usesTopics) {
+                    messenger.subscribe(subscription.topic)
+                }
             }
         }
     }
@@ -163,12 +168,15 @@ class DeviceRegistrar private constructor(private val context: Context) {
     /**
      * A subscription was removed: unsubscribe its FCM topic, even on device delivery. If leaving all FCM topics failed
      * earlier, the retry only sees the remaining subscriptions and would leave this one behind. UnifiedPush
-     * subscriptions are included, since older versions subscribed them when restoring a backup.
+     * subscriptions are included, since older versions subscribed them when restoring a backup. Under the
+     * registration lock, so it comes after a running subscribe of all FCM topics, not before.
      */
     fun maybeUnsubscribe(subscription: Subscription) {
         scope.launch {
-            if (subscription.baseUrl == appBaseUrl) {
-                messenger.unsubscribe(subscription.topic)
+            registrationLock.withLock {
+                if (subscription.baseUrl == appBaseUrl) {
+                    messenger.unsubscribe(subscription.topic)
+                }
             }
         }
     }
@@ -266,9 +274,10 @@ class DeviceRegistrar private constructor(private val context: Context) {
         }
         if (actions.retry) {
             scheduleRetry(actions.retryAfterMillis)
-        } else if (actions.deliveryToReport == null) {
-            // Not after a switch's first step: if the second fails (e.g. 429), the backoff must keep growing, else each
-            // retry spends the rate limit on the first step again and the switch never finishes
+        } else if (actions.deliveryToReport == null && !actions.subscribeTopics) {
+            // Not after a switch's first step, and not before the subscribes: if those or the second step fail (e.g.
+            // 429), the backoff must keep growing, else each retry spends the rate limit on the first step again and
+            // the switch never finishes
             retryAttempt = 0
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME_RETRY)
         }
@@ -350,35 +359,22 @@ class DeviceRegistrar private constructor(private val context: Context) {
     }
 
     /**
-     * Subscribes or unsubscribes all FCM topics, then again for topics added meanwhile (the list is read per round), so
-     * a subscription added during a switch isn't left on the wrong path. True if every call worked. Gives up after
-     * MAX_ROUNDS, as if a call failed, so subscriptions added non-stop can't keep it going forever. One call
-     * at a time: FCM runs them one by one anyway, so firing all at once only makes the last ones hit the call timeout.
+     * Subscribes or unsubscribes all FCM topics. True if every call worked. Callers hold the registration lock, so a
+     * subscription added or removed meanwhile waits in maybeSubscribe or maybeUnsubscribe and is handled after. One
+     * call at a time: FCM runs them one by one anyway, so firing all at once only makes the last ones hit the call
+     * timeout.
      */
     private suspend fun subscribeOrUnsubscribeAll(subscribe: Boolean): Boolean {
-        val what = if (subscribe) "Subscribing" else "Unsubscribing"
-        val handled = mutableSetOf<String>()
-        repeat(MAX_ROUNDS) {
-            val topics = firebaseTopics(repository.getSubscriptions(), appBaseUrl).filter { it !in handled }
-            if (topics.isEmpty()) {
-                Log.d(TAG, "${if (subscribe) "Subscribed to" else "Unsubscribed from"} ${handled.size} FCM topic(s)")
-                return true
+        val topics = firebaseTopics(repository.getSubscriptions(), appBaseUrl)
+        for ((index, topic) in topics.withIndex()) {
+            val succeeded = if (subscribe) messenger.subscribe(topic) else messenger.unsubscribe(topic)
+            if (!succeeded) {
+                Log.w(TAG, "${if (subscribe) "Subscribing" else "Unsubscribing"} FCM topics stopped after $index topic(s): $topic failed")
+                return false
             }
-            for (topic in topics) {
-                // Removed meanwhile: its unsubscribe already went out, so subscribing it now would leave it behind
-                if (subscribe && topic !in firebaseTopics(repository.getSubscriptions(), appBaseUrl)) {
-                    continue
-                }
-                val succeeded = if (subscribe) messenger.subscribe(topic) else messenger.unsubscribe(topic)
-                if (!succeeded) {
-                    Log.w(TAG, "$what FCM topics stopped after ${handled.size + topics.indexOf(topic)} topic(s): $topic failed")
-                    return false
-                }
-            }
-            handled.addAll(topics)
         }
-        Log.w(TAG, "FCM topics still changing after $MAX_ROUNDS rounds, giving up for now")
-        return false
+        Log.d(TAG, "${if (subscribe) "Subscribed to" else "Unsubscribed from"} ${topics.size} FCM topic(s)")
+        return true
     }
 
     private fun isFirebaseTopic(subscription: Subscription): Boolean {
@@ -405,7 +401,6 @@ class DeviceRegistrar private constructor(private val context: Context) {
         private const val STATE_FILE = "device_registration.json"
         private const val DEBOUNCE_DELAY_MILLIS = 2_000L
         private const val POLL_ALL_DELAY_MILLIS = 60_000L
-        private const val MAX_ROUNDS = 10
         private const val WORK_NAME_POLL_ALL_AFTER_SWITCH = "NtfyPollWorkerAfterSwitch"
         private const val WORK_NAME_RETRY = "NtfyDeviceRegistrationRetry"
         private const val MAX_RETRY_EXPONENT = 20
