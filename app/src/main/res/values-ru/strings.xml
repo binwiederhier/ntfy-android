@@ -18,7 +18,7 @@
     <string name="detail_delete_dialog_permanently_delete">Удалить навсегда</string>
     <string name="detail_delete_dialog_cancel">Отмена</string>
     <string name="detail_test_title">Тест: вы можете установить заголовок, если хотите.</string>
-    <string name="detail_how_to_example"><![CDATA[ Пример (используя curl):<br/><tt>$ curl -d \"Привет\" %1$s</tt> ]]></string>
+    <string name="detail_how_to_example"><![CDATA[" Пример (используя curl):<br><tt>$ curl -d \"Привет\" %1$s</tt> "]]></string>
     <string name="detail_clear_dialog_message">Удалить все уведомления в этой теме\?</string>
     <string name="detail_clear_dialog_permanently_delete">Удалить навсегда</string>
     <string name="detail_test_message_error">Не получилось отправить сообщение: %1$s</string>
@@ -68,7 +68,7 @@
     <string name="main_menu_rate_title">Оцените приложение ⭐</string>
     <string name="main_banner_battery_button_remind_later">Спросить позже</string>
     <string name="main_banner_battery_button_fix_now">Исправить</string>
-    <string name="main_banner_battery_button_dismiss">Закрыть</string>
+    <string name="main_banner_battery_button_dismiss">Игнорировать</string>
     <string name="main_banner_websocket_button_dismiss">Закрыть</string>
     <string name="main_add_button_description">Добавить подписку</string>
     <string name="main_action_mode_menu_unsubscribe">Отписаться</string>
@@ -133,7 +133,7 @@
     <string name="settings_general_users_prefs_user_add_title">Добавить нового пользователя</string>
     <string name="main_menu_notifications_disabled_until">Уведомления отключены до %1$s</string>
     <string name="refresh_message_error">Не получилось обновить %1$d подписок\n\n%2$s</string>
-    <string name="refresh_message_error_one">Не получилось обновить подписку: %1$s</string>
+    <string name="refresh_message_error_one">Не удалось обновить подписку: %1$s</string>
     <string name="main_action_bar_title">Темы подписок</string>
     <string name="main_how_to_intro">Нажмите \"+\", чтобы создать или подписаться на тему. Вы будете получать уведомления на вашем устройстве при отправке сообщений через PUT или POST-запросы.</string>
     <string name="channel_subscriber_notification_instant_text">Подписан на темы с мгновенной доставкой</string>
@@ -358,7 +358,7 @@
     <string name="add_dialog_error_ssl_untrusted">Недоверенный сертификат сервера</string>
     <string name="publish_dialog_title">Опубликовано в %1$s</string>
     <string name="publish_dialog_title_hint">Заголовок</string>
-    <string name="publish_dialog_title_placeholder">например, Кто-то стоит за дверью</string>
+    <string name="publish_dialog_title_placeholder">например, Кто-то за дверью</string>
     <string name="publish_dialog_message_hint">Сообщение</string>
     <string name="publish_dialog_tags_hint">Ярлыки</string>
     <string name="publish_dialog_tags_placeholder">например: предупреждение, опасность</string>
@@ -465,8 +465,8 @@
     <string name="client_certificate_dialog_error_invalid_p12_password">Неверный пароль или поврежденный файл PKCS#12</string>
     <string name="client_certificate_dialog_error_invalid_url">Недопустимый URL сервиса</string>
     <string name="common_button_reset_to_default">Сбросить по умолчанию</string>
-    <string name="connection_alert_action_never">Не показывать</string>
-    <string name="connection_alert_title">Соединение разорвано</string>
+    <string name="connection_alert_action_never">Никогда не показывать</string>
+    <string name="connection_alert_title">Соединение потеряно</string>
     <string name="connection_alert_action_snooze">Отложить на %1$dч</string>
     <string name="connection_alert_text_one">Невозможно подключиться к %1$s более %2$d мин. Проверьте подключение к сети.</string>
     <string name="connection_alert_text_multiple">Невозможно подключиться к %1$d серверам более %2$d мин. Проверьте подключение к сети.</string>
@@ -490,4 +490,6 @@
     <string name="default_server_dialog_url_error_invalid">Укажите верный URL, например https://ntfy.example.com</string>
     <string name="detail_menu_search">Поиск уведомлений</string>
     <string name="connection_alert_snoozed_toast">Предупреждение об отсутствии соединения отложено на %1$dч</string>
+    <string name="channel_subscriber_notification_no_network_title">Ожидание сети</string>
+    <string name="channel_subscriber_notification_no_network_text">Уведомления возобновятся, когда появится Wi-Fi или мобильная сеть</string>
 </resources>
