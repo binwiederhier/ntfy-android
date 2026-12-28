@@ -1,0 +1,2 @@
+Bug fixes + maintenance:
+* Shrink and optimize the app with R8, which makes the download about half as large
