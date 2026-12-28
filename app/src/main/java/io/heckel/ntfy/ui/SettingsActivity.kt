@@ -33,6 +33,7 @@ import io.heckel.ntfy.backup.Backuper
 import io.heckel.ntfy.db.CustomHeader
 import io.heckel.ntfy.db.Repository
 import io.heckel.ntfy.db.User
+import io.heckel.ntfy.firebase.DeviceRegistrar
 import io.heckel.ntfy.service.SubscriberServiceManager
 import io.heckel.ntfy.up.Distributor
 import io.heckel.ntfy.util.*
@@ -546,6 +547,28 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                 }
             }
 
+            // Firebase delivery: follow the server, or always FCM topics or device (Firebase only)
+            val firebaseDeliveryPrefId = context?.getString(R.string.settings_advanced_firebase_delivery_key) ?: return
+            val firebaseDelivery: ListPreference? = findPreference(firebaseDeliveryPrefId)
+            firebaseDelivery?.isVisible = BuildConfig.FIREBASE_AVAILABLE
+            firebaseDelivery?.value = repository.getFirebaseDelivery()
+            firebaseDelivery?.preferenceDataStore = object : PreferenceDataStore() {
+                override fun putString(key: String?, value: String?) {
+                    repository.setFirebaseDelivery(value ?: Repository.FIREBASE_DELIVERY_AUTO)
+                    context?.let { DeviceRegistrar.getInstance(it).settingsChanged() }
+                }
+                override fun getString(key: String?, defValue: String?): String {
+                    return repository.getFirebaseDelivery()
+                }
+            }
+            firebaseDelivery?.summaryProvider = Preference.SummaryProvider<ListPreference> { pref ->
+                when (pref.value) {
+                    Repository.FIREBASE_DELIVERY_TOPIC -> getString(R.string.settings_advanced_firebase_delivery_summary_topic)
+                    Repository.FIREBASE_DELIVERY_DEVICE -> getString(R.string.settings_advanced_firebase_delivery_summary_device)
+                    else -> getString(R.string.settings_advanced_firebase_delivery_summary_auto)
+                }
+            }
+
             // Enable UnifiedPush
             val unifiedPushEnabledPrefId = context?.getString(R.string.settings_advanced_unifiedpush_key) ?: return
             val unifiedPushEnabled: SwitchPreferenceCompat? = findPreference(unifiedPushEnabledPrefId)
@@ -744,6 +767,20 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 
             // Update "Exact alarms" preference to match system setting
             updateExactAlarmsPref()
+
+            // Support ID (prefix of the device id, as in the server logs)
+            val supportIdPrefId = context?.getString(R.string.settings_about_support_id_key) ?: return
+            val supportIdPref: Preference? = findPreference(supportIdPrefId)
+            supportIdPref?.isVisible = BuildConfig.FIREBASE_AVAILABLE
+            lifecycleScope.launch {
+                val supportId = context?.let { DeviceRegistrar.getInstance(it).supportId() }
+                supportIdPref?.summary = supportId ?: getString(R.string.settings_about_support_id_not_registered)
+                supportIdPref?.onPreferenceClickListener = OnPreferenceClickListener {
+                    val context = context ?: return@OnPreferenceClickListener false
+                    supportId?.let { copyToClipboard(context, "ntfy support ID", it) }
+                    supportId != null
+                }
+            }
 
             // Version
             val versionPrefId = context?.getString(R.string.settings_about_version_key) ?: return

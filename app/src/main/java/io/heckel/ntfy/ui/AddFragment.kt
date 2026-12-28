@@ -1,5 +1,6 @@
 package io.heckel.ntfy.ui
 
+import android.Manifest
 import android.app.Activity
 import android.app.Dialog
 import android.content.Context
@@ -9,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.*
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.appbar.MaterialToolbar
@@ -36,6 +38,11 @@ class AddFragment : DialogFragment(), TrustedCertificateFragment.TrustedCertific
     private lateinit var subscribeListener: SubscribeListener
     private lateinit var appBaseUrl: String
     private var defaultBaseUrl: String? = null
+
+    // Continue subscribing even if the permission was denied; servers that are not on the local network work without it
+    private val localNetworkPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
+        checkReadAndMaybeShowLogin(getBaseUrl(), subscribeTopicText.text.toString())
+    }
 
     private lateinit var toolbar: MaterialToolbar
     private lateinit var actionMenuItem: MenuItem
@@ -203,8 +210,9 @@ class AddFragment : DialogFragment(), TrustedCertificateFragment.TrustedCertific
         super.onResume()
         // Show keyboard after the dialog is fully visible
         subscribeTopicText.postDelayed({
+            val context = context ?: return@postDelayed // Dialog may be dismissed by now, e.g. when resuming after a permission prompt
             subscribeTopicText.requestFocus()
-            val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
             imm?.showSoftInput(subscribeTopicText, InputMethodManager.SHOW_IMPLICIT)
         }, 200)
     }
@@ -213,7 +221,11 @@ class AddFragment : DialogFragment(), TrustedCertificateFragment.TrustedCertific
         val topic = subscribeTopicText.text.toString()
         val baseUrl = getBaseUrl()
         if (subscribeView.isVisible) {
-            checkReadAndMaybeShowLogin(baseUrl, topic)
+            if (baseUrl != appBaseUrl && needsLocalNetworkPermission(requireContext())) {
+                localNetworkPermissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK) // Self-hosted servers may be on the local network
+            } else {
+                checkReadAndMaybeShowLogin(baseUrl, topic)
+            }
         } else if (loginView.isVisible) {
             loginAndMaybeDismiss(baseUrl, topic)
         }
