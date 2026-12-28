@@ -389,6 +389,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                 val supportedLocales = listOf(
                     "" to getString(R.string.settings_general_language_system_default),
                     "en" to "English",
+                    "ar" to "العربية",
                     "bg" to "Български",
                     "ca" to "Català",
                     "cs" to "Čeština",
@@ -398,6 +399,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                     "fi" to "Suomi",
                     "fr" to "Français",
                     "gl" to "Galego",
+                    "hu" to "Magyar",
                     "in" to "Bahasa Indonesia",
                     "it" to "Italiano",
                     "iw" to "עברית",
@@ -421,7 +423,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                     "zh-TW" to "繁體中文"
                 )
                 // Set title with 3 random flags to help users find this preference
-                val flags = listOf("🇧🇬", "🇨🇿", "🇩🇪", "🇪🇸", "🇪🇪", "🇫🇮", "🇫🇷", "🇮🇩", "🇮🇱", "🇮🇳", "🇮🇹", "🇯🇵", "🇰🇷", "🇳🇱", "🇳🇴", "🇵🇱", "🇵🇹", "🇧🇷", "🇷🇴", "🇷🇺", "🇸🇪", "🇸🇰", "🇹🇷", "🇹🇼", "🇺🇦", "🇺🇿", "🇻🇳", "🇨🇳")
+                val flags = listOf("🇧🇬", "🇨🇿", "🇩🇪", "🇪🇸", "🇪🇪", "🇫🇮", "🇫🇷", "🇭🇺", "🇮🇩", "🇮🇱", "🇮🇳", "🇮🇹", "🇯🇵", "🇰🇷", "🇳🇱", "🇳🇴", "🇵🇱", "🇵🇹", "🇧🇷", "🇷🇴", "🇷🇺", "🇸🇪", "🇸🇰", "🇹🇷", "🇹🇼", "🇺🇦", "🇺🇿", "🇻🇳", "🇨🇳")
                 val randomFlags = flags.shuffled().take(3).joinToString(" ")
                 language.title = "${getString(R.string.settings_general_language_title)} $randomFlags"
                 language.entries = supportedLocales.map { it.second }.toTypedArray()

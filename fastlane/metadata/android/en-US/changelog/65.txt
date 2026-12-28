@@ -12,3 +12,7 @@ Bug fixes + maintenance:
 * Fix long messages staying truncated on subscriptions without instant delivery (#1515, ntfy-android#186, thanks to @lerrrii for reporting, and @tomballgithub for the contribution)
 * Fix a possible crash when log lines are scrubbed while scrub terms are added (ntfy-android#184, thanks to @jpantonow for the contribution)
 * Update dependencies: Firebase Messaging 26, and newer AndroidX core, activity and fragment libraries
+
+Languages:
+* Update translations from Weblate. Thanks to all the contributors!
+* Add Arabic (العربية) and Hungarian (Magyar) to the language selector
