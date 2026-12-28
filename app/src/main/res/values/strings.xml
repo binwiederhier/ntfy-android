@@ -223,6 +223,7 @@
     <string name="detail_menu_search_hint">Search in notifications</string>
 
     <!-- Detail activity: Action mode -->
+    <string name="detail_action_mode_menu_select_all">Select all</string>
     <string name="detail_action_mode_menu_delete">Delete</string>
     <string name="detail_action_mode_delete_dialog_message">
         Delete the selected notification(s) permanently?

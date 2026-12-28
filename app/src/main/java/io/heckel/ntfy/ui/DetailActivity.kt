@@ -118,6 +118,10 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
 
         override fun onActionItemClicked(mode: ActionMode?, item: MenuItem): Boolean {
             return when (item.itemId) {
+                R.id.detail_action_mode_select_all -> {
+                    onMultiSelectAllClick()
+                    true
+                }
                 R.id.detail_action_mode_copy -> {
                     onMultiCopyClick()
                     true
@@ -964,6 +968,12 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
         } else {
             actionMode!!.title = adapter.selected.size.toString()
         }
+    }
+
+    private fun onMultiSelectAllClick() {
+        Log.d(TAG, "Selecting all notifications")
+        adapter.selectAll()
+        actionMode?.title = adapter.selected.size.toString()
     }
 
     private fun onMultiCopyClick() {
