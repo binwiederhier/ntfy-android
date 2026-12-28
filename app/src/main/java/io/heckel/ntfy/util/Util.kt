@@ -21,6 +21,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.util.Base64
 import android.view.View
+import android.webkit.MimeTypeMap
 import android.widget.Button
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
@@ -53,6 +54,7 @@ import java.security.SecureRandom
 import java.text.DateFormat
 import java.text.StringCharacterIterator
 import java.util.Date
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.absoluteValue
 import androidx.core.net.toUri
@@ -500,6 +502,18 @@ class AfterChangedTextWatcher(val afterTextChangedFn: (s: Editable?) -> Unit) : 
     override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {
         // Nothing
     }
+}
+
+// MediaStore only keeps a file's extension when it matches the MIME type. Otherwise the whole
+// name is used as the base name, so saving "doc.pdf" twice gives "doc.pdf (1)" instead of
+// "doc (1).pdf". Use the type that belongs to the extension so the extension is kept.
+fun mimeTypeForSavedFile(name: String, type: String?): String? {
+    val dot = name.lastIndexOf('.')
+    if (dot <= 0 || dot == name.length - 1) {
+        return type
+    }
+    val ext = name.substring(dot + 1).lowercase(Locale.ROOT)
+    return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
 }
 
 fun ensureSafeNewFile(dir: File, name: String): File {
