@@ -118,10 +118,10 @@ android.applicationVariants.all { variant ->
 dependencies {
     // AndroidX, The Basics
     implementation "androidx.appcompat:appcompat:1.8.0"
-    implementation "androidx.core:core-ktx:1.19.1"
+    implementation "androidx.core:core-ktx:1.20.0"
     implementation "androidx.constraintlayout:constraintlayout:2.2.2"
-    implementation "androidx.activity:activity-ktx:1.13.0"
-    implementation "androidx.fragment:fragment-ktx:1.9.1"
+    implementation "androidx.activity:activity-ktx:1.13.1"
+    implementation "androidx.fragment:fragment-ktx:1.9.2"
     implementation "androidx.work:work-runtime-ktx:2.12.0"
     implementation 'androidx.preference:preference-ktx:1.2.1'
 
@@ -138,7 +138,7 @@ dependencies {
     implementation 'com.squareup.okhttp3:okhttp:5.5.1'
 
     // Firebase, sigh ... (only Google Play)
-    playImplementation 'com.google.firebase:firebase-messaging:25.1.2'
+    playImplementation 'com.google.firebase:firebase-messaging:26.0.3'
 
     // RecyclerView
     implementation "androidx.recyclerview:recyclerview:1.4.0"
@@ -174,11 +174,11 @@ dependencies {
     implementation 'io.noties.markwon:ext-strikethrough:4.6.2'
 
     // Used by Markdown library, R8 complains if these are not here
-    implementation "pl.droidsonroids.gif:android-gif-drawable:1.2.32"
+    implementation "pl.droidsonroids.gif:android-gif-drawable:1.2.34"
     implementation "com.caverock:androidsvg:1.4"
 
     // Unit tests (JVM, with Robolectric where Android classes are needed)
     testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.robolectric:robolectric:4.16'
-    testImplementation 'androidx.test:core-ktx:1.6.1'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
+    testImplementation 'androidx.test:core-ktx:1.7.0'
 }
