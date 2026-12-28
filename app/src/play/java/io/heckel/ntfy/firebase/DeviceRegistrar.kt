@@ -612,14 +612,15 @@ class DeviceRegistrar private constructor(private val context: Context) {
 
         /**
          * After subscribing all FCM topics on the way back to topic. Only if every subscribe worked is the app on topic
-         * and reports it; else it stays on device delivery and retries with backoff.
+         * and reports it (and polls once, since new FCM topic subscriptions can take a while to deliver); else it stays
+         * on device delivery and retries with backoff.
          */
         fun afterSubscribe(succeeded: Boolean, state: DeviceState): Decision {
             val next = state.copy(fingerprint = null)
             if (!succeeded) {
                 return Decision(next, SwitchActions(retry = true))
             }
-            return Decision(next.copy(delivery = Delivery.TOPIC, needsUnsubscribe = false), SwitchActions(deliveryToReport = Delivery.TOPIC))
+            return Decision(next.copy(delivery = Delivery.TOPIC, needsUnsubscribe = false), SwitchActions(deliveryToReport = Delivery.TOPIC, pollAllLater = true))
         }
 
         /**

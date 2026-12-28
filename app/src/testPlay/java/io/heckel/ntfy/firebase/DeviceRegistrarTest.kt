@@ -221,7 +221,7 @@ class DeviceRegistrarTest {
     @Test
     fun subscribeSucceededReportsTopic() {
         val (state, actions) = DeviceRegistrar.afterSubscribe(succeeded = true, state = onDevice(needsUnsubscribe = true))
-        assertEquals(SwitchActions(deliveryToReport = Delivery.TOPIC), actions)
+        assertEquals(SwitchActions(deliveryToReport = Delivery.TOPIC, pollAllLater = true), actions) // New FCM topic subscriptions can take a while to deliver
         assertEquals(Delivery.TOPIC, state.delivery)
         assertFalse(state.needsUnsubscribe)
     }
