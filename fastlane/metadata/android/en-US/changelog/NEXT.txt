@@ -3,6 +3,7 @@ Features:
 * Show a short Support ID in the settings, to help with support requests (ntfy-android#215)
 * Include the message title when copying selected messages (ntfy-android#213, thanks to @Perlover for the contribution)
 * Add "Select all" when selecting messages in a topic (#2051, ntfy-android#217, thanks to @mamasch19 for reporting, and @oloubani for the contribution)
+* Show Markdown tables in the message list (#1494, ntfy-android#201, thanks to @ccbslsx for reporting, and @6801318d8d for the contribution)
 
 Bug fixes + maintenance:
 * Fix subscriptions added through ntfy:// links on F-Droid not using instant delivery, so messages only arrived on refresh (ntfy-android#204, thanks to @Perlover for the contribution)
