@@ -1,6 +1,7 @@
 Features:
 * Receive notifications from ntfy.sh through Firebase directly on this device instead of through Firebase topics, when the server asks for it, with a "Firebase delivery" setting to choose (ntfy-android#215)
 * Show a short Support ID in the settings, to help with support requests (ntfy-android#215)
+* Include the message title when copying selected messages (ntfy-android#213, thanks to @Perlover for the contribution)
 
 Bug fixes + maintenance:
 * Fix subscriptions added through ntfy:// links on F-Droid not using instant delivery, so messages only arrived on refresh (ntfy-android#204, thanks to @Perlover for the contribution)
