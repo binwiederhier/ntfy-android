@@ -1,9 +1,11 @@
 # R8 rules for release builds (see buildTypes.release in build.gradle), on top of the rules that the libraries
 # (Room, WorkManager, Firebase, Gson, OkHttp, Glide) bring along themselves.
 #
-# R8 is on to shrink the libraries, which are most of the app. ntfy is open source, so there is nothing
-# to hide, and the rules below are generous on purpose: a rule too many costs a few kilobytes, a rule too
-# few is a crash that only happens in release builds.
+# R8 is on because Google Play requires it: from February 2027, apps with 10 MB or more of DEX code must
+# be at least 25% shrunk, optimized and obfuscated, or they lose visibility on Google Play (Play Console,
+# Android vitals, "DEX code optimization"). Shrinking the libraries, which are most of the app, is enough
+# for that. ntfy is open source, so there is nothing to hide, and the rules below are generous on purpose:
+# a rule too many costs a few kilobytes, a rule too few is a crash that only happens in release builds.
 
 # Keep all of ntfy's own code as it is, with its names. A lot of it is found by name at runtime: the JSON
 # classes that Gson reads and writes (backup files, server responses, the actions column in the database,
