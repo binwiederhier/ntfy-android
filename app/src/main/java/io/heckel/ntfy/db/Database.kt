@@ -595,12 +595,13 @@ interface NotificationDao {
         WHERE subscriptionId = :subscriptionId
         AND deleted != 1
         AND (
-            title LIKE '%' || :query || '%' COLLATE NOCASE
-            OR message LIKE '%' || :query || '%' COLLATE NOCASE
-            OR tags LIKE '%' || :query || '%' COLLATE NOCASE
+            title LIKE '%' || :query || '%' ESCAPE '\' COLLATE NOCASE
+            OR message LIKE '%' || :query || '%' ESCAPE '\' COLLATE NOCASE
+            OR tags LIKE '%' || :query || '%' ESCAPE '\' COLLATE NOCASE
         )
         ORDER BY timestamp DESC
     """)
+    // The query must be escaped with Repository.escapeLike, so % and _ match literally
     fun listFlowFiltered(subscriptionId: Long, query: String): Flow<List<Notification>>
 
     @Query("SELECT * FROM notification WHERE deleted = 1 AND attachment_contentUri <> ''")

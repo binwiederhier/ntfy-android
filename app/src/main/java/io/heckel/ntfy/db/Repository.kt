@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.media.MediaPlayer
 import android.os.Build
+import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.edit
@@ -15,6 +16,7 @@ import androidx.lifecycle.map
 import io.heckel.ntfy.msg.ApiService
 import io.heckel.ntfy.util.Log
 import io.heckel.ntfy.util.validUrl
+import kotlinx.coroutines.flow.Flow
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -130,7 +132,12 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
     }
 
     fun getNotificationsFilteredLiveData(subscriptionId: Long, query: String): LiveData<List<Notification>> {
-        return notificationDao.listFlowFiltered(subscriptionId, query).asLiveData()
+        return getNotificationsFilteredFlow(subscriptionId, query).asLiveData()
+    }
+
+    @VisibleForTesting
+    fun getNotificationsFilteredFlow(subscriptionId: Long, query: String): Flow<List<Notification>> {
+        return notificationDao.listFlowFiltered(subscriptionId, escapeLike(query))
     }
 
     fun getNotification(notificationId: String): Notification? {
@@ -661,6 +668,17 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
     }
 
     companion object {
+        /**
+         * Escapes the LIKE wildcards % and _, and the escape character itself, so that a search
+         * query matches them literally. The search query in [NotificationDao] uses ESCAPE '\'.
+         */
+        fun escapeLike(query: String): String {
+            return query
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_")
+        }
+
         const val SHARED_PREFS_ID = "MainPreferences"
         const val SHARED_PREFS_POLL_WORKER_VERSION = "PollWorkerVersion"
         const val SHARED_PREFS_DELETE_WORKER_VERSION = "DeleteWorkerVersion"
