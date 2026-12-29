@@ -249,6 +249,8 @@
     <string name="settings_advanced_connection_protocol_entry_jsonhttp">Flux JSON en HTTP</string>
     <string name="settings_advanced_connection_protocol_entry_ws">WebSockets</string>
     <string name="settings_about_header">À propos</string>
+    <string name="settings_about_support_id_title">ID d\'assistance</string>
+    <string name="settings_about_support_id_not_registered">Pas encore enregistré</string>
     <string name="settings_about_version_title">Version</string>
     <string name="settings_about_version_format">ntfy %1$s (%2$s)</string>
     <string name="user_dialog_title_add">Ajouter utilisateur</string>
@@ -336,6 +338,13 @@
     <string name="detail_settings_notifications_open_channels_summary">Ignorer « ne pas déranger », sons, etc.</string>
     <string name="settings_advanced_unifiedpush_summary_enabled">ntfy agira comme un distributeur UnifiedPush</string>
     <string name="settings_advanced_unifiedpush_summary_disabled">ntfy n\'agira pas comme un distributeur UnifiedPush</string>
+    <string name="settings_advanced_firebase_delivery_title">Distribution Firebase</string>
+    <string name="settings_advanced_firebase_delivery_summary_auto">Laisser le serveur choisir comment Firebase distribue les notifications à cet appareil</string>
+    <string name="settings_advanced_firebase_delivery_summary_topic">Recevoir les notifications via les sujets Firebase, quoi qu\'indique le serveur. Essayez ceci si des notifications manquent.</string>
+    <string name="settings_advanced_firebase_delivery_summary_device">Recevoir les notifications envoyées directement à cet appareil plutôt que via les sujets Firebase, quoi qu\'indique le serveur</string>
+    <string name="settings_advanced_firebase_delivery_entry_auto">Automatique (recommandé)</string>
+    <string name="settings_advanced_firebase_delivery_entry_topic">Sujets Firebase</string>
+    <string name="settings_advanced_firebase_delivery_entry_device">Directement à cet appareil</string>
     <string name="settings_advanced_unifiedpush_title">Activer le \"UnifiedPush\"</string>
     <string name="main_banner_websocket_reconnect_text">Pour garantir la reconnexion des WebSockets en arrière-plan, accordez l\'autorisation Alarmes et Rappels à ntfy</string>
     <string name="main_banner_websocket_reconnect_button_remind_later">Demander plus tard</string>
@@ -469,6 +478,7 @@
     <string name="detail_no_search_results">Aucun résultat trouvé</string>
     <string name="detail_menu_search">Recherche de notifications</string>
     <string name="detail_menu_search_hint">Rechercher dans les notifications</string>
+    <string name="detail_action_mode_menu_select_all">Tout sélectionner</string>
     <string name="common_button_reset_to_default">Réinitialiser par défaut</string>
     <string name="default_server_dialog_url_error_invalid">Entrez une URL de service valide, par ex. https://ntfy.example.com</string>
     <string name="connection_alert_title">Connexion perdue</string>

@@ -1,0 +1,18 @@
+Features:
+* Receive notifications from ntfy.sh through Firebase directly on this device instead of through Firebase topics, when the server asks for it, with a "Firebase delivery" setting to choose (ntfy-android#215)
+* Show a short Support ID in the settings, to help with support requests (ntfy-android#215)
+* Include the message title when copying selected messages (ntfy-android#213, thanks to @Perlover for the contribution)
+* Add "Select all" when selecting messages in a topic (#2051, ntfy-android#217, thanks to @mamasch19 for reporting, and @oloubani for the contribution)
+* Show Markdown tables in the message list (#1494, ntfy-android#201, thanks to @ccbslsx for reporting, and @6801318d8d for the contribution)
+
+Bug fixes + maintenance:
+* Fix subscriptions added through ntfy:// links on F-Droid not using instant delivery, so messages only arrived on refresh (ntfy-android#204, thanks to @Perlover for the contribution)
+* Fix message search treating % and _ as wildcards (ntfy-android#225, ntfy-android#226, thanks to @growvv for reporting, and @happyx94 for the contribution)
+* Fix messages being skipped by the next poll when an earlier push was dropped (ntfy-android#221)
+* Fix long messages staying truncated on subscriptions without instant delivery (#1515, ntfy-android#186, thanks to @lerrrii for reporting, and @tomballgithub for the contribution)
+* Fix a possible crash when log lines are scrubbed while scrub terms are added (ntfy-android#184, thanks to @jpantonow for the contribution)
+* Update dependencies: Firebase Messaging 26, and newer AndroidX core, activity and fragment libraries
+
+Languages:
+* Update translations from Weblate. Thanks to all the contributors!
+* Add Arabic (العربية) and Hungarian (Magyar) to the language selector

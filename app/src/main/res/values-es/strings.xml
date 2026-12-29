@@ -280,6 +280,8 @@
     <string name="settings_general_users_prefs_user_add_summary">Crear un nuevo usuario para un nuevo servidor</string>
     <string name="settings_general_dark_mode_summary_system">Usando el determinado por el sistema</string>
     <string name="settings_about_header">Acerca de</string>
+    <string name="settings_about_support_id_title">ID de soporte</string>
+    <string name="settings_about_support_id_not_registered">Aún no registrado</string>
     <string name="common_service_url">URL de servicio</string>
     <string name="main_menu_rate_title">Califica la aplicación ⭐</string>
     <string name="main_unified_push_toast">Esta suscripción es gestionada por %1$s a través de UnifiedPush</string>
@@ -337,6 +339,13 @@
     <string name="settings_advanced_unifiedpush_title">Activar UnifiedPush</string>
     <string name="settings_advanced_unifiedpush_summary_enabled">ntfy actuará como distribuidor UnifiedPush</string>
     <string name="settings_advanced_unifiedpush_summary_disabled">ntfy no actuará como distribuidor UnifiedPush</string>
+    <string name="settings_advanced_firebase_delivery_title">Entrega por Firebase</string>
+    <string name="settings_advanced_firebase_delivery_summary_auto">Dejar que el servidor elija cómo Firebase entrega las notificaciones a este dispositivo</string>
+    <string name="settings_advanced_firebase_delivery_summary_topic">Recibir notificaciones a través de tópicos de Firebase, sin importar lo que indique el servidor. Pruebe esta opción si faltan notificaciones.</string>
+    <string name="settings_advanced_firebase_delivery_summary_device">Recibir las notificaciones enviadas directamente a este dispositivo en lugar de a través de tópicos de Firebase, sin importar lo que indique el servidor</string>
+    <string name="settings_advanced_firebase_delivery_entry_auto">Automático (recomendado)</string>
+    <string name="settings_advanced_firebase_delivery_entry_topic">Tópicos de Firebase</string>
+    <string name="settings_advanced_firebase_delivery_entry_device">Directamente a este dispositivo</string>
     <string name="main_banner_websocket_reconnect_text">Para asegurar que WebSockets vuelva a conectarse en segundo plano, conceda el permiso \"Alarmas y Recordatorios\" para ntfy</string>
     <string name="main_banner_websocket_reconnect_button_remind_later">Preguntar más tarde</string>
     <string name="main_banner_websocket_reconnect_button_dismiss">Descartar</string>
@@ -418,6 +427,7 @@
     <string name="detail_no_search_results">Su búsqueda no tuvo ningún resultado</string>
     <string name="detail_menu_search">Buscar notificaciones</string>
     <string name="detail_menu_search_hint">Buscar en notificaciones</string>
+    <string name="detail_action_mode_menu_select_all">Seleccionar todo</string>
     <string name="publish_dialog_tags_placeholder">ej. alerta, peligro</string>
     <string name="publish_dialog_chip_email">Email</string>
     <string name="publish_dialog_chip_markdown">Markdown</string>
@@ -493,4 +503,5 @@
     <string name="settings_advanced_connection_alert_twelve_hours">Después de 12 horas</string>
     <string name="connection_alert_snoozed_toast">Alerta de conexión perdida adiado por %1$dh</string>
     <string name="channel_subscriber_notification_no_network_text">Las notificaciones se resumirán cuando el Wi-Fi o los datos móbiles estén disponibles</string>
+    <string name="channel_subscriber_notification_no_network_title">Esperando conexión de red</string>
 </resources>

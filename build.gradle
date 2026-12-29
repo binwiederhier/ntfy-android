@@ -11,5 +11,5 @@ buildscript {
 }
 
 plugins {
-    id 'com.google.devtools.ksp' version '2.3.15'
+    id 'com.google.devtools.ksp' version '2.3.16'
 }

@@ -10,6 +10,7 @@
         in the SettingsActivity.
     -->
     <locale android:name="en"/> <!-- English (default) -->
+    <locale android:name="ar"/> <!-- Arabic -->
     <locale android:name="bg"/> <!-- Bulgarian -->
     <locale android:name="ca"/> <!-- Catalan -->
     <locale android:name="cs"/> <!-- Czech -->
@@ -19,6 +20,7 @@
     <locale android:name="fi"/> <!-- Finnish -->
     <locale android:name="fr"/> <!-- French -->
     <locale android:name="gl"/> <!-- Galician -->
+    <locale android:name="hu"/> <!-- Hungarian -->
     <locale android:name="in"/> <!-- Indonesian -->
     <locale android:name="it"/> <!-- Italian -->
     <locale android:name="iw"/> <!-- Hebrew -->

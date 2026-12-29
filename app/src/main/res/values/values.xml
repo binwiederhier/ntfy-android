@@ -29,6 +29,7 @@
     <string name="settings_backup_restore_restore_key" translatable="false">Restore</string>
     <string name="settings_advanced_broadcast_key" translatable="false">BroadcastEnabled</string>
     <string name="settings_advanced_unifiedpush_key" translatable="false">UnifiedPushEnabled</string>
+    <string name="settings_advanced_firebase_delivery_key" translatable="false">FirebaseDelivery</string>
     <string name="settings_advanced_custom_headers_key" translatable="false">CustomHeaders</string>
     <string name="settings_advanced_certificates_key" translatable="false">ManageCertificates</string>
     <string name="settings_advanced_record_logs_key" translatable="false">RecordLogs</string>
@@ -36,6 +37,7 @@
     <string name="settings_advanced_clear_logs_key" translatable="false">ClearLogs</string>
     <string name="settings_advanced_connection_protocol_key" translatable="false">ConnectionProtocol</string>
     <string name="settings_advanced_exact_alarms_key" translatable="false">ExactAlarms</string>
+    <string name="settings_about_support_id_key" translatable="false">SupportID</string>
     <string name="settings_about_version_key" translatable="false">Version</string>
 
     <!-- Detail settings constants -->
@@ -185,6 +187,16 @@
         <item>3600</item>
         <item>10800</item>
         <item>43200</item>
+    </string-array>
+    <string-array name="settings_advanced_firebase_delivery_entries">
+        <item>@string/settings_advanced_firebase_delivery_entry_auto</item>
+        <item>@string/settings_advanced_firebase_delivery_entry_topic</item>
+        <item>@string/settings_advanced_firebase_delivery_entry_device</item>
+    </string-array>
+    <string-array name="settings_advanced_firebase_delivery_values">
+        <item>auto</item>
+        <item>topic</item>
+        <item>device</item>
     </string-array>
     <string-array name="settings_advanced_connection_protocol_entries">
         <item>@string/settings_advanced_connection_protocol_entry_jsonhttp</item>

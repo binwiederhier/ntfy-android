@@ -64,6 +64,11 @@ class DetailAdapter(private val activity: Activity, private val lifecycleScope: 
         return getItem(position)
     }
 
+    fun selectAll() {
+        selected.addAll(currentList.map { notification -> notification.id })
+        notifyItemRangeChanged(0, currentList.size)
+    }
+
     fun toggleSelection(notificationId: String) {
         if (selected.contains(notificationId)) {
             selected.remove(notificationId)

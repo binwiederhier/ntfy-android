@@ -269,6 +269,8 @@
     <string name="settings_advanced_export_logs_scrub_dialog_empty">トピック名/ホスト名は編集されていません。ひとつも購読していませんか？</string>
     <string name="settings_advanced_connection_protocol_summary_ws">サーバーへの接続にWebSocketsを使用します。推奨されるメソッドですが、プロキシに追加設定を必要とします。</string>
     <string name="settings_about_header">About</string>
+    <string name="settings_about_support_id_title">サポート ID</string>
+    <string name="settings_about_support_id_not_registered">未登録</string>
     <string name="settings_about_version_format">ntfy %1$s (%2$s)</string>
     <string name="user_dialog_title_edit">ユーザーを編集</string>
     <string name="user_dialog_password_hint_edit">パスワード (空欄の場合は変更されません)</string>
@@ -336,6 +338,13 @@
     <string name="detail_settings_notifications_insistent_max_priority_list_item_disabled">一回のみ通知</string>
     <string name="settings_advanced_unifiedpush_summary_enabled">ntfyがUnifiedPushディストリビュータとして振る舞うようになります</string>
     <string name="settings_advanced_unifiedpush_summary_disabled">ntfyはUnifiedPushディストリビュータとして振る舞いません</string>
+    <string name="settings_advanced_firebase_delivery_title">Firebase 配信</string>
+    <string name="settings_advanced_firebase_delivery_summary_auto">Firebase がこのデバイスに通知を配信する方法をサーバーに任せます</string>
+    <string name="settings_advanced_firebase_delivery_summary_topic">サーバーの設定にかかわらず、Firebase トピック経由で通知を受け取ります。通知が届かない場合に試してください。</string>
+    <string name="settings_advanced_firebase_delivery_summary_device">サーバーの設定にかかわらず、Firebase トピック経由ではなく、このデバイスに直接送信された通知を受け取ります</string>
+    <string name="settings_advanced_firebase_delivery_entry_auto">自動（推奨）</string>
+    <string name="settings_advanced_firebase_delivery_entry_topic">Firebase トピック</string>
+    <string name="settings_advanced_firebase_delivery_entry_device">このデバイスに直接</string>
     <string name="settings_advanced_unifiedpush_title">UnifiedPushを有効化する</string>
     <string name="main_banner_websocket_reconnect_text">WebSocketがバックグラウンドで再接続できるように、ntfyにアラームとリマインダーの権限を許可してください</string>
     <string name="main_banner_websocket_reconnect_button_remind_later">後で</string>
@@ -469,6 +478,7 @@
     <string name="detail_no_search_results">検索結果該当なし</string>
     <string name="detail_menu_search">通知を検索</string>
     <string name="detail_menu_search_hint">通知内容を検索します</string>
+    <string name="detail_action_mode_menu_select_all">すべて選択</string>
     <string name="common_button_reset_to_default">既定にリセット</string>
     <string name="default_server_dialog_url_error_invalid">有効なサービスURLを入力してください、例: https://ntfy.example.com</string>
     <string name="connection_alert_title">接続が切断されました</string>

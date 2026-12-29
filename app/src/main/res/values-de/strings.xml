@@ -215,6 +215,8 @@
     <string name="settings_advanced_connection_protocol_entry_jsonhttp">JSON-over-HTTP-Stream</string>
     <string name="settings_advanced_connection_protocol_entry_ws">WebSockets</string>
     <string name="settings_about_header">Über</string>
+    <string name="settings_about_support_id_title">Support-ID</string>
+    <string name="settings_about_support_id_not_registered">Noch nicht registriert</string>
     <string name="settings_about_version_title">Version</string>
     <string name="settings_about_version_format">ntfy %1$s (%2$s)</string>
     <string name="user_dialog_title_add">Benutzer hinzufügen</string>
@@ -336,6 +338,13 @@
     <string name="detail_settings_notifications_dedicated_channels_summary_off">Standardeinstellungen verwenden (Töne, Übergehen von \"Nicht Stören\" etc.)</string>
     <string name="detail_settings_notifications_open_channels_summary">„Bitte nicht stören“ unterbrechen, Töne, etc.</string>
     <string name="settings_advanced_unifiedpush_summary_disabled">ntfy arbeitet nicht als UnifiedPush-Distributor</string>
+    <string name="settings_advanced_firebase_delivery_title">Firebase-Zustellung</string>
+    <string name="settings_advanced_firebase_delivery_summary_auto">Den Server entscheiden lassen, wie Firebase Benachrichtigungen an dieses Gerät zustellt</string>
+    <string name="settings_advanced_firebase_delivery_summary_topic">Benachrichtigungen über Firebase-Themen empfangen, unabhängig von der Server-Einstellung. Probiere dies, wenn Benachrichtigungen fehlen.</string>
+    <string name="settings_advanced_firebase_delivery_summary_device">Benachrichtigungen direkt an dieses Gerät statt über Firebase-Themen empfangen, unabhängig von der Server-Einstellung</string>
+    <string name="settings_advanced_firebase_delivery_entry_auto">Automatisch (empfohlen)</string>
+    <string name="settings_advanced_firebase_delivery_entry_topic">Firebase-Themen</string>
+    <string name="settings_advanced_firebase_delivery_entry_device">Direkt an dieses Gerät</string>
     <string name="settings_advanced_unifiedpush_title">UnifiedPush aktivieren</string>
     <string name="settings_advanced_unifiedpush_summary_enabled">ntfy arbeitet als UnifiedPush-Distributor</string>
     <string name="main_banner_websocket_reconnect_text">Um sicherzustellen, dass WebSockets im Hintergrund erneut verbunden werden, erteile dem Alarm &amp; Reminders die Berechtigung für ntfy</string>
@@ -469,6 +478,7 @@
     <string name="common_button_reset_to_default">Auf Standardeinstellungen zurücksetzen</string>
     <string name="detail_no_search_results">Deine Suche lieferte keine Ergebnisse</string>
     <string name="detail_menu_search_hint">In Benachrichtigungen suchen</string>
+    <string name="detail_action_mode_menu_select_all">Alle auswählen</string>
     <string name="default_server_dialog_url_error_invalid">Eine gültige Service-URL eingeben, z. B. https://ntfy.example.com</string>
     <string name="detail_menu_search">Benachrichtigungen suchen</string>
     <string name="connection_alert_title">Verbindung verloren</string>
@@ -492,6 +502,6 @@
     <string name="settings_advanced_connection_alert_three_hours">Nach 3 Stunden</string>
     <string name="settings_advanced_connection_alert_twelve_hours">Nach 12 Stunden</string>
     <string name="connection_alert_snoozed_toast">Meldung über Verbindungsverlust ausgesetzt für %1$d Std</string>
-    <string name="channel_subscriber_notification_no_network_title">Warte auf Netzwerk</string>
-    <string name="channel_subscriber_notification_no_network_text">Mitteilungen folgen bei aktiver Internetverbindung</string>
+    <string name="channel_subscriber_notification_no_network_title">Wartet auf Netzwerk</string>
+    <string name="channel_subscriber_notification_no_network_text">Benachrichtigungen werden fortgesetzt, sobald WLAN oder mobile Daten wieder verfügbar sind</string>
 </resources>

@@ -261,6 +261,7 @@
     <string name="detail_menu_search_hint">Search in notifications</string>
 
     <!-- Detail activity: Action mode -->
+    <string name="detail_action_mode_menu_select_all">Select all</string>
     <string name="detail_action_mode_menu_delete">Delete</string>
     <string name="detail_action_mode_delete_dialog_message">
         Delete the selected notification(s) permanently?
@@ -478,6 +479,13 @@
     <string name="settings_advanced_unifiedpush_title">Enable UnifiedPush</string>
     <string name="settings_advanced_unifiedpush_summary_enabled">ntfy will act as a UnifiedPush distributor</string>
     <string name="settings_advanced_unifiedpush_summary_disabled">ntfy will not act as a UnifiedPush distributor</string>
+    <string name="settings_advanced_firebase_delivery_title">Firebase delivery</string>
+    <string name="settings_advanced_firebase_delivery_summary_auto">Let the server choose how Firebase delivers notifications to this device</string>
+    <string name="settings_advanced_firebase_delivery_summary_topic">Receive notifications through Firebase topics, whatever the server says. Try this if notifications are missing.</string>
+    <string name="settings_advanced_firebase_delivery_summary_device">Receive notifications sent to this device directly instead of through Firebase topics, whatever the server says</string>
+    <string name="settings_advanced_firebase_delivery_entry_auto">Automatic (recommended)</string>
+    <string name="settings_advanced_firebase_delivery_entry_topic">Firebase topics</string>
+    <string name="settings_advanced_firebase_delivery_entry_device">Directly to this device</string>
     <string name="settings_advanced_custom_headers_title">Custom headers</string>
     <string name="settings_advanced_custom_headers_summary">Define custom HTTP headers that will be sent along with every request, e.g. if your ntfy server is behind an authenticated proxy or tunnel.</string>
     <string name="settings_advanced_custom_headers_prefs_header_add">Add header</string>
@@ -525,6 +533,8 @@
     <string name="settings_advanced_certificates_error_invalid_cert">Invalid certificate file</string>
     <string name="settings_advanced_certificates_error_invalid_p12">Invalid PKCS#12 file</string>
     <string name="settings_about_header">About</string>
+    <string name="settings_about_support_id_title">Support ID</string>
+    <string name="settings_about_support_id_not_registered">Not registered yet</string>
     <string name="settings_about_version_title">Version</string>
     <string name="settings_about_version_format">ntfy %1$s (%2$s)</string>
 

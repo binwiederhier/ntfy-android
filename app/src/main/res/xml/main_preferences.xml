@@ -110,6 +110,13 @@
             app:key="@string/settings_advanced_unifiedpush_key"
             app:title="@string/settings_advanced_unifiedpush_title"
             app:enabled="true"/>
+        <ListPreference
+            app:key="@string/settings_advanced_firebase_delivery_key"
+            app:title="@string/settings_advanced_firebase_delivery_title"
+            app:entries="@array/settings_advanced_firebase_delivery_entries"
+            app:entryValues="@array/settings_advanced_firebase_delivery_values"
+            app:defaultValue="auto"
+            app:isPreferenceVisible="false"/>
         <SwitchPreferenceCompat
                 app:key="@string/settings_advanced_record_logs_key"
                 app:title="@string/settings_advanced_record_logs_title"
@@ -127,6 +134,10 @@
                 app:summary="@string/settings_advanced_clear_logs_summary"/>
     </PreferenceCategory>
     <PreferenceCategory app:title="@string/settings_about_header">
+        <Preference
+                app:key="@string/settings_about_support_id_key"
+                app:title="@string/settings_about_support_id_title"
+                app:isPreferenceVisible="false"/>
         <Preference
                 app:key="@string/settings_about_version_key"
                 app:title="@string/settings_about_version_title"/>

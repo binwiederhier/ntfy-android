@@ -18,7 +18,7 @@
     <string name="detail_delete_dialog_permanently_delete">Удалить навсегда</string>
     <string name="detail_delete_dialog_cancel">Отмена</string>
     <string name="detail_test_title">Тест: вы можете установить заголовок, если хотите.</string>
-    <string name="detail_how_to_example"><![CDATA[ Пример (используя curl):<br/><tt>$ curl -d \"Привет\" %1$s</tt> ]]></string>
+    <string name="detail_how_to_example"><![CDATA[" Пример (используя curl):<br><tt>$ curl -d \"Привет\" %1$s</tt> "]]></string>
     <string name="detail_clear_dialog_message">Удалить все уведомления в этой теме\?</string>
     <string name="detail_clear_dialog_permanently_delete">Удалить навсегда</string>
     <string name="detail_test_message_error">Не получилось отправить сообщение: %1$s</string>
@@ -68,7 +68,7 @@
     <string name="main_menu_rate_title">Оцените приложение ⭐</string>
     <string name="main_banner_battery_button_remind_later">Спросить позже</string>
     <string name="main_banner_battery_button_fix_now">Исправить</string>
-    <string name="main_banner_battery_button_dismiss">Закрыть</string>
+    <string name="main_banner_battery_button_dismiss">Игнорировать</string>
     <string name="main_banner_websocket_button_dismiss">Закрыть</string>
     <string name="main_add_button_description">Добавить подписку</string>
     <string name="main_action_mode_menu_unsubscribe">Отписаться</string>
@@ -133,7 +133,7 @@
     <string name="settings_general_users_prefs_user_add_title">Добавить нового пользователя</string>
     <string name="main_menu_notifications_disabled_until">Уведомления отключены до %1$s</string>
     <string name="refresh_message_error">Не получилось обновить %1$d подписок\n\n%2$s</string>
-    <string name="refresh_message_error_one">Не получилось обновить подписку: %1$s</string>
+    <string name="refresh_message_error_one">Не удалось обновить подписку: %1$s</string>
     <string name="main_action_bar_title">Темы подписок</string>
     <string name="main_how_to_intro">Нажмите \"+\", чтобы создать или подписаться на тему. Вы будете получать уведомления на вашем устройстве при отправке сообщений через PUT или POST-запросы.</string>
     <string name="channel_subscriber_notification_instant_text">Подписан на темы с мгновенной доставкой</string>
@@ -256,6 +256,8 @@
     <string name="settings_advanced_connection_protocol_entry_jsonhttp">JSON поток поверх HTTP</string>
     <string name="settings_advanced_connection_protocol_entry_ws">WebSockets</string>
     <string name="settings_about_header">О программе</string>
+    <string name="settings_about_support_id_title">ID поддержки</string>
+    <string name="settings_about_support_id_not_registered">Ещё не зарегистрировано</string>
     <string name="settings_about_version_title">Версия</string>
     <string name="settings_about_version_format">ntfy %1$s (%2$s)</string>
     <string name="user_dialog_title_add">Добавить пользователя</string>
@@ -326,6 +328,13 @@
     <string name="settings_advanced_unifiedpush_summary_enabled">ntfy будет действовать как сервис доставки UnifiedPush</string>
     <string name="detail_settings_about_topic_url_title">URL-адрес темы</string>
     <string name="settings_advanced_unifiedpush_summary_disabled">ntfy не будет действовать как сервис доставки UnifiedPush</string>
+    <string name="settings_advanced_firebase_delivery_title">Доставка через Firebase</string>
+    <string name="settings_advanced_firebase_delivery_summary_auto">Сервер выбирает, как Firebase доставляет уведомления на это устройство</string>
+    <string name="settings_advanced_firebase_delivery_summary_topic">Получать уведомления через темы Firebase независимо от настроек сервера. Попробуйте, если уведомления не приходят.</string>
+    <string name="settings_advanced_firebase_delivery_summary_device">Получать уведомления, отправленные напрямую на это устройство, а не через темы Firebase, независимо от настроек сервера</string>
+    <string name="settings_advanced_firebase_delivery_entry_auto">Автоматически (рекомендуется)</string>
+    <string name="settings_advanced_firebase_delivery_entry_topic">Темы Firebase</string>
+    <string name="settings_advanced_firebase_delivery_entry_device">Напрямую на это устройство</string>
     <string name="detail_settings_appearance_icon_remove_summary">Иконка используемая в уведомлениях от этой темы</string>
     <string name="detail_settings_global_setting_title">Использовать глобальное значение</string>
     <string name="detail_settings_notifications_insistent_max_priority_list_item_enabled">Продолжать уведомлять</string>
@@ -358,7 +367,7 @@
     <string name="add_dialog_error_ssl_untrusted">Недоверенный сертификат сервера</string>
     <string name="publish_dialog_title">Опубликовано в %1$s</string>
     <string name="publish_dialog_title_hint">Заголовок</string>
-    <string name="publish_dialog_title_placeholder">например, Кто-то стоит за дверью</string>
+    <string name="publish_dialog_title_placeholder">например, Кто-то за дверью</string>
     <string name="publish_dialog_message_hint">Сообщение</string>
     <string name="publish_dialog_tags_hint">Ярлыки</string>
     <string name="publish_dialog_tags_placeholder">например: предупреждение, опасность</string>
@@ -465,8 +474,8 @@
     <string name="client_certificate_dialog_error_invalid_p12_password">Неверный пароль или поврежденный файл PKCS#12</string>
     <string name="client_certificate_dialog_error_invalid_url">Недопустимый URL сервиса</string>
     <string name="common_button_reset_to_default">Сбросить по умолчанию</string>
-    <string name="connection_alert_action_never">Не показывать</string>
-    <string name="connection_alert_title">Соединение разорвано</string>
+    <string name="connection_alert_action_never">Никогда не показывать</string>
+    <string name="connection_alert_title">Соединение потеряно</string>
     <string name="connection_alert_action_snooze">Отложить на %1$dч</string>
     <string name="connection_alert_text_one">Невозможно подключиться к %1$s более %2$d мин. Проверьте подключение к сети.</string>
     <string name="connection_alert_text_multiple">Невозможно подключиться к %1$d серверам более %2$d мин. Проверьте подключение к сети.</string>
@@ -474,6 +483,7 @@
     <string name="main_banner_no_network_text">Вы не в сети</string>
     <string name="detail_no_search_results">Ничего не найдено</string>
     <string name="detail_menu_search_hint">Искать в уведомлениях</string>
+    <string name="detail_action_mode_menu_select_all">Выбрать все</string>
     <string name="settings_advanced_connection_alert_title">Оповещение при отключении</string>
     <string name="settings_advanced_connection_alert_summary_never">Никогда не уведомлять о недоступности сервера</string>
     <string name="settings_advanced_connection_alert_summary_five_minutes">Уведомлять, если сервер недоступен более 5 минут</string>
@@ -490,4 +500,6 @@
     <string name="default_server_dialog_url_error_invalid">Укажите верный URL, например https://ntfy.example.com</string>
     <string name="detail_menu_search">Поиск уведомлений</string>
     <string name="connection_alert_snoozed_toast">Предупреждение об отсутствии соединения отложено на %1$dч</string>
+    <string name="channel_subscriber_notification_no_network_title">Ожидание сети</string>
+    <string name="channel_subscriber_notification_no_network_text">Уведомления возобновятся, когда появится Wi-Fi или мобильная сеть</string>
 </resources>

@@ -76,6 +76,8 @@
     <string name="settings_advanced_connection_protocol_entry_ws">WebSocket</string>
     <string name="settings_about_version_title">Versie</string>
     <string name="settings_about_header">Over</string>
+    <string name="settings_about_support_id_title">Support-ID</string>
+    <string name="settings_about_support_id_not_registered">Nog niet geregistreerd</string>
     <string name="settings_advanced_connection_protocol_title">Verbindingsprotocol</string>
     <string name="add_dialog_topic_name_hint">Onderwerpnaam, bijv. phils_alerts</string>
     <string name="settings_advanced_connection_protocol_entry_jsonhttp">JSON stream via HTTP</string>
@@ -338,6 +340,13 @@
     <string name="settings_advanced_unifiedpush_summary_enabled">ntfy zal optreden als UnifiedPush-distributeur</string>
     <string name="settings_advanced_unifiedpush_title">UnifiedPush inschakelen</string>
     <string name="settings_advanced_unifiedpush_summary_disabled">ntfy treedt niet op als UnifiedPush-distributeur</string>
+    <string name="settings_advanced_firebase_delivery_title">Firebase-bezorging</string>
+    <string name="settings_advanced_firebase_delivery_summary_auto">Laat de server kiezen hoe Firebase meldingen op dit apparaat bezorgt</string>
+    <string name="settings_advanced_firebase_delivery_summary_topic">Meldingen ontvangen via Firebase-onderwerpen, ongeacht wat de server zegt. Probeer dit als er meldingen ontbreken.</string>
+    <string name="settings_advanced_firebase_delivery_summary_device">Meldingen ontvangen die rechtstreeks naar dit apparaat worden gestuurd in plaats van via Firebase-onderwerpen, ongeacht wat de server zegt</string>
+    <string name="settings_advanced_firebase_delivery_entry_auto">Automatisch (aanbevolen)</string>
+    <string name="settings_advanced_firebase_delivery_entry_topic">Firebase-onderwerpen</string>
+    <string name="settings_advanced_firebase_delivery_entry_device">Rechtstreeks naar dit apparaat</string>
     <string name="main_banner_websocket_reconnect_button_remind_later">Vraag het later</string>
     <string name="main_banner_websocket_reconnect_button_dismiss">Afwijzen</string>
     <string name="main_banner_websocket_reconnect_button_enable_now">Nu toekennen</string>
@@ -354,6 +363,7 @@
     <string name="detail_no_search_results">Je zoekopdracht gaf geen resultaten</string>
     <string name="detail_menu_search">Zoek door notificaties</string>
     <string name="detail_menu_search_hint">Zoek in notificaties</string>
+    <string name="detail_action_mode_menu_select_all">Alles selecteren</string>
     <string name="publish_dialog_title_hint">Titel</string>
     <string name="publish_dialog_title_placeholder">bijv. Er staat iemand aan de deur</string>
     <string name="publish_dialog_message_hint">Bericht</string>

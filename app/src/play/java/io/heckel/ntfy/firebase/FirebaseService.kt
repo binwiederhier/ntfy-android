@@ -70,13 +70,20 @@ class FirebaseService : FirebaseMessagingService() {
         val topic = remoteMessage.data["topic"]
         if (topic != ApiService.CONTROL_TOPIC) {
             Log.d(TAG, "Keepalive on non-control topic $topic received, subscribing to control topic ${ApiService.CONTROL_TOPIC}")
-            messenger.subscribe(ApiService.CONTROL_TOPIC)
+            CoroutineScope(job).launch {
+                messenger.subscribe(ApiService.CONTROL_TOPIC)
+            }
         }
     }
 
     private fun handlePollRequest(remoteMessage: RemoteMessage) {
         val baseUrl = getString(R.string.app_base_url) // Everything from Firebase comes from main service URL!
         val topic = remoteMessage.data["topic"] ?: return
+        CoroutineScope(job).launch {
+            // The push arrived, it just didn't carry the message
+            val subscription = repository.getSubscription(baseUrl, topic) ?: return@launch
+            DeviceRegistrar.getInstance(this@FirebaseService).messageReceived(subscription, receivedVia(remoteMessage))
+        }
         schedulePoll(baseUrl, topic)
     }
 
@@ -180,6 +187,9 @@ class FirebaseService : FirebaseMessagingService() {
             // subject to Firebase's size limit). Never keep the truncated copy, since addNotification() would
             // then permanently block the untruncated version from being stored under the same ID.
             val subscription = repository.getSubscription(baseUrl, topic) ?: return@launch
+
+            // Counted even if truncated or already there (e.g. via instant delivery), since only the FCM path matters
+            DeviceRegistrar.getInstance(this@FirebaseService).messageReceived(subscription, receivedVia(remoteMessage))
             if (truncated) {
                 if (subscription.instant) {
                     Log.d(TAG, "Discarding truncated message that did/will arrive via instant delivery: from=${remoteMessage.from}, fcmprio=${remoteMessage.priority}, fcmprio_orig=${remoteMessage.originalPriority}, data=${data}")
@@ -230,10 +240,15 @@ class FirebaseService : FirebaseMessagingService() {
         }
     }
 
-    override fun onNewToken(token: String) {
-        // Called if the FCM registration token is updated
-        // We don't actually use or care about the token, since we're using topics
-        Log.d(TAG, "Registration token was updated: $token")
+    // Topic messages come "from" /topics/<topic>, messages to the FID from the sender ID
+    private fun receivedVia(remoteMessage: RemoteMessage): ReceivedVia {
+        return if (remoteMessage.from?.startsWith("/topics/") == true) ReceivedVia.TOPIC else ReceivedVia.DEVICE
+    }
+
+    override fun onRegistered(installationId: String) {
+        // Called with the Firebase installation ID (FID), since installation IDs are enabled in the manifest:
+        // after FirebaseMessenger.register() and whenever the FID changes
+        DeviceRegistrar.getInstance(this).fidReceived(installationId)
     }
 
     override fun onDestroy() {
