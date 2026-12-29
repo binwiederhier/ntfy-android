@@ -49,9 +49,12 @@ class SubscriberServiceManager(private val context: Context) {
                         try {
                             ContextCompat.startForegroundService(context, it)
                         } catch (e: Exception) {
-                            // ForegroundServiceDidNotStartInTimeException or other exceptions can occur
-                            // due to race conditions or system constraints. We log and continue;
+                            // ForegroundServiceStartNotAllowedException is thrown here if the app is in the
+                            // background and not exempt from battery optimizations. We log and continue;
                             // the service will be retried on the next refresh() call.
+                            // ForegroundServiceDidNotStartInTimeException is never thrown here: Android raises
+                            // it on the main thread later, if SubscriberService does not answer this call
+                            // with startForeground(), see SubscriberService.onStartCommand().
                             Log.w(TAG, "ServiceStartWorker: Failed to start foreground service: ${e.message}")
                         }
                     }

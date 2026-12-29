@@ -1,5 +1,6 @@
 package io.heckel.ntfy.service
 
+import android.app.ActivityManager
 import android.app.AlarmManager
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
@@ -74,16 +75,24 @@ class SubscriberService : Service() {
     private val connections = ConcurrentHashMap<ConnectionId, Connection>()
     private var notificationManager: NotificationManager? = null
     private var serviceNotification: Notification? = null
+    private var startForegroundAccepted = false // Whether Android has accepted a startForeground() call (it may still have ignored it, or demoted the service since)
     private val refreshMutex = Mutex() // Ensure refreshConnections() is only run one at a time
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Log.d(TAG, "onStartCommand executed with startId: $startId")
 
-        // Safety check: ensure we're in foreground state. This handles edge cases where
-        // onCreate() may not have been called or completed before onStartCommand(). See #1520.
-        if (serviceNotification == null) {
-            Log.d(TAG, "onStartCommand: Notification not set, initializing foreground state")
-            initializeForegroundState()
+        // Every start has to be answered with startForeground(), not only the one that created the service:
+        // Android expects it after each Context.startForegroundService() that finds the service outside of
+        // the foreground, and crashes the app with ForegroundServiceDidNotStartInTimeException 30 seconds
+        // later if it does not happen. A running service can be outside of the foreground, e.g. because
+        // Android demoted it when a background restricted app left the screen. See #1520.
+        if (!enterForeground()) {
+            // stopSelf(startId) and not stopSelf(): if another start arrived in the meantime, Android keeps
+            // the service, and that start gets its own answer. Stopping the service while a
+            // startForegroundService() call is unanswered crashes the app the same way.
+            Log.w(TAG, "Not allowed to run in the foreground, stopping (startId: $startId)")
+            stopSelf(startId)
+            return START_NOT_STICKY
         }
 
         if (intent != null) {
@@ -105,15 +114,6 @@ class SubscriberService : Service() {
         Log.init(this) // Init logs in all entry points
         Log.d(TAG, "Subscriber service has been created")
 
-        initializeForegroundState()
-    }
-
-    /**
-     * Initializes the foreground state by creating the notification channel and notification,
-     * then calling startForeground(). This is called from onCreate() and as a safety fallback
-     * from onStartCommand() if onCreate() didn't complete properly.
-     */
-    private fun initializeForegroundState() {
         val title = getString(R.string.channel_subscriber_notification_title)
         val text = if (BuildConfig.FIREBASE_AVAILABLE) {
             getString(R.string.channel_subscriber_notification_instant_text)
@@ -122,28 +122,46 @@ class SubscriberService : Service() {
         }
         notificationManager = createNotificationChannel()
         serviceNotification = createNotification(title, text)
+    }
 
-        val notification = serviceNotification ?: return
+    /**
+     * Puts the service in the foreground by calling startForeground() with the current notification.
+     * This is called for every start, see onStartCommand().
+     *
+     * Returns false if Android does not allow the service to be in the foreground, and it has never been
+     * there. The service has to stop then.
+     */
+    private fun enterForeground(): Boolean {
+        val notification = serviceNotification ?: return false
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(NOTIFICATION_SERVICE_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             } else {
                 startForeground(NOTIFICATION_SERVICE_ID, notification)
             }
+            startForegroundAccepted = true
         } catch (e: Exception) {
             // On Android 12+, starting a foreground service from the background is restricted.
             // ForegroundServiceStartNotAllowedException is thrown when the app is in the background.
-            // We stop ourselves gracefully; the service will be started when the user opens the app.
             // This should not happen if the battery optimization exemption was granted by the user.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && e is ForegroundServiceStartNotAllowedException) {
-                Log.w(TAG, "Cannot start foreground service from background, stopping: ${e.message}")
-                stopSelf()
-            } else {
-                Log.w(TAG, "Failed to start foreground: ${e.message}")
-                // Don't rethrow: let the service continue and hope for the best,
-                // or Android will kill it. Either way, we don't crash the app (see #1520).
+                // If the service has been in the foreground before, it either still is (Android checks the
+                // app state again for every further startForeground() call), or Android demoted it and
+                // stops it when the app becomes idle. Either way there is nothing to stop here.
+                Log.w(TAG, "Cannot start foreground service from background: ${e.message}")
+                return startForegroundAccepted
             }
+            Log.w(TAG, "Failed to start foreground: ${e.message}")
+            // Don't rethrow: let the service continue and hope for the best,
+            // or Android will kill it. Either way, we don't crash the app (see #1520).
         }
+
+        // For a background restricted app (battery usage "Restricted"), Android ignores startForeground()
+        // without an error unless the app is on screen. The service then runs as a plain background service.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && (getSystemService(ACTIVITY_SERVICE) as ActivityManager).isBackgroundRestricted) {
+            Log.w(TAG, "App is background restricted, Android does not keep the service in the foreground")
+        }
+        return true
     }
 
     override fun onDestroy() {
