@@ -347,6 +347,9 @@ class SubscriberService : Service() {
         repository.updateConnectionDetails(baseUrl, state, throwable, nextRetryTime)
         if (state == ConnectionState.CONNECTED) {
             maybeAutoDismissConnectionAlert()
+            if (repository.getSyncSubscription()?.baseUrl == baseUrl) {
+                AccountSyncWorker.syncSoon(this) // Account changes made while disconnected are not replayed
+            }
         } else if (throwable != null) {
             maybeShowConnectionAlert()
         }
