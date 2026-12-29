@@ -185,4 +185,5 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.18.1'
     testImplementation 'androidx.test:core-ktx:1.7.0'
+    testImplementation 'com.squareup.okhttp3:mockwebserver3:5.5.1' // Fake ntfy server for the account API tests
 }

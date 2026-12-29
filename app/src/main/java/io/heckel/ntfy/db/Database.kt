@@ -260,9 +260,24 @@ class Converters {
 data class User(
     @PrimaryKey @ColumnInfo(name = "baseUrl") val baseUrl: String,
     @ColumnInfo(name = "username") val username: String,
-    @ColumnInfo(name = "password") val password: String
+    @ColumnInfo(name = "password") val password: String,
+    @Ignore val token: String? = null // Set for the ntfy account (see AccountSource): sent as Bearer instead of username/password, never stored here
 ) {
+    constructor(baseUrl: String, username: String, password: String) : this(baseUrl, username, password, token = null)
+
     override fun toString(): String = username
+}
+
+/**
+ * The ntfy account this phone is logged in to, as far as the rest of the app needs to know about it.
+ * Implemented by the account's Session; null answers mean "not logged in".
+ */
+interface AccountSource {
+    /** The account as the user for its server, or null for any other server. */
+    fun user(baseUrl: String): User?
+
+    /** The account's sync topic as an in-memory subscription (id Repository.SYNC_SUBSCRIPTION_ID), see AccountManager. */
+    fun syncSubscription(): Subscription?
 }
 
 @Entity(tableName = "TrustedCertificate")
