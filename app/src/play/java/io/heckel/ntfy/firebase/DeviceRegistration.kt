@@ -37,7 +37,7 @@ data class RegisterRequest(
     }
 }
 
-/** FCM messages received over the last 24 hours, by FCM path (ReceivedVia). */
+/** FCM messages received over the last 72 hours, by FCM path (ReceivedVia). */
 data class Received(
     @SerializedName("topic") val topic: Int,
     @SerializedName("device") val device: Int
@@ -49,7 +49,7 @@ enum class ReceivedVia {
     DEVICE // FCM message to this device's FID
 }
 
-/** Received counts of one hour (hours since the epoch), kept for the last 24 hours in the DeviceState. */
+/** Received counts of one hour (hours since the epoch), kept for the last 72 hours in the DeviceState. */
 data class ReceivedHour(
     @SerializedName("hour") val hour: Long,
     @SerializedName("topic") val topic: Int = 0,
@@ -169,7 +169,7 @@ data class DeviceState(
     @SerializedName("id") val id: String? = null, // Server-generated device id; a secret, sent with every registration once known
     @SerializedName("fid") val fid: String? = null, // Last FID from FCM, so a retry in a new process (no onRegistered yet) can register
     @SerializedName("fingerprint") val fingerprint: String? = null, // Hash of the last registered state (topics, FID, delivery, version, credentials)
-    @SerializedName("received") val received: List<ReceivedHour> = emptyList(), // Rolling 24 hours of received counts, sent with each registration
+    @SerializedName("received") val received: List<ReceivedHour> = emptyList(), // Rolling 72 hours of received counts, sent with each registration
     @SerializedName("delivery") val delivery: Delivery = Delivery.TOPIC, // What the app does now, and reports as "delivery"
     @SerializedName("needs_unsubscribe") val needsUnsubscribe: Boolean = false, // On device delivery, leaving all FCM topics has not fully worked yet
     @SerializedName("last_registered_at") val lastRegisteredAt: Long? = null, // Millis
