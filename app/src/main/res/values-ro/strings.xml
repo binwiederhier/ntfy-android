@@ -388,7 +388,7 @@
     <string name="publish_dialog_chip_title">Titlu</string>
     <string name="publish_dialog_chip_tags">Taguri</string>
     <string name="publish_dialog_chip_priority">Prioritate</string>
-    <string name="publish_dialog_chip_click_url">URL de Apăsat</string>
+    <string name="publish_dialog_chip_click_url">Apasă URL</string>
     <string name="publish_dialog_chip_email">E-mail</string>
     <string name="publish_dialog_chip_delay">Amânare</string>
     <string name="publish_dialog_chip_attach_url">Atașează prin URL</string>
@@ -420,4 +420,10 @@
     <string name="connection_error_dialog_retry_countdown">Se reîncearcă în%1$ds…</string>
     <string name="connection_error_dialog_retrying">Se reîncearcă…</string>
     <string name="settings_general_language_title">Limbă</string>
+    <string name="detail_action_mode_menu_select_all">Selectează toate</string>
+    <string name="publish_dialog_chip_markdown">Markdown</string>
+    <string name="settings_general_language_summary_system">Folosind prestabilit</string>
+    <string name="settings_general_language_system_default">Prestabilit</string>
+    <string name="settings_general_dynamic_colors_title">Culori dinamice</string>
+    <string name="settings_general_dynamic_colors_summary_enabled">Se folosesc culorile dinamice ale dispozitivului</string>
 </resources>
