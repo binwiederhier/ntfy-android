@@ -12,7 +12,7 @@ import okhttp3.Credentials
  * A small in-memory stand-in for the account API of an ntfy server (see server/server_account.go in the
  * server repo), enough to test logging in and syncing against real HTTP requests.
  */
-class FakeAccountServer {
+class FakeAccountServer(private val now: () -> Long = { System.currentTimeMillis() / 1000 }) { // Unix seconds, for token expiry
     data class Subscription(val baseUrl: String, val topic: String, val displayName: String?)
 
     val server = MockWebServer()
@@ -78,7 +78,7 @@ class FakeAccountServer {
 
         // Everything else needs a user
         val authorization = request.headers["Authorization"] ?: ""
-        val now = System.currentTimeMillis() / 1000
+        val now = now()
         val bearer = authorization.removePrefix("Bearer ")
         val authorized = if (authorization.startsWith("Bearer ")) {
             tokens[bearer]?.let { expires -> expires == 0L || expires > now } ?: false

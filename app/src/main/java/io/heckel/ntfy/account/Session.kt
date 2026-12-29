@@ -153,6 +153,9 @@ class Session(private val sharedPrefs: SharedPreferences, private val cipher: To
         }
     }
 
+    // Synchronized like the methods that change the session: otherwise a login to another server in the
+    // middle of this could pair that server's token with this base URL, and send it to the wrong server.
+    @Synchronized
     override fun user(baseUrl: String): User? {
         if (baseUrl != baseUrl()) {
             return null

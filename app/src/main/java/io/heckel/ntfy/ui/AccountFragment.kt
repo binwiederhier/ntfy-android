@@ -74,6 +74,7 @@ class AccountFragment : DialogFragment() {
     private lateinit var syncButton: Button
 
     private var signupMode = false
+    private var loginRunning = false // The form stays locked, whatever else updates it meanwhile
     private var serverConfig: AccountApi.ServerConfig? = null // Of the server in the form, if it told us
     private var serverConfigJob: Job? = null
 
@@ -190,6 +191,7 @@ class AccountFragment : DialogFragment() {
             // Show keyboard after the dialog is fully visible
             val focusView = if (usernameView.text.isNullOrEmpty()) usernameView else passwordView
             focusView.postDelayed({
+                if (!isAdded) return@postDelayed // Closed meanwhile
                 focusView.requestFocus()
                 val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
                 imm?.showSoftInput(focusView, InputMethodManager.SHOW_IMPLICIT)
@@ -268,7 +270,7 @@ class AccountFragment : DialogFragment() {
             password == (passwordConfirmView.text?.toString() ?: "") &&
             (termsView.visibility != View.VISIBLE || termsView.isChecked)
         )
-        loginButton.isEnabled = validUrl(serverUrl()) && username.isNotEmpty() && password.isNotEmpty() && signupValid
+        loginButton.isEnabled = !loginRunning && validUrl(serverUrl()) && username.isNotEmpty() && password.isNotEmpty() && signupValid
     }
 
     private fun serverUrl(): String {
@@ -401,17 +403,14 @@ class AccountFragment : DialogFragment() {
     }
 
     private fun enableLoginForm(enable: Boolean) {
+        loginRunning = !enable
         serverUrlView.isEnabled = enable
         usernameView.isEnabled = enable
         passwordView.isEnabled = enable
         passwordConfirmView.isEnabled = enable
         termsView.isEnabled = enable
         signupToggle.isEnabled = enable
-        if (enable) {
-            validateInput()
-        } else {
-            loginButton.isEnabled = false
-        }
+        validateInput()
     }
 
     /**

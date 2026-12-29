@@ -38,7 +38,7 @@ class AccountManagerTest {
     @Before
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        server = FakeAccountServer()
+        server = FakeAccountServer(now = { now })
         baseUrl = server.baseUrl
         database = Room.inMemoryDatabaseBuilder(context, Database::class.java)
             .allowMainThreadQueries()
@@ -263,6 +263,25 @@ class AccountManagerTest {
         assertEquals(mapOf("a" to "Renamed", "c" to null), localTopics())
         assertEquals(listOf("b"), effects.removed)
         assertEquals(listOf("c"), effects.added)
+    }
+
+    @Test
+    fun laterSync_rename_keepsWhatChangedOnThePhoneMeanwhile() = runBlocking {
+        addLocal("a")
+        manager.login(baseUrl, "sam", "sam-pass")
+        manager.sync()
+
+        // On another device: a renamed, c added. While the sync adds c, the user mutes a.
+        server.subscriptions.clear()
+        server.add("a", "Renamed")
+        server.add("c")
+        effects.onAdded = {
+            repository.updateSubscription(repository.getSubscription(baseUrl, "a")!!.copy(mutedUntil = 1))
+        }
+        manager.sync()
+        val a = repository.getSubscription(baseUrl, "a")!!
+        assertEquals("Renamed", a.displayName)
+        assertEquals(1L, a.mutedUntil)
     }
 
     @Test
@@ -492,9 +511,11 @@ class AccountManagerTest {
         val events = mutableListOf<String>()
         val added = mutableListOf<String>()
         val removed = mutableListOf<String>()
+        var onAdded: (suspend (Subscription) -> Unit)? = null
 
         override suspend fun subscriptionAdded(subscription: Subscription) {
             added.add(subscription.topic)
+            onAdded?.invoke(subscription)
         }
 
         override suspend fun subscriptionRemoved(subscription: Subscription) {

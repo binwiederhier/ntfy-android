@@ -57,7 +57,7 @@ object PrefsPlanner {
             setLocal = SyncedPrefs(minPriority.setLocal, deleteAfter.setLocal),
             setRemote = SyncedPrefs(minPriority.setRemote, deleteAfter.setRemote),
             synced = SyncedPrefs(minPriority.synced, deleteAfter.synced),
-            syncedBefore = synced ?: SyncedPrefs(local.minPriority, local.deleteAfter) // Before the first sync, only the phone's values are known
+            syncedBefore = synced ?: remote // First sync: what the account has, so a push that failed is still a difference next time
         )
     }
 

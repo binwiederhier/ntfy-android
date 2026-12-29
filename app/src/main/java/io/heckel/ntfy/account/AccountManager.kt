@@ -32,7 +32,7 @@ class AccountManager(
     private val instantByDefault: (baseUrl: String) -> Boolean, // Whether a topic added from the account uses instant delivery
     private val now: () -> Long = { System.currentTimeMillis() / 1000 } // Unix seconds
 ) {
-    private val syncMutex = Mutex() // Protects against concurrent syncs (worker, UI)
+    private val syncMutex = Mutex() // One sync or session change at a time (worker, UI)
 
     /**
      * What the rest of the app has to do when the account or its topics change. Separate from the
@@ -154,15 +154,18 @@ class AccountManager(
     suspend fun changePassword(password: String, newPassword: String) {
         val baseUrl = session.baseUrl() ?: throw IllegalStateException("Not logged in")
         val username = session.username() ?: throw IllegalStateException("Not logged in")
-        val oldToken = session.token() ?: throw IllegalStateException("Not logged in")
-        api.changePassword(baseUrl, oldToken, password, newPassword)
-        Log.d(TAG, "Changed password of $username at $baseUrl")
-        try {
-            val token = api.createToken(baseUrl, username, newPassword, tokenLabel(), now() + TOKEN_LIFETIME_SECONDS)
-            session.setToken(token.token, token.expires)
-            revokeToken(baseUrl, oldToken)
-        } catch (e: Exception) {
-            Log.w(TAG, "Unable to replace token after changing the password, keeping the old one", e)
+        // Not while a sync runs: it would still use the old token, and take its rejection for a revoked login
+        syncMutex.withLock {
+            val oldToken = session.token() ?: throw IllegalStateException("Not logged in")
+            api.changePassword(baseUrl, oldToken, password, newPassword)
+            Log.d(TAG, "Changed password of $username at $baseUrl")
+            try {
+                val token = api.createToken(baseUrl, username, newPassword, tokenLabel(), now() + TOKEN_LIFETIME_SECONDS)
+                session.setToken(token.token, token.expires)
+                revokeToken(baseUrl, oldToken)
+            } catch (e: Exception) {
+                Log.w(TAG, "Unable to replace token after changing the password, keeping the old one", e)
+            }
         }
     }
 
@@ -271,7 +274,8 @@ class AccountManager(
             addLocal(key, displayName)
         }
         plan.renameLocal.forEach { (key, displayName) ->
-            localSubscriptions[key]?.let { repository.updateSubscription(it.copy(displayName = displayName)) }
+            // Read again: the user may have changed the topic (e.g. muted it) since this sync started
+            repository.getSubscription(key.baseUrl, key.topic)?.let { repository.updateSubscription(it.copy(displayName = displayName)) }
         }
         plan.removeLocal.forEach { key ->
             localSubscriptions[key]?.let { removeLocal(it) }

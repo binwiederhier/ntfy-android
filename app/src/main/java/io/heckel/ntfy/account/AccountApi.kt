@@ -66,8 +66,12 @@ class AccountApi(private val transport: Transport) {
         val request = requestBuilder(baseUrl, ACCOUNT_PATH, bearer(token))
             .get()
             .build()
-        return gson.fromJson(execute(baseUrl, request), Account::class.java)
-            ?: throw ApiException(200, null, "empty account response")
+        val account = gson.fromJson(execute(baseUrl, request), Account::class.java)
+        if (account?.username.isNullOrEmpty()) {
+            // E.g. a proxy answering with its own JSON. Read as an account, it would be one without topics.
+            throw ApiException(200, null, "not an account response")
+        }
+        return account
     }
 
     suspend fun addSubscription(baseUrl: String, token: String, subscription: RemoteSubscription) {

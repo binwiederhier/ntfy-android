@@ -79,6 +79,23 @@ class AccountApiTest {
     }
 
     @Test
+    fun account_thatIsNotAnAccount_isRejected() = runBlocking {
+        // E.g. a proxy answering 200 with its own JSON: must not be read as an account without topics
+        enqueue(200, "{}")
+        enqueue(200, """{"status":"ok"}""")
+        repeat(2) {
+            try {
+                api.account(baseUrl, "tk_abc")
+                fail("expected ApiException")
+            } catch (e: AccountApi.UnauthorizedException) {
+                fail("not a rejected token")
+            } catch (_: AccountApi.ApiException) {
+                // Expected
+            }
+        }
+    }
+
+    @Test
     fun apiException_carriesNtfysError() = runBlocking {
         enqueue(409, """{"code":40901,"http":409,"error":"conflict: user already exists"}""")
         try {

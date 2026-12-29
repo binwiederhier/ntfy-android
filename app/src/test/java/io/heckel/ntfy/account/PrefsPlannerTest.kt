@@ -104,6 +104,20 @@ class PrefsPlannerTest {
     }
 
     @Test
+    fun failedFirstPush_isRetried() {
+        // "Use this phone's settings" on the first sync, but the account could not be changed
+        val local = SyncedPrefs(minPriority = 5, deleteAfter = 86400)
+        val remote = SyncedPrefs(minPriority = 1, deleteAfter = null)
+        val plan = PrefsPlanner.plan(local, remote, synced = null, firstSyncMode = FirstSyncMode.USE_PHONE)
+        assertEquals(local, plan.setRemote)
+
+        // Next round still pushes the phone's, instead of taking the account's old value or forgetting about it
+        val next = PrefsPlanner.plan(local, remote, plan.syncedAfterFailedPush())
+        assertEquals(local, next.setRemote)
+        assertTrue(next.setLocal.isEmpty())
+    }
+
+    @Test
     fun failedPush_keepsWhatWasTakenFromTheAccount() {
         val plan = PrefsPlanner.plan(
             local = SyncedPrefs(minPriority = 5, deleteAfter = 86400),
