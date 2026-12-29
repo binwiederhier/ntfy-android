@@ -75,7 +75,7 @@ class SubscriberService : Service() {
     private val connections = ConcurrentHashMap<ConnectionId, Connection>()
     private var notificationManager: NotificationManager? = null
     private var serviceNotification: Notification? = null
-    private var enteredForeground = false // Whether startForeground() has succeeded at least once
+    private var startForegroundAccepted = false // Whether Android has accepted a startForeground() call (it may still have ignored it, or demoted the service since)
     private val refreshMutex = Mutex() // Ensure refreshConnections() is only run one at a time
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -139,7 +139,7 @@ class SubscriberService : Service() {
             } else {
                 startForeground(NOTIFICATION_SERVICE_ID, notification)
             }
-            enteredForeground = true
+            startForegroundAccepted = true
         } catch (e: Exception) {
             // On Android 12+, starting a foreground service from the background is restricted.
             // ForegroundServiceStartNotAllowedException is thrown when the app is in the background.
@@ -149,7 +149,7 @@ class SubscriberService : Service() {
                 // app state again for every further startForeground() call), or Android demoted it and
                 // stops it when the app becomes idle. Either way there is nothing to stop here.
                 Log.w(TAG, "Cannot start foreground service from background: ${e.message}")
-                return enteredForeground
+                return startForegroundAccepted
             }
             Log.w(TAG, "Failed to start foreground: ${e.message}")
             // Don't rethrow: let the service continue and hope for the best,

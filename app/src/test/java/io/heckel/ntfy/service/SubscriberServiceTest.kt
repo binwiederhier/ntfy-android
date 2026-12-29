@@ -71,6 +71,7 @@ class SubscriberServiceTest {
     @Test
     fun startKeepsRunningIfReenteringForegroundIsNotAllowed() {
         service.onStartCommand(null, 0, 1)
+        service.stopForeground(Service.STOP_FOREGROUND_DETACH) // Demoted by Android, see above
         shadow.setThrowInStartForeground(ForegroundServiceStartNotAllowedException("not allowed"))
 
         val result = service.onStartCommand(null, 0, 2)
