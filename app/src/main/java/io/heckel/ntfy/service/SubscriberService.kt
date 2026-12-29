@@ -33,6 +33,7 @@ import io.heckel.ntfy.util.Log
 import io.heckel.ntfy.util.isNetworkAvailable
 import io.heckel.ntfy.util.shortUrl
 import io.heckel.ntfy.util.topicUrl
+import io.heckel.ntfy.work.AccountSyncWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
@@ -249,7 +250,7 @@ class SubscriberService : Service() {
         val instantSubscriptions = repository.getSubscriptions().filter { s -> s.instant }
         val activeConnectionIds = connections.keys().toList().toSet()
         val connectionProtocol = repository.getConnectionProtocol()
-        val desiredConnectionIds = instantSubscriptions // Set<ConnectionId>
+        val desiredConnectionIds = repository.getInstantSubscriptionsWithSync() // Set<ConnectionId>; incl. the ntfy account's sync topic
             .groupBy { s -> s.baseUrl }
             .map { (baseUrl, subs) ->
                 // Create a unique connection ID for each base URL. Each change in the connection ID will
@@ -438,6 +439,13 @@ class SubscriberService : Service() {
     }
 
     private fun onNotificationReceived(subscription: Subscription, notification: io.heckel.ntfy.db.Notification) {
+        // A message on the ntfy account's sync topic is not a notification: the account changed on another device
+        if (subscription.id == Repository.SYNC_SUBSCRIPTION_ID) {
+            Log.d(TAG, "[${topicUrl(subscription.baseUrl, subscription.topic)}] Account changed, syncing")
+            AccountSyncWorker.syncSoon(this)
+            return
+        }
+
         // Wakelock while notifications are being dispatched
         // Wakelocks are reference counted by default so that should work neatly here
         wakeLock?.acquire(NOTIFICATION_RECEIVED_WAKELOCK_TIMEOUT_MILLIS)

@@ -218,7 +218,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
         }
         val state = loadState()
         val delivery = deliveryToReport ?: state.delivery
-        val request = makeRequest(repository.getSubscriptions(), appBaseUrl, state.id, fid, BuildConfig.VERSION_NAME, delivery)
+        val request = makeRequest(repository.getSubscriptionsWithSync(), appBaseUrl, state.id, fid, BuildConfig.VERSION_NAME, delivery)
             .copy(received = sumReceived(state.received, System.currentTimeMillis()))
         val user = repository.getUser(appBaseUrl)
         val fingerprint = fingerprint(request, user?.let { Credentials.basic(it.username, it.password, Charsets.UTF_8) })
@@ -365,7 +365,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
      * timeout.
      */
     private suspend fun subscribeOrUnsubscribeAll(subscribe: Boolean): Boolean {
-        val topics = firebaseTopics(repository.getSubscriptions(), appBaseUrl)
+        val topics = firebaseTopics(repository.getSubscriptionsWithSync(), appBaseUrl)
         for ((index, topic) in topics.withIndex()) {
             val succeeded = if (subscribe) messenger.subscribe(topic) else messenger.unsubscribe(topic)
             if (!succeeded) {

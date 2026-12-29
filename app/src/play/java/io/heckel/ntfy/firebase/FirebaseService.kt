@@ -24,6 +24,7 @@ import io.heckel.ntfy.util.deriveNotificationId
 import io.heckel.ntfy.util.nullIfZero
 import io.heckel.ntfy.util.toPriority
 import io.heckel.ntfy.util.topicShortUrl
+import io.heckel.ntfy.work.AccountSyncWorker
 import io.heckel.ntfy.work.PollWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -54,6 +55,13 @@ class FirebaseService : FirebaseMessagingService() {
         // - Web app: hooks.js:handleNotification()
         // - Web app: sw.js:handleMessage(), sw.js:handleMessageClear(), ...
         val data = remoteMessage.data
+        if (repository.isSyncTopic(getString(R.string.app_base_url), data["topic"])) {
+            // Not a notification: the ntfy account changed on another device (as a message, or as a poll request
+            // if the topic is not public). Either way there is nothing to show or fetch, only to sync.
+            Log.d(TAG, "Account changed, syncing: from=${remoteMessage.from}")
+            AccountSyncWorker.syncSoon(this)
+            return
+        }
         when (data["event"]) {
             ApiService.EVENT_MESSAGE -> handleMessage(remoteMessage)
             ApiService.EVENT_MESSAGE_DELETE -> handleMessageDelete(remoteMessage)

@@ -320,7 +320,7 @@ class DetailSettingsActivity : AppCompatActivity() {
                     Repository.AUTO_DELETE_ONE_WEEK_SECONDS -> getString(R.string.settings_notifications_auto_delete_summary_one_week)
                     Repository.AUTO_DELETE_ONE_MONTH_SECONDS -> getString(R.string.settings_notifications_auto_delete_summary_one_month)
                     Repository.AUTO_DELETE_THREE_MONTHS_SECONDS -> getString(R.string.settings_notifications_auto_delete_summary_three_months)
-                    else -> getString(R.string.settings_notifications_auto_delete_summary_one_month) // Must match default const
+                    else -> formatAutoDeleteSummary(requireContext(), seconds) // E.g. set in the web app, synced via the ntfy account
                 }
                 maybeAppendGlobal(summary, global)
             }

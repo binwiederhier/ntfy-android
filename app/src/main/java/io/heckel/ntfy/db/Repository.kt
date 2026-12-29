@@ -95,6 +95,17 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database,
         return getSubscriptions() + listOfNotNull(getSyncSubscription())
     }
 
+    /**
+     * The subscriptions to open instant delivery connections for. The account's sync topic is added if its
+     * server has an instant subscription anyway; it never opens a connection (or keeps the service up) by itself.
+     */
+    suspend fun getInstantSubscriptionsWithSync(): List<Subscription> {
+        val instantSubscriptions = getSubscriptions().filter { it.instant }
+        val syncSubscription = getSyncSubscription()
+            ?.takeIf { sync -> instantSubscriptions.any { it.baseUrl == sync.baseUrl } }
+        return instantSubscriptions + listOfNotNull(syncSubscription)
+    }
+
     @Suppress("RedundantSuspendModifier")
     @WorkerThread
     suspend fun getSubscription(baseUrl: String, topic: String): Subscription? {

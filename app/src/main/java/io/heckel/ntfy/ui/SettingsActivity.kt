@@ -38,6 +38,7 @@ import io.heckel.ntfy.firebase.DeviceRegistrar
 import io.heckel.ntfy.service.SubscriberServiceManager
 import io.heckel.ntfy.up.Distributor
 import io.heckel.ntfy.util.*
+import io.heckel.ntfy.work.AccountSyncWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -223,6 +224,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                 override fun putString(key: String?, value: String?) {
                     val minPriorityValue = value?.toIntOrNull() ?:return
                     repository.setMinPriority(minPriorityValue)
+                    AccountSyncWorker.syncSoon(requireContext())
                 }
                 override fun getString(key: String?, defValue: String?): String {
                     return repository.getMinPriority().toString()
@@ -310,6 +312,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                 override fun putString(key: String?, value: String?) {
                     val seconds = value?.toLongOrNull() ?:return
                     repository.setAutoDeleteSeconds(seconds)
+                    AccountSyncWorker.syncSoon(requireContext())
                 }
                 override fun getString(key: String?, defValue: String?): String {
                     return repository.getAutoDeleteSeconds().toString()
@@ -323,7 +326,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                     Repository.AUTO_DELETE_ONE_WEEK_SECONDS -> getString(R.string.settings_notifications_auto_delete_summary_one_week)
                     Repository.AUTO_DELETE_ONE_MONTH_SECONDS -> getString(R.string.settings_notifications_auto_delete_summary_one_month)
                     Repository.AUTO_DELETE_THREE_MONTHS_SECONDS -> getString(R.string.settings_notifications_auto_delete_summary_three_months)
-                    else -> getString(R.string.settings_notifications_auto_delete_summary_one_month) // Must match default const
+                    else -> formatAutoDeleteSummary(requireContext(), pref.value.toLongOrNull() ?: repository.getAutoDeleteSeconds()) // E.g. set in the web app, synced via the ntfy account
                 }
             }
 
