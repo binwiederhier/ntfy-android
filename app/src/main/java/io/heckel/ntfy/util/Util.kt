@@ -331,6 +331,17 @@ inline fun <T1: Any, T2: Any, R: Any> safeLet(p1: T1?, p2: T2?, block: (T1, T2)-
     return if (p1 != null && p2 != null) block(p1, p2) else null
 }
 
+// Summary for an auto-delete period that is not one of this app's choices. The web app offers others
+// (e.g. 3 hours), and the setting is synced via the ntfy account.
+fun formatAutoDeleteSummary(context: Context, seconds: Long): String {
+    val hours = maxOf(1, seconds / 3600).toInt()
+    return if (hours < 48) {
+        context.resources.getQuantityString(R.plurals.settings_notifications_auto_delete_summary_hours, hours, hours)
+    } else {
+        context.resources.getQuantityString(R.plurals.settings_notifications_auto_delete_summary_days, hours / 24, hours / 24)
+    }
+}
+
 fun formatBytes(bytes: Long, decimals: Int = 1): String {
     val absB = if (bytes == Long.MIN_VALUE) Long.MAX_VALUE else abs(bytes)
     if (absB < 1024) {

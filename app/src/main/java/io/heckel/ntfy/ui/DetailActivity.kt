@@ -52,6 +52,7 @@ import io.heckel.ntfy.util.isDarkThemeOn
 import io.heckel.ntfy.util.randomSubscriptionId
 import io.heckel.ntfy.util.topicShortUrl
 import io.heckel.ntfy.util.topicUrl
+import io.heckel.ntfy.work.AccountSyncWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.delay
@@ -244,6 +245,7 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
                     lastActive = Date().time/1000
                 )
                 repository.addSubscription(subscription)
+                AccountSyncWorker.syncSoon(this@DetailActivity)
 
                 // Subscribe to Firebase topic if main server (app base URL), even if instant, just to be sure, while on FCM topic delivery
                 registrar.maybeSubscribe(subscription)
@@ -921,6 +923,7 @@ class DetailActivity : AppCompatActivity(), NotificationFragment.NotificationSet
                     val subscription = repository.getSubscription(subscriptionId) ?: return@launch
                     repository.removeSubscription(subscription)
                     registrar.maybeUnsubscribe(subscription)
+                    AccountSyncWorker.syncSoon(this@DetailActivity)
                 }
                 finish()
             }

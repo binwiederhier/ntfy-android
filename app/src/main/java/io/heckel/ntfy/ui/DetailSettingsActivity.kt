@@ -26,6 +26,7 @@ import io.heckel.ntfy.msg.DownloadAttachmentWorker
 import io.heckel.ntfy.msg.NotificationService
 import io.heckel.ntfy.service.SubscriberServiceManager
 import io.heckel.ntfy.util.*
+import io.heckel.ntfy.work.AccountSyncWorker
 import kotlinx.coroutines.*
 import java.io.File
 import java.io.IOException
@@ -319,7 +320,7 @@ class DetailSettingsActivity : AppCompatActivity() {
                     Repository.AUTO_DELETE_ONE_WEEK_SECONDS -> getString(R.string.settings_notifications_auto_delete_summary_one_week)
                     Repository.AUTO_DELETE_ONE_MONTH_SECONDS -> getString(R.string.settings_notifications_auto_delete_summary_one_month)
                     Repository.AUTO_DELETE_THREE_MONTHS_SECONDS -> getString(R.string.settings_notifications_auto_delete_summary_three_months)
-                    else -> getString(R.string.settings_notifications_auto_delete_summary_one_month) // Must match default const
+                    else -> formatAutoDeleteSummary(requireContext(), seconds) // E.g. set in the web app, synced via the ntfy account
                 }
                 maybeAppendGlobal(summary, global)
             }
@@ -398,6 +399,7 @@ class DetailSettingsActivity : AppCompatActivity() {
                     val displayName = if (value != "") value else null
                     val newSubscription = subscription.copy(displayName = displayName)
                     save(newSubscription)
+                    AccountSyncWorker.syncSoon(requireContext())
                     // Update activity title
                     activity?.runOnUiThread {
                         activity?.title = displayName(appBaseUrl, newSubscription)

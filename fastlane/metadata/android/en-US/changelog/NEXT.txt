@@ -1,3 +1,6 @@
+Features:
+* Log in to (or sign up for) an ntfy account to sync topics and settings with the web app and other devices; optional (#159, #523, #525, thanks to @alexzeitgeist for reporting)
+
 Bug fixes + maintenance:
 * Shrink and optimize the app with R8, which makes the download about half as large (ntfy-android#228)
 * Fix ForegroundServiceDidNotStartInTimeException crash when battery usage is set to "Restricted" (ntfy#1520)

@@ -14,13 +14,14 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.asLiveData
 import androidx.lifecycle.map
 import io.heckel.ntfy.msg.ApiService
+import io.heckel.ntfy.account.Session
 import io.heckel.ntfy.util.Log
 import io.heckel.ntfy.util.validUrl
 import kotlinx.coroutines.flow.Flow
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-class Repository(private val sharedPrefs: SharedPreferences, database: Database) {
+class Repository(private val sharedPrefs: SharedPreferences, database: Database, private val accountSource: AccountSource? = null) {
     private val subscriptionDao = database.subscriptionDao()
     private val notificationDao = database.notificationDao()
     private val userDao = database.userDao()
@@ -70,7 +71,39 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
     }
 
     fun getSubscription(subscriptionId: Long): Subscription? {
+        if (subscriptionId == SYNC_SUBSCRIPTION_ID) {
+            return getSyncSubscription()
+        }
         return toSubscription(subscriptionDao.get(subscriptionId))
+    }
+
+    /**
+     * The ntfy account's sync topic as a subscription that only exists in memory, or null if logged out. The
+     * server publishes to it when the account changes; it is delivered like a subscription, but never stored or shown.
+     */
+    fun getSyncSubscription(): Subscription? {
+        return accountSource?.syncSubscription()
+    }
+
+    fun isSyncTopic(baseUrl: String, topic: String?): Boolean {
+        val syncSubscription = getSyncSubscription() ?: return false
+        return syncSubscription.baseUrl == baseUrl && syncSubscription.topic == topic
+    }
+
+    /** All subscriptions plus the account's sync topic, for the code that registers topics for delivery. */
+    suspend fun getSubscriptionsWithSync(): List<Subscription> {
+        return getSubscriptions() + listOfNotNull(getSyncSubscription())
+    }
+
+    /**
+     * The subscriptions to open instant delivery connections for. The account's sync topic is added if its
+     * server has an instant subscription anyway; it never opens a connection (or keeps the service up) by itself.
+     */
+    suspend fun getInstantSubscriptionsWithSync(): List<Subscription> {
+        val instantSubscriptions = getSubscriptions().filter { it.instant }
+        val syncSubscription = getSyncSubscription()
+            ?.takeIf { sync -> instantSubscriptions.any { it.baseUrl == sync.baseUrl } }
+        return instantSubscriptions + listOfNotNull(syncSubscription)
     }
 
     @Suppress("RedundantSuspendModifier")
@@ -228,8 +261,17 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         deviceStateListener?.invoke()
     }
 
+    /**
+     * The user to authenticate as on the given server. While logged in to an ntfy account, the account is the
+     * user for its server; a user added under "Manage users" for that server is kept, and used again after logout.
+     */
     suspend fun getUser(baseUrl: String): User? {
-        return userDao.get(baseUrl)
+        return accountSource?.user(baseUrl) ?: userDao.get(baseUrl)
+    }
+
+    /** The ntfy account logged in or out: what the device registration and the connections send has changed. */
+    fun accountChanged() {
+        deviceStateListener?.invoke()
     }
 
     suspend fun deleteUser(baseUrl: String) {
@@ -707,6 +749,8 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
 
         private const val LAST_TOPICS_COUNT = 3
 
+        const val SYNC_SUBSCRIPTION_ID = -1L // The ntfy account's sync topic, see getSyncSubscription(); real IDs are positive
+
         const val MIN_PRIORITY_USE_GLOBAL = 0
         const val MIN_PRIORITY_ANY = 1
 
@@ -763,12 +807,12 @@ class Repository(private val sharedPrefs: SharedPreferences, database: Database)
         fun getInstance(context: Context): Repository {
             val database = Database.getInstance(context.applicationContext)
             val sharedPrefs = context.getSharedPreferences(SHARED_PREFS_ID, Context.MODE_PRIVATE)
-            return getInstance(sharedPrefs, database)
+            return getInstance(sharedPrefs, database, Session.getInstance(context))
         }
 
-        private fun getInstance(sharedPrefs: SharedPreferences, database: Database): Repository {
+        private fun getInstance(sharedPrefs: SharedPreferences, database: Database, accountSource: AccountSource): Repository {
             return synchronized(Repository::class) {
-                val newInstance = instance ?: Repository(sharedPrefs, database)
+                val newInstance = instance ?: Repository(sharedPrefs, database, accountSource)
                 instance = newInstance
                 newInstance
             }
