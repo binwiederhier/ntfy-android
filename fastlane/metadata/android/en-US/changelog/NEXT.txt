@@ -1,2 +1,3 @@
 Bug fixes + maintenance:
 * Shrink and optimize the app with R8, which makes the download about half as large (ntfy-android#228)
+* Fix ForegroundServiceDidNotStartInTimeException crash when battery usage is set to "Restricted" (ntfy#1520)
