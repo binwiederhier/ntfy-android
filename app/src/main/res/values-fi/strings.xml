@@ -45,13 +45,11 @@
     <string name="detail_settings_notifications_insistent_max_priority_list_item_disabled">Tee hälytys vain kerran</string>
     <string name="settings_notifications_auto_download_never">Älä koskaan lataa automaattisesti mitään</string>
     <string name="notification_popup_user_action_failed">%1$s epäonnistunut: %2$s</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Tallenna ja kopioi linkki (sensuroitu)</string>
     <string name="refresh_message_result">%1$d ilmoitusta vastaanotettu</string>
     <string name="notification_dialog_1h">1 tunti</string>
     <string name="detail_settings_notifications_instant_title">Välitön lähetys</string>
     <string name="notification_dialog_forever">Jatkamiseen asti</string>
     <string name="settings_notifications_auto_delete_summary_one_week">Poista ilmoitukset viikon jälkeen</string>
-    <string name="settings_advanced_export_logs_error_uploading">Ei voida tallentaa logia: %1$s</string>
     <string name="detail_item_download_info_not_downloaded_expires_x">Ei ladattu, vanhentunut %1$s</string>
     <string name="detail_no_notifications_text">Et ole vielä saanut yhtään ilmoitusta tästä topikista.</string>
     <string name="detail_item_cannot_open_url">Ei voida avata URL: %1$s</string>
@@ -69,7 +67,6 @@
     <string name="detail_menu_disable_instant">Poista välittömät ilmoitukset käytöstä</string>
     <string name="detail_action_mode_delete_dialog_cancel">Peruuta</string>
     <string name="channel_subscriber_notification_noinstant_text_more">Tilattu %1$d topikkiin</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Tallenna ja kopioi linkki</string>
     <string name="main_banner_battery_button_fix_now">Korjaa nyt</string>
     <string name="detail_item_download_info_not_downloaded">Ei ladattu</string>
     <string name="common_button_save">Tallenna</string>
@@ -157,7 +154,7 @@
     <string name="detail_item_menu_copy_contents">Kopioi ilmoitus</string>
     <string name="channel_subscriber_notification_instant_text_more">Tilattu %1$d välittömään topikkiin</string>
     <string name="detail_menu_enable_instant">Ota välittömät ilmoitukset käyttöön</string>
-    <string name="settings_advanced_export_logs_summary">Kopioi lokit leikepöydälle tai lataa osoitteeseen nopaste.net (omistaja ntfy). Isäntänimet ja aiheet voidaan sensuroida, ilmoituksia ei koskaan tehdä.</string>
+    <string name="settings_advanced_export_logs_summary">Kopioi lokit leikepöydälle. Isäntänimet ja aiheet voidaan sensuroida, ilmoituksia ei koskaan tehdä.</string>
     <string name="detail_action_mode_delete_dialog_permanently_delete">Poista pysyvästi</string>
     <string name="notification_dialog_enabled_toast_message">Jatka ilmoituksia</string>
     <string name="main_menu_report_bug_title">Raportoi bugista</string>
@@ -201,7 +198,6 @@
     <string name="refresh_message_error_one">Ei voitu virkistää: %1$s</string>
     <string name="add_dialog_login_username_hint">Käyttäjänimi</string>
     <string name="detail_settings_about_header">-</string>
-    <string name="settings_advanced_export_logs_uploading">Tallenna logi …</string>
     <string name="detail_item_menu_copy_url">Kopioi URL</string>
     <string name="detail_menu_notifications_disabled_until">Ilmoitukset hiljennetty %1$s asti</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">Nämä aiheet/isäntänimet korvattiin hedelmien nimillä, joten voit jakaa lokin huoletta:
@@ -299,8 +295,7 @@
     <string name="notification_dialog_title">Hiljennetyt ilmoitukset</string>
     <string name="settings_notifications_min_priority_summary_x_or_higher">Näytä ilmoitukset jos täkeys on %1$d (%2$s) tai enemmän</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">Kopioi leikkelepöydälle (sensuroitu)</string>
-    <string name="settings_advanced_export_logs_copied_url">Logit tallennettu ja URL kopioitu</string>
-    <string name="settings_advanced_export_logs_title">Kopioi/tallenna logit</string>
+    <string name="settings_advanced_export_logs_title">Kopioi logit</string>
     <string name="detail_settings_appearance_icon_remove_summary">Tämän topikin ilmoituksissa näkyvä kuvake</string>
     <string name="settings_backup_restore_backup_failed">Varmuuskopio epäonnistunut: %1$s</string>
     <string name="detail_test_message_error_too_large">Viestiä ei voi lähettää: Liite on liian suuri.</string>

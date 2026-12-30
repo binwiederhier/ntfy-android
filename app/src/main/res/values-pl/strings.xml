@@ -61,7 +61,7 @@
 \nHasła zostały usunięte, ale nie są tutaj wymienione.</string>
     <string name="settings_advanced_record_logs_summary_disabled">Włącz rejestrowanie, aby móc później udostępnić logi w celu zdiagnozowania problemów.</string>
     <string name="channel_subscriber_notification_instant_text_two">Zasubskrybowano do dwóch tematów z natychmiastową dostawą</string>
-    <string name="settings_advanced_export_logs_summary">Kopiuj logi do schowka, lub prześlij na nopaste.net (własność autora ntfy). Nazwy hostów i tematy mogą być cenzurowane, powiadomienia nigdy nie będą.</string>
+    <string name="settings_advanced_export_logs_summary">Kopiuj logi do schowka. Nazwy hostów i tematy mogą być cenzurowane, powiadomienia nigdy nie będą.</string>
     <string name="channel_subscriber_notification_noinstant_text_six">Zasubskrybowano sześć tematów</string>
     <string name="channel_subscriber_notification_instant_text_more">Zasubskrybowano do %1$d tematów z natychmiastową dostawą</string>
     <string name="detail_settings_notifications_instant_summary_off">Powiadomienia są dostarczane za pomocą Firebase. Dostarczanie może być opóźnione, ale zużywa mniej baterii.</string>
@@ -90,7 +90,6 @@
     <string name="notification_popup_user_action_failed">%1$s nie powiodło się: %2$s</string>
     <string name="settings_backup_restore_header">Kopia zapasowa &amp; Przywracanie</string>
     <string name="settings_backup_restore_backup_summary">Eksportuj konfigurację, powiadomienia i użytkowników</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Prześlij i kopiuj łącze (ocenzurowane)</string>
     <string name="channel_subscriber_notification_noinstant_text">Zasubskrybowane tematy</string>
     <string name="main_how_to_link">Szczegółowe instrukcje są dostępne w ntfy.sh, oraz w dokumentacji.</string>
     <string name="main_banner_battery_text">Optymalizacja baterii powinna być wyłączona dla aplikacji, aby uniknąć problemów z dostarczaniem powiadomień.</string>
@@ -297,18 +296,14 @@
     <string name="settings_advanced_header">Zaawansowane</string>
     <string name="settings_advanced_broadcast_title">Roześlij wiadomości</string>
     <string name="settings_advanced_record_logs_summary_enabled">Rejestrowanie (do 1000 wpisów) do urządzenia …</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Prześlij i kopiuj łącze</string>
     <string name="settings_advanced_record_logs_title">Zapisz logi</string>
-    <string name="settings_advanced_export_logs_title">Kopiuj/wyślij logi</string>
+    <string name="settings_advanced_export_logs_title">Kopiuj logi</string>
     <string name="settings_advanced_export_logs_copied_logs">Logi skopiowane do schowka</string>
-    <string name="settings_advanced_export_logs_uploading">Przesyłanie logów …</string>
-    <string name="settings_advanced_export_logs_copied_url">Logi przesłane i URL skopiowane</string>
     <string name="default_server_dialog_description">Wpisz tutaj główny adres URL swojego serwera, aby używać go jako domyślnego podczas subskrybowania nowych tematów i/lub udostępniania.</string>
     <string name="user_dialog_title_add">Dodaj użytkownika</string>
     <string name="settings_advanced_export_logs_scrub_dialog_empty">Żadne tematy/nazwy hostów nie zostały zredagowane. Może nie masz żadnych subskrypcji\?</string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">OK</string>
     <string name="settings_advanced_clear_logs_summary">Usuń poprzednio zarejestrowane logi i zacznij od nowa</string>
-    <string name="settings_advanced_export_logs_error_uploading">Przesyłanie logów nie powiodło się: %1$s</string>
     <string name="detail_settings_notifications_instant_title">Natychmiastowe dostarczanie</string>
     <string name="settings_advanced_connection_protocol_title">Protokół połączenia</string>
     <string name="settings_advanced_connection_protocol_entry_jsonhttp">Strumień JSON przez HTTP</string>

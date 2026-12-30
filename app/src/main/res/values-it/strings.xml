@@ -156,8 +156,6 @@
     <string name="settings_advanced_broadcast_title">Messaggi broadcast</string>
     <string name="settings_advanced_broadcast_summary_enabled">Le app possono ricevere le notifiche in ingresso come broadcast</string>
     <string name="settings_advanced_record_logs_title">Abilita registrazione dei log</string>
-    <string name="settings_advanced_export_logs_copied_url">Log caricati e URL copiato</string>
-    <string name="settings_advanced_export_logs_error_uploading">Impossibile caricare i log: %1$s</string>
     <string name="settings_advanced_export_logs_scrub_dialog_empty">Nessun argomento/nome di sistema è stato redatto. Forse non hai iscrizioni?</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">Questi argomenti/nomi di sistema sono stati sostituiti con nomi di frutta, così puoi condividere i log senza preoccupazioni: \n \n%1$s \n \nLe password sono state ripulite, ma non sono elencate qui.</string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">Ok</string>
@@ -270,15 +268,12 @@
     <string name="settings_advanced_record_logs_summary_enabled">Registrazione (fino a 1.000 voci) sul dispositivo …</string>
     <string name="settings_backup_restore_restore_successful">Ripristino riuscito</string>
     <string name="settings_advanced_broadcast_summary_disabled">Le app non possono ricevere le notifiche come broadcast</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Carica e copia collegamento</string>
     <string name="settings_advanced_record_logs_summary_disabled">Attiva la registrazione, così potrai condividere i registri in un secondo momento per diagnosticare i problemi.</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">Copia negli appunti (censurato)</string>
     <string name="settings_about_version_title">Versione</string>
     <string name="settings_about_version_format">ntfy %1$s (%2$s)</string>
-    <string name="settings_advanced_export_logs_title">Copia/upload file di log</string>
+    <string name="settings_advanced_export_logs_title">Copia file di log</string>
     <string name="settings_advanced_export_logs_entry_copy_original">Copia negli appunti</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Carica e copia collegamento (censurato)</string>
-    <string name="settings_advanced_export_logs_uploading">Caricando registri …</string>
     <string name="settings_advanced_clear_logs_summary">Elimina i log precedentemente salvati, e ricomincia</string>
     <string name="settings_advanced_connection_protocol_title">Protocollo di connessione</string>
     <string name="settings_advanced_connection_protocol_summary_ws">Usa WebSockets per collegarti al server. Questo è il metodo consigliato, ma potrebbe richiedere una configurazione aggiuntiva del proxy.</string>
@@ -287,7 +282,7 @@
     <string name="user_dialog_title_edit">Modifica utente</string>
     <string name="channel_subscriber_notification_title">In attesa di notifiche in ingresso</string>
     <string name="detail_test_message">Questa è una notifica test dall\'app Android ntfy. Ha livello di priorità %1$d. Se ne invii un\'altra, potrebbe avere contenuti differenti.</string>
-    <string name="settings_advanced_export_logs_summary">Copia i log negli appunti, o carica su nopaste.net (in possesso dell\'autore di ntfy). I nomi di sistema e gli argomenti possono essere censurati, le notifiche non lo saranno mai.</string>
+    <string name="settings_advanced_export_logs_summary">Copia i log negli appunti. I nomi di sistema e gli argomenti possono essere censurati, le notifiche non lo saranno mai.</string>
     <string name="settings_notifications_priority_default">predefinita</string>
     <string name="settings_notifications_priority_max">massima</string>
     <string name="settings_notifications_priority_high">alta</string>

@@ -195,17 +195,12 @@
     <string name="settings_advanced_broadcast_title">Vysielanie správ</string>
     <string name="settings_advanced_record_logs_title">Denníky záznamov</string>
     <string name="settings_advanced_record_logs_summary_enabled">Zaznamenávanie (až 1 000 záznamov) do zariadenia …</string>
-    <string name="settings_advanced_export_logs_title">Kopírovanie/odosielanie protokolov</string>
-    <string name="settings_advanced_export_logs_summary">Kopírovať protokoly do schránky alebo nahrať na nopaste.net (vlastní autor ntfy). Názvy hostiteľov a témy môžu byť cenzurované, oznámenia nikdy nebudú.</string>
+    <string name="settings_advanced_export_logs_title">Kopírovanie protokolov</string>
+    <string name="settings_advanced_export_logs_summary">Kopírovať protokoly do schránky. Názvy hostiteľov a témy môžu byť cenzurované, oznámenia nikdy nebudú.</string>
     <string name="settings_advanced_export_logs_entry_copy_original">Kopírovať do schránky</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">Kopírovať do schránky (cenzurované)</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Nahrať a skopírovať odkaz</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Nahrať a skopírovať odkaz (cenzurované)</string>
-    <string name="settings_advanced_export_logs_uploading">Nahrávanie záznamu…</string>
     <string name="settings_advanced_export_logs_copied_logs">Záznamy skopírované do schránky</string>
     <string name="settings_advanced_record_logs_summary_disabled">Zapnite zaznamenávanie, aby ste mohli neskôr zdieľať záznamy a diagnostikovať problémy.</string>
-    <string name="settings_advanced_export_logs_copied_url">Záznamy nahrané a URL adresa skopírovaná</string>
-    <string name="settings_advanced_export_logs_error_uploading">Nepodarilo sa nahrať záznamy: %1$s</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">Tieto témy/názvy hostiteľov boli nahradené názvami ovocia, takže môžete bez obáv zdieľať záznamy:
 \n
 \n%1$s

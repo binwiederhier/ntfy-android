@@ -23,7 +23,6 @@
     <string name="add_dialog_button_cancel">Annuleren</string>
     <string name="add_dialog_login_username_hint">Gebruikersnaam</string>
     <string name="detail_clear_dialog_permanently_delete">Permanent verwijderen</string>
-    <string name="settings_advanced_export_logs_copied_url">Logs geüpload en URL gekopieerd</string>
     <string name="user_dialog_title_edit">Bewerk gebruiker</string>
     <string name="user_dialog_password_hint_edit">Wachtwoord(ongewijzigd indien leeg gelaten)</string>
     <string name="user_dialog_username_hint">Gebruikersnaam</string>
@@ -84,9 +83,7 @@
     <string name="user_dialog_button_add">Gebruiker toevoegen</string>
     <string name="user_dialog_password_hint_add">Wachtwoord</string>
     <string name="settings_about_version_format">ntfy %1$s (%2$s)</string>
-    <string name="settings_advanced_export_logs_error_uploading">Kon logs niet uploaden: %1$s</string>
     <string name="user_dialog_title_add">Gebruiker toevoegen</string>
-    <string name="settings_advanced_export_logs_uploading">Log uploaden …</string>
     <string name="detail_menu_notifications_disabled_forever">Meldingen gedempt</string>
     <string name="detail_menu_notifications_disabled_until">Meldingen gedempt tot %1$s</string>
     <string name="detail_menu_test">Testmelding verzenden</string>
@@ -160,13 +157,12 @@
     <string name="settings_backup_restore_backup_entry_everything_no_users">Alles, behalve gebruikers</string>
     <string name="settings_backup_restore_restore_successful">Herstel succesvol</string>
     <string name="settings_backup_restore_restore_failed">Herstel mislukt: %1$s</string>
-    <string name="settings_advanced_export_logs_summary">Kopieer logs naar het klembord of upload naar nopaste.net (eigendom van de ntfy auteur). Hostnamen en onderwerpen kunnen worden gecensureerd, meldingen zullen dat nooit zijn.</string>
+    <string name="settings_advanced_export_logs_summary">Kopieer logs naar het klembord. Hostnamen en onderwerpen kunnen worden gecensureerd, meldingen zullen dat nooit zijn.</string>
     <string name="settings_advanced_clear_logs_title">Logs verwijderen</string>
     <string name="settings_advanced_clear_logs_deleted_toast">Logs verwijderd</string>
     <string name="user_dialog_description_add">Je kunt hier een gebruiker toevoegen. Alle onderwerpen voor de opgegeven server zullen deze gebruiker gebruiken.</string>
     <string name="settings_advanced_connection_protocol_summary_ws">Gebruik WebSockets om verbinding te maken met de server. Dit is de aangeraden methode, maar deze kan extra configuratie in uw proxy vereisen.</string>
     <string name="settings_advanced_connection_protocol_summary_jsonhttp">Gebruik een JSON stream via HTTP om verbinding te maken met de server. Deze methode is getest maar kan meer batterij verbruiken.</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Upload en kopieer link (gecensureerd)</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">Deze onderwerpen/hostnamen zijn vervangen met fruitnamen zodat je het log kunt delen zonder zorgen:
 \n
 \n%1$s
@@ -199,10 +195,9 @@
     <string name="settings_advanced_broadcast_title">Berichten broadcasten</string>
     <string name="settings_advanced_broadcast_summary_disabled">Apps kunnen geen meldingen ontvangen als broadcasts</string>
     <string name="settings_backup_restore_backup_entry_everything">Alles</string>
-    <string name="settings_advanced_export_logs_title">Kopieer/upload logs</string>
+    <string name="settings_advanced_export_logs_title">Kopieer logs</string>
     <string name="settings_advanced_export_logs_entry_copy_original">Kopieer naar klembord</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">Kopiëren naar klembord (gecensureerd)</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Upload en kopieer link</string>
     <string name="settings_advanced_export_logs_copied_logs">Logs gekopieerd naar klembord</string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">Oké</string>
     <string name="settings_advanced_clear_logs_summary">Verwijder eerder opgenomen logs en begin opnieuw</string>

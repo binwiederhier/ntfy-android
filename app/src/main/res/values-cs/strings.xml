@@ -195,14 +195,9 @@
     <string name="settings_advanced_broadcast_title">Rozesílat zprávy</string>
     <string name="settings_advanced_record_logs_title">Záznamy protokolů</string>
     <string name="settings_advanced_record_logs_summary_enabled">Protokolování (až 1 000 záznamů) do zařízení …</string>
-    <string name="settings_advanced_export_logs_title">Kopírování/odesílání protokolů</string>
-    <string name="settings_advanced_export_logs_summary">Zkopírujte protokoly do schránky nebo je nahrajte na nopaste.net (patří autorovi ntfy). Názvy hostitelů a témata mohou být cenzurovány, oznámení nikoli.</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Nahrát a zkopírovat odkaz</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Nahrát a zkopírovat odkaz (cenzurované)</string>
+    <string name="settings_advanced_export_logs_title">Kopírování protokolů</string>
+    <string name="settings_advanced_export_logs_summary">Zkopírujte protokoly do schránky. Názvy hostitelů a témata mohou být cenzurovány, oznámení nikoli.</string>
     <string name="settings_advanced_export_logs_copied_logs">Protokoly zkopírované do schránky</string>
-    <string name="settings_advanced_export_logs_uploading">Nahrávání protokolu …</string>
-    <string name="settings_advanced_export_logs_copied_url">Protokoly nahrané a adresa URL zkopírována</string>
-    <string name="settings_advanced_export_logs_error_uploading">Nelze nahrát protokoly: %1$s</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">Tato témata/názvy hostitelů byly nahrazeny názvy ovoce, takže můžete protokol bez obav sdílet:
 \n
 \n%1$s

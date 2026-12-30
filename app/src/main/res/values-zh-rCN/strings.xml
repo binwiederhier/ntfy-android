@@ -233,11 +233,9 @@
     <string name="settings_advanced_broadcast_summary_enabled">允许应用以广播的形式收到通知</string>
     <string name="settings_advanced_broadcast_summary_disabled">禁止应用以广播的形式收到通知</string>
     <string name="settings_advanced_record_logs_title">记录日志</string>
-    <string name="settings_advanced_export_logs_summary">复制日志到剪贴板，或上传到 nopaste.net (由 ntfy 作者所有)。域名和主题可以被屏蔽，但通知本身不会。</string>
+    <string name="settings_advanced_export_logs_summary">复制日志到剪贴板。域名和主题可以被屏蔽，但通知本身不会。</string>
     <string name="settings_advanced_export_logs_entry_copy_original">复制到剪贴板</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">复制到剪贴板 (屏蔽敏感信息)</string>
-    <string name="settings_advanced_export_logs_copied_url">日志已上传，URL 已复制到剪贴板</string>
-    <string name="settings_advanced_export_logs_error_uploading">无法上传日志：%1$s</string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">确认</string>
     <string name="settings_advanced_connection_protocol_summary_jsonhttp">使用通过 HTTP 传输的 JSON 数据流来连接至服务器。该方式经过实战检验但可能消耗更多电量。</string>
     <string name="settings_advanced_connection_protocol_summary_ws">使用 WebSockets 连接到服务器。这是推荐的方法，但可能需要在你的代理中进行额外配置。</string>
@@ -252,7 +250,6 @@
 \n文件：下载%2$s失败</string>
     <string name="settings_backup_restore_backup_failed">备份失败：%1$s</string>
     <string name="settings_advanced_export_logs_copied_logs">日志已复制到剪贴板</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">上传并复制链接 (屏蔽敏感信息)</string>
     <string name="default_server_dialog_description">请输入你的服务器的 URL 以使用你自己的服务器作为订阅主题和发送消息的默认选项。</string>
     <string name="settings_general_users_prefs_user_not_used">未在任何主题使用</string>
     <string name="settings_general_dark_mode_entry_light">亮色模式</string>
@@ -266,13 +263,11 @@
     <string name="settings_advanced_connection_protocol_title">链接协议</string>
     <string name="settings_backup_restore_backup_successful">备份已创建</string>
     <string name="settings_advanced_record_logs_summary_enabled">正在记录日志 (最多 1000 个条目) 到设备 …</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">上传并复制链接</string>
-    <string name="settings_advanced_export_logs_uploading">正在上传日志…</string>
     <string name="settings_advanced_clear_logs_title">清除日志</string>
     <string name="settings_advanced_clear_logs_deleted_toast">日志已删除</string>
     <string name="settings_advanced_header">高级</string>
     <string name="settings_advanced_record_logs_summary_disabled">记录日志以便稍后分享调试故障。</string>
-    <string name="settings_advanced_export_logs_title">复制 / 上传日志</string>
+    <string name="settings_advanced_export_logs_title">复制日志</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">以下主题/域名已被替换为水果名称，您可以放心分享日志：
 \n
 \n%1$s

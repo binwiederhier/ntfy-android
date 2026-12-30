@@ -29,7 +29,7 @@
     <string name="settings_backup_restore_backup_failed">Помилка резервного копіювання: %1$s</string>
     <string name="settings_backup_restore_restore_title">Відновити з файлу</string>
     <string name="settings_advanced_header">Просунутий</string>
-    <string name="settings_advanced_export_logs_title">Копіювати/завантажувати журнали</string>
+    <string name="settings_advanced_export_logs_title">Копіювати журнали</string>
     <string name="settings_notifications_channel_prefs_title">Налаштування каналу</string>
     <string name="settings_notifications_channel_prefs_summary">Перевизначення режиму \"Не турбувати\" (DND), звуки тощо.</string>
     <string name="settings_notifications_auto_download_summary_smaller_than_x">Автоматичне завантаження вкладень до %1$s</string>
@@ -188,17 +188,14 @@
     <string name="settings_backup_restore_backup_successful">Резервну копію створено</string>
     <string name="settings_backup_restore_restore_summary">Імпортуйте конфігурацію, сповіщення та користувачів</string>
     <string name="settings_backup_restore_restore_successful">Відновлено успішно</string>
-    <string name="settings_advanced_export_logs_summary">Скопіюйте журнали в буфер обміну або завантажте на nopaste.net (належить автору ntfy). Імена хостів і теми можуть бути піддані цензурі, сповіщення – ніколи.</string>
+    <string name="settings_advanced_export_logs_summary">Скопіюйте журнали в буфер обміну. Імена хостів і теми можуть бути піддані цензурі, сповіщення – ніколи.</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">Копіювати в буфер обміну (цензуровано)</string>
     <string name="settings_advanced_export_logs_entry_copy_original">Копіювати в буфер обміну</string>
-    <string name="settings_advanced_export_logs_uploading">Завантаження журналу…</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">Ці теми/імена хостів було замінено назвами фруктів, тож ви можете ділитися журналом без хвилювань:
 \n
 \n%1$s
 \n
 \nПаролі очищаються, але не відображаються тут.</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Завантажте та скопіюйте посилання</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Завантажити та скопіювати посилання (цензуровано)</string>
     <string name="settings_advanced_export_logs_copied_logs">Журнали скопійовано в буфер обміну</string>
     <string name="settings_advanced_clear_logs_summary">Видаліть раніше записані журнали та почніть спочатку</string>
     <string name="settings_advanced_connection_protocol_summary_ws">Використовуйте WebSockets для підключення до сервера. Це рекомендований метод, але може знадобитися додаткова конфігурація вашого проксі.</string>
@@ -299,8 +296,6 @@
     <string name="settings_general_users_prefs_user_add">Додайте користувачів</string>
     <string name="settings_advanced_record_logs_summary_enabled">Реєстрація (до 1000 записів) на пристрої…</string>
     <string name="settings_advanced_record_logs_summary_disabled">Увімкніть ведення журналів, щоб пізніше ви могли поділитися журналами для діагностики проблем.</string>
-    <string name="settings_advanced_export_logs_copied_url">Журнали завантажено та URL-адресу скопійовано</string>
-    <string name="settings_advanced_export_logs_error_uploading">Не вдалося завантажити журнали: %1$s</string>
     <string name="settings_advanced_export_logs_scrub_dialog_empty">Не було відредаговано жодної теми/імена хостів. Може у вас немає підписки\?</string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">ОК</string>
     <string name="settings_advanced_clear_logs_title">Очистити журнали</string>

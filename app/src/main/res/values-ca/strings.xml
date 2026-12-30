@@ -211,8 +211,8 @@
     <string name="settings_advanced_broadcast_title">Publica missatges</string>
     <string name="settings_advanced_broadcast_summary_enabled">Les aplicacions poden rebre notificacions d\'entrada com a missatges</string>
     <string name="settings_advanced_record_logs_summary_enabled">Gravant (fins a 1000 entrades) al dispositiu…</string>
-    <string name="settings_advanced_export_logs_title">Copia/puja els registres</string>
-    <string name="settings_advanced_export_logs_summary">Copia els registres al porta-retalls, o puja\'ls a nopaste.net (propietat de l\'autor de ntfy). Els noms de host i els temes poden ser censurats, les notificacions mai.</string>
+    <string name="settings_advanced_export_logs_title">Copia els registres</string>
+    <string name="settings_advanced_export_logs_summary">Copia els registres al porta-retalls. Els noms de host i els temes poden ser censurats, les notificacions mai.</string>
     <string name="settings_advanced_export_logs_entry_copy_original">Copia al porta-retalls</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">Copia al porta-retalls (censurat)</string>
     <string name="detail_settings_notifications_dedicated_channels_summary_off">Usant configuració predeterminada (sons, sobreescriure No Molestar, etc.)</string>
@@ -247,13 +247,9 @@
     <string name="settings_advanced_unifiedpush_summary_disabled">ntfy no actuarà com a distribuidor de UnifiedPush</string>
     <string name="settings_advanced_record_logs_summary_disabled">Activa el registre per poder compartir-lo més endavant per resoldre problemes.</string>
     <string name="settings_advanced_clear_logs_title">Elimina els registres</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Puja i copia l\'enllaç (censurat)</string>
     <string name="settings_advanced_clear_logs_summary">Elimina els registres i torna a començar</string>
     <string name="settings_advanced_clear_logs_deleted_toast">Registres eliminats</string>
     <string name="settings_advanced_export_logs_copied_logs">Registres copiats al porta-retalls</string>
-    <string name="settings_advanced_export_logs_uploading">Pujant registre…</string>
-    <string name="settings_advanced_export_logs_copied_url">Registres pujats i URL copiada</string>
-    <string name="settings_advanced_export_logs_error_uploading">Ha fallat la pujada de registres: %1$s</string>
     <string name="settings_advanced_connection_protocol_summary_jsonhttp">Usa un flux JSON a través d\'HTTP per tal de connectar-te al servidor. Aquest mètode és robust, però pot consumir molta bateria.</string>
     <string name="settings_about_version_title">Versió</string>
     <string name="settings_advanced_connection_protocol_summary_ws">Usa WebSockets per connectar al servidor. Aquest és el mètode recomanat, però pot necessitar configuració addicional al teu proxy.</string>
@@ -325,7 +321,6 @@
     <string name="settings_advanced_connection_protocol_entry_jsonhttp">Flux JSON a través d\'HTTP</string>
     <string name="settings_advanced_connection_protocol_entry_ws">WebSockets</string>
     <string name="settings_about_header">Quant a</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Puja i copia l\'enllaç</string>
     <string name="user_dialog_button_delete">Elimina l\'usuari</string>
     <string name="common_button_save">Desa</string>
     <string name="common_button_next">Següent</string>

@@ -238,8 +238,6 @@
     <string name="settings_advanced_broadcast_summary_disabled">Les applications ne peuvent pas recevoir les notifications en tant que diffusions</string>
     <string name="settings_advanced_export_logs_entry_copy_original">Copier dans le presse-papier</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">Copier dans le presse-papier (censuré)</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Télécharger et copier le lien</string>
-    <string name="settings_advanced_export_logs_uploading">Téléchargement des journaux …</string>
     <string name="settings_advanced_record_logs_summary_enabled">Enregistrement (jusqu\'à 1 000 entrées) sur l\'appareil …</string>
     <string name="settings_advanced_record_logs_summary_disabled">Activez la journalisation afin de pouvoir partager les journaux plus tard pour diagnostiquer les problèmes.</string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">OK</string>
@@ -275,16 +273,13 @@
     <string name="settings_notifications_auto_delete_one_month">Après un mois</string>
     <string name="settings_general_users_prefs_user_add_title">Ajouter un nouvel utilisateur</string>
     <string name="settings_general_users_prefs_user_add_summary">Créer un nouvel utilisateur pour un nouveau serveur</string>
-    <string name="settings_advanced_export_logs_title">Copie/Téléchargement des journaux</string>
-    <string name="settings_advanced_export_logs_error_uploading">Échec du téléchargement des journaux : %1$s</string>
+    <string name="settings_advanced_export_logs_title">Copie des journaux</string>
     <string name="settings_advanced_clear_logs_summary">Supprimer les journaux enregistrés et recommencer</string>
     <string name="settings_notifications_priority_low">faible</string>
     <string name="settings_notifications_auto_download_50m">Si inférieur à 50 MB</string>
     <string name="settings_general_dark_mode_title">Mode sombre</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Télécharger et copier le lien (censuré)</string>
     <string name="settings_advanced_export_logs_copied_logs">Journaux copiés dans le presse-papier</string>
-    <string name="settings_advanced_export_logs_summary">Copier les journaux dans le presse-papier ou les télécharger sur nopaste.net (détenu par l\'auteur de ntfy). Les noms d\'hôtes et les sujets peuvent être censurés, les notifications ne le seront jamais.</string>
-    <string name="settings_advanced_export_logs_copied_url">Journaux téléchargés et URL copiée</string>
+    <string name="settings_advanced_export_logs_summary">Copier les journaux dans le presse-papier. Les noms d\'hôtes et les sujets peuvent être censurés, les notifications ne le seront jamais.</string>
     <string name="settings_advanced_connection_protocol_summary_jsonhttp">Utiliser un flux JSON en HTTP pour se connecter au serveur. Cette méthode est éprouvée, mais peut consommer plus de batterie.</string>
     <string name="settings_advanced_connection_protocol_summary_ws">Utiliser des WebSockets pour se connecter au serveur. Il s\'agit de la méthode recommandée, mais peut requérir une configuration supplémentaire de votre proxy.</string>
     <string name="settings_advanced_record_logs_title">Enregistrer les journaux</string>

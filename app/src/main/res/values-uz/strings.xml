@@ -210,13 +210,10 @@
     <string name="settings_advanced_broadcast_title">Xabarlarni uzatish</string>
     <string name="settings_advanced_broadcast_summary_enabled">Ilovalar kiruvchi bildirishnomalarni translyatsiya sifatida qabul qilishi mumkin</string>
     <string name="settings_advanced_unifiedpush_title">UnifiedPush-ni yoqing</string>
-    <string name="settings_advanced_export_logs_summary">Loglarni xotiraga nusxalash yoki nopaste.net saytiga yuklash (ntfy muallifiga tegishli). Xost nomlari va mavzular senzura qilinishi mumkin, bildirishnomalar hech qachon bo\'lmaydi.</string>
+    <string name="settings_advanced_export_logs_summary">Loglarni xotiraga nusxalash. Xost nomlari va mavzular senzura qilinishi mumkin, bildirishnomalar hech qachon bo\'lmaydi.</string>
     <string name="settings_advanced_export_logs_entry_copy_original">Xotiraga nusxalash</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">Xotiraga nusxalash (senzura qilib)</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Havolani yuklash va nusxalash</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Havolani yuklash va nusxalash (senzura qilib)</string>
     <string name="settings_advanced_export_logs_copied_logs">Loglar xotiraga nusxalandi</string>
-    <string name="settings_advanced_export_logs_uploading">Log yuklanmoqda…</string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">OK</string>
     <string name="settings_advanced_clear_logs_deleted_toast">Loglar o‘chirildi</string>
     <string name="settings_advanced_connection_protocol_title">Ulanish protokoli</string>
@@ -311,9 +308,7 @@
     <string name="detail_settings_appearance_display_name_message">Ushbu obuna uchun maxsus ko‘rsatiladigan nomni o‘rnating. Standart qoldirish uchun bo‘sh qoldiring (%1$s).</string>
     <string name="user_dialog_title_edit">Foydalanuvchini tahrirlash</string>
     <string name="user_dialog_description_add">Siz bu yerga foydalanuvchi qo‘shishingiz mumkin. Berilgan server uchun barcha mavzular ushbu foydalanuvchidan foydalanadi.</string>
-    <string name="settings_advanced_export_logs_title">Loglarni nusxalash/yuklash</string>
-    <string name="settings_advanced_export_logs_copied_url">Loglar yuklandi va URL manzilidan nusxa olindi</string>
-    <string name="settings_advanced_export_logs_error_uploading">Loglarni yuklab bo‘lmadi: %1$s</string>
+    <string name="settings_advanced_export_logs_title">Loglarni nusxalash</string>
     <string name="settings_advanced_clear_logs_title">Loglarni tozalash</string>
     <string name="detail_settings_appearance_display_name_title">Ko‘rsatiladigan ism</string>
     <string name="user_dialog_description_edit">Tanlangan foydalanuvchi uchun foydalanuvchi nomi/parolni tahrirlashingiz yoki uni o‘chirishingiz mumkin.</string>

@@ -263,9 +263,6 @@
     <string name="settings_advanced_broadcast_summary_enabled">As aplicações podem receber notificações como transmissões</string>
     <string name="settings_advanced_export_logs_entry_copy_original">Copiar para área de transferência</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">Copiar para área de transferência (censurado)</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Enviar e copiar ligação</string>
-    <string name="settings_advanced_export_logs_uploading">A enviar registos …</string>
-    <string name="settings_advanced_export_logs_copied_url">Registos enviados e URL copiado</string>
     <string name="settings_advanced_connection_protocol_summary_jsonhttp">Utilizar uma \"stream\" de JSON através de HTTP para se ligar ao servidor. Este método foi bem testado na pratica, mas pode consumir mais bateria.</string>
     <string name="settings_about_version_format">ntfy %1$s (%2$s)</string>
     <string name="detail_settings_notifications_instant_summary_off">As notificações são entregues utilizando o Firebase. A entrega pode atrasar, mas consome menos bateria.</string>
@@ -286,16 +283,14 @@
     <string name="settings_advanced_record_logs_summary_enabled">A registar (até 1000 entradas) no dispositivo …</string>
     <string name="settings_advanced_record_logs_summary_disabled">Ative os registos para os poder partilhar mais tarde e diagnosticar problemas.</string>
     <string name="settings_advanced_record_logs_title">Registos</string>
-    <string name="settings_advanced_export_logs_title">Copiar/enviar registos</string>
-    <string name="settings_advanced_export_logs_summary">Copie os registos para a área de transferência ou faça envie para nopaste.net (propriedade do autor do ntfy). \"Hostnames\" e tópicos podem ser censurados, as notificações não.</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Enviar e copiar ligação (censurado)</string>
+    <string name="settings_advanced_export_logs_title">Copiar registos</string>
+    <string name="settings_advanced_export_logs_summary">Copie os registos para a área de transferência. \"Hostnames\" e tópicos podem ser censurados, as notificações não.</string>
     <string name="settings_advanced_export_logs_copied_logs">Registos copiados para área de transferência</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">Esses tópicos/\"hostnames\" foram substituídos por nomes de frutas, portanto pode partilhar os registos sem se preocupar:
 \n
 \n%1$s
 \n
 \nAs palavras-passe são retiradas e não são listadas aqui.</string>
-    <string name="settings_advanced_export_logs_error_uploading">Não foi possível enviar os registos: %1$s</string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">OK</string>
     <string name="settings_advanced_export_logs_scrub_dialog_empty">Nenhum tópico/\"hostname\" foi editado. Talvez não tenha nenhuma subscrição\?</string>
     <string name="settings_advanced_clear_logs_title">Limpar registos</string>

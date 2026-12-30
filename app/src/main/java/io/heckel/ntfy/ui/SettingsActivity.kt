@@ -14,7 +14,6 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.Keep
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.ActivityCompat
@@ -26,7 +25,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.preference.*
 import androidx.preference.Preference.OnPreferenceClickListener
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.gson.Gson
 import io.heckel.ntfy.BuildConfig
 import io.heckel.ntfy.R
 import io.heckel.ntfy.backup.Backuper
@@ -39,7 +37,6 @@ import io.heckel.ntfy.up.Distributor
 import io.heckel.ntfy.util.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import okhttp3.RequestBody.Companion.toRequestBody
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -607,8 +604,6 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                 when (v) {
                     EXPORT_LOGS_COPY_ORIGINAL -> copyLogsToClipboard(scrub = false)
                     EXPORT_LOGS_COPY_SCRUBBED -> copyLogsToClipboard(scrub = true)
-                    EXPORT_LOGS_UPLOAD_ORIGINAL -> uploadLogsToNopaste(scrub = false)
-                    EXPORT_LOGS_UPLOAD_SCRUBBED -> uploadLogsToNopaste(scrub = true)
                 }
                 false
             }
@@ -841,62 +836,6 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
             }
         }
 
-        private fun uploadLogsToNopaste(scrub: Boolean) {
-            lifecycleScope.launch(Dispatchers.IO) {
-                Log.d(TAG, "Uploading log to $EXPORT_LOGS_UPLOAD_URL ...")
-                val context = context ?: return@launch
-                val log = Log.getFormatted(context, scrub = scrub)
-                if (log.length > EXPORT_LOGS_UPLOAD_NOTIFY_SIZE_THRESHOLD) {
-                    activity?.let { act ->
-                        act.runOnUiThread {
-                            Toast
-                                .makeText(context, getString(R.string.settings_advanced_export_logs_uploading), Toast.LENGTH_SHORT)
-                                .show()
-                        }
-                    }
-                }
-                val gson = Gson()
-                val request = HttpUtil.requestBuilder(EXPORT_LOGS_UPLOAD_URL)
-                    .put(log.toRequestBody())
-                    .build()
-                val client = HttpUtil.longCallClient(context, extractBaseUrl(EXPORT_LOGS_UPLOAD_URL))
-                try {
-                    client.newCall(request).execute().use { response ->
-                        if (!response.isSuccessful) {
-                            throw Exception("Unexpected response ${response.code}")
-                        }
-                        val body = response.body.string().trim()
-                        if (body.isEmpty()) throw Exception("Return body is empty")
-                        Log.d(TAG, "Logs uploaded successfully: $body")
-                        val resp = gson.fromJson(body, NopasteResponse::class.java)
-                        activity?.let { act ->
-                            act.runOnUiThread {
-                                val clipboard = context.getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-                                val clip = ClipData.newPlainText("logs URL", resp.url)
-                                clipboard.setPrimaryClip(clip)
-                                if (scrub) {
-                                    showScrubDialog(getString(R.string.settings_advanced_export_logs_copied_url))
-                                } else {
-                                    Toast
-                                        .makeText(context, getString(R.string.settings_advanced_export_logs_copied_url), Toast.LENGTH_LONG)
-                                        .show()
-                                }
-                            }
-                        }
-                    }
-                } catch (e: Exception) {
-                    Log.w(TAG, "Error uploading logs", e)
-                    activity?.let { act ->
-                        act.runOnUiThread {
-                            Toast
-                                .makeText(context, getString(R.string.settings_advanced_export_logs_error_uploading, e.message), Toast.LENGTH_LONG)
-                                .show()
-                        }
-                    }
-                }
-            }
-        }
-
         private fun showScrubDialog(title: String) {
             val scrubbed = Log.getScrubTerms()
             val scrubbedText = if (scrubbed.isNotEmpty()) {
@@ -952,9 +891,6 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
             exactAlarmsPref?.isVisible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                     && !isIgnoringBatteryOptimizations(context)
         }
-
-        @Keep
-        data class NopasteResponse(val url: String)
     }
 
     class UserSettingsFragment : BasePreferenceFragment() {
@@ -1207,9 +1143,5 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
         private const val BACKUP_SETTINGS_ONLY = "settings_only"
         private const val EXPORT_LOGS_COPY_ORIGINAL = "copy_original"
         private const val EXPORT_LOGS_COPY_SCRUBBED = "copy_scrubbed"
-        private const val EXPORT_LOGS_UPLOAD_ORIGINAL = "upload_original"
-        private const val EXPORT_LOGS_UPLOAD_SCRUBBED = "upload_scrubbed"
-        private const val EXPORT_LOGS_UPLOAD_URL = "https://nopaste.net/?f=json" // Run by binwiederhier; see https://github.com/binwiederhier/pcopy
-        private const val EXPORT_LOGS_UPLOAD_NOTIFY_SIZE_THRESHOLD = 100 * 1024 // Show "Uploading ..." if log larger than X
     }
 }

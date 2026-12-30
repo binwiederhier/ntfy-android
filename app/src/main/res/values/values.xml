@@ -207,14 +207,10 @@
     <string-array name="settings_advanced_export_logs_entries">
         <item>@string/settings_advanced_export_logs_entry_copy_original</item>
         <item>@string/settings_advanced_export_logs_entry_copy_scrubbed</item>
-        <item>@string/settings_advanced_export_logs_entry_upload_original</item>
-        <item>@string/settings_advanced_export_logs_entry_upload_scrubbed</item>
     </string-array>
     <string-array name="settings_advanced_export_logs_values">
         <item>copy_original</item>
         <item>copy_scrubbed</item>
-        <item>upload_original</item>
-        <item>upload_scrubbed</item>
     </string-array>
     <string-array name="settings_backup_restore_backup_entries">
         <item>@string/settings_backup_restore_backup_entry_everything</item>

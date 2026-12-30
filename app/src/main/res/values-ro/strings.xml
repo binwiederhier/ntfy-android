@@ -2,8 +2,7 @@
 <resources>
     <string name="settings_backup_restore_restore_successful">Restaurat cu succes</string>
     <string name="settings_advanced_record_logs_title">Înregistrează jurnale</string>
-    <string name="settings_advanced_export_logs_summary">Copiază jurnal în clipboard, sau uploadează pe nopaste.net (deținut de autorul ntfy). Numele gazdelor sau topicele pot fi cenzurate, notificările nu vor fi niciodată.</string>
-    <string name="settings_advanced_export_logs_error_uploading">Nu s-au putut încărca jurnalele: %1$s</string>
+    <string name="settings_advanced_export_logs_summary">Copiază jurnal în clipboard. Numele gazdelor sau topicele pot fi cenzurate, notificările nu vor fi niciodată.</string>
     <string name="settings_about_version_format">ntfy %1$s (%2$s)</string>
     <string name="settings_advanced_connection_protocol_entry_ws">WebSockets</string>
     <string name="detail_settings_notifications_instant_summary_on">Notificările sunt primite instantaneu. Necesită un serviciu în prim plan și consumă mai multă baterie.</string>
@@ -89,14 +88,10 @@
     <string name="settings_advanced_header">Avansat</string>
     <string name="settings_advanced_broadcast_title">Difuzați mesaje</string>
     <string name="settings_advanced_record_logs_summary_enabled">Se salvează (până la 1,000 de intrări) pe dispozitiv…</string>
-    <string name="settings_advanced_export_logs_title">Copiază/uploadează jurnale</string>
+    <string name="settings_advanced_export_logs_title">Copiază jurnale</string>
     <string name="settings_advanced_export_logs_entry_copy_original">Copiază în clipboard</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">Copiază în clipboard (cenzurat)</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Uploadează și copiază linkul</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Uploadează și copiază linkul (cenzurat)</string>
     <string name="settings_advanced_export_logs_copied_logs">Jurnale copiate în clipboard</string>
-    <string name="settings_advanced_export_logs_uploading">Încărcare jurnal …</string>
-    <string name="settings_advanced_export_logs_copied_url">Jurnal încărcat și URL copiat</string>
     <string name="settings_advanced_record_logs_summary_disabled">Activați înregistrarea în jurnal, astfel încât să puteți partaja jurnalele mai târziu pentru a diagnostica probleme.</string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">OK</string>
     <string name="settings_advanced_export_logs_scrub_dialog_empty">Niciun topic sau nume de gazde au fost redactate. Poate nu ai niciun abonament\?</string>
