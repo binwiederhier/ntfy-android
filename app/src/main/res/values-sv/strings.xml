@@ -158,7 +158,6 @@
     <string name="settings_notifications_insistent_max_priority_summary_enabled">Notiser med högsta prioritet fortsätter att avisera tills de avfärdas</string>
     <string name="settings_advanced_clear_logs_title">Rensa loggar</string>
     <string name="settings_backup_restore_backup_failed">Säkerhetskopieringen misslyckades: %1$s</string>
-    <string name="settings_advanced_export_logs_copied_url">Loggfilerna har laddats upp och URL:en har kopierats</string>
     <string name="detail_settings_notifications_dedicated_channels_summary_on">Använder anpassade inställningar för den här prenumerationen</string>
     <string name="detail_settings_notifications_dedicated_channels_title">Anpassade notisinställningar</string>
     <string name="detail_settings_notifications_dedicated_channels_summary_off">Använder standardinställningar (ljud, åsidosättning av Stör inte med mera)</string>
@@ -245,10 +244,9 @@
     <string name="settings_advanced_broadcast_title">Sänd meddelanden</string>
     <string name="settings_advanced_broadcast_summary_disabled">Appar kan inte ta emot meddelanden som sändningar</string>
     <string name="settings_advanced_broadcast_summary_enabled">Appar kan ta emot inkommande meddelanden som sändningar</string>
-    <string name="settings_advanced_export_logs_summary">Kopiera loggtext till urklipp, eller ladda upp till nopaste.net (ägs av skaparen av ntfy). Datornamn och ämnen kan censureras, meddelandetext censureras aldrig.</string>
+    <string name="settings_advanced_export_logs_summary">Kopiera loggtext till urklipp. Datornamn och ämnen kan censureras, meddelandetext censureras aldrig.</string>
     <string name="settings_advanced_export_logs_entry_copy_original">Kopiera till urklipp</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">Kopiera till urklipp (censurerat)</string>
-    <string name="settings_advanced_export_logs_error_uploading">Kunde inte ladda upp loggar:%1$s</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">Dessa ämnen/värdnamn ersattes med fruktnamn så att du kan dela loggen utan oro:\n\n%1$s\n\nLösenord har rensats, men visas inte här.</string>
     <string name="settings_advanced_export_logs_scrub_dialog_empty">Inga ämnen eller värdnamn har redigerats. Du kanske inte har några prenumerationer\?</string>
     <string name="settings_advanced_clear_logs_deleted_toast">Loggar raderade</string>
@@ -291,7 +289,7 @@
     <string name="settings_backup_restore_backup_entry_settings_only">Endast inställningar</string>
     <string name="settings_backup_restore_restore_summary">Importera konfiguration, notiser och användare</string>
     <string name="settings_backup_restore_restore_successful">Återställning slutförd</string>
-    <string name="settings_advanced_export_logs_title">Kopiera/ladda upp loggar</string>
+    <string name="settings_advanced_export_logs_title">Kopiera loggar</string>
     <string name="settings_backup_restore_restore_failed">Återställning misslyckades: %1$s</string>
     <string name="settings_advanced_header">Avancerat</string>
     <string name="settings_advanced_record_logs_title">Spara loggar</string>
@@ -300,10 +298,7 @@
     <string name="user_dialog_description_edit">Du kan redigera användarnamn/lösenord för den valda användaren eller ta bort den.</string>
     <string name="settings_advanced_record_logs_summary_enabled">Loggar (upp till 1 000 poster) till enhet …</string>
     <string name="settings_advanced_record_logs_summary_disabled">Aktivera loggning, så du kan dela loggar för felsökning.</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Ladda upp och kopiera länk</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Ladda upp och kopiera länk (censurerat)</string>
     <string name="settings_advanced_export_logs_copied_logs">Loggarna har kopierats till urklipp</string>
-    <string name="settings_advanced_export_logs_uploading">Laddar upp loggfil…</string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">OK</string>
     <string name="settings_advanced_connection_protocol_entry_ws">WebSockets</string>
     <string name="settings_about_header">Om</string>

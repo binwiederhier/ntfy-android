@@ -197,12 +197,7 @@
     <string name="settings_advanced_record_logs_summary_disabled">Aktiviere die Log-Aufzeichnung, um das Log später für die Fehlerdiagnose teilen zu können.</string>
     <string name="settings_advanced_export_logs_entry_copy_original">In die Zwischenablage kopieren</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">In die Zwischenablage kopieren (anonymisiert)</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Hochladen und Link kopieren</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Hochladen und Link kopieren (anonymisiert)</string>
     <string name="settings_advanced_export_logs_copied_logs">Logs in Zwischenablage kopiert</string>
-    <string name="settings_advanced_export_logs_uploading">Log wird hochgeladen …</string>
-    <string name="settings_advanced_export_logs_copied_url">Log hochgeladen und URL kopiert</string>
-    <string name="settings_advanced_export_logs_error_uploading">Konnte Log nicht hochladen: %1$s</string>
     <string name="settings_advanced_export_logs_scrub_dialog_empty">Es wurden keine Themen/Servernamen anonymisiert. Vielleicht hast Du keine Abos\?</string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">OK</string>
     <string name="settings_advanced_clear_logs_title">Logs löschen</string>
@@ -290,8 +285,8 @@
     <string name="settings_backup_restore_backup_entry_settings_only">Nur Einstellungen</string>
     <string name="settings_backup_restore_backup_successful">Sicherung erstellt</string>
     <string name="settings_backup_restore_backup_failed">Sicherung fehlgeschlagen: %1$s</string>
-    <string name="settings_advanced_export_logs_title">Logs kopieren/hochladen</string>
-    <string name="settings_advanced_export_logs_summary">Logs in die Zwischenablage kopieren oder auf nopaste.net hochladen (betrieben vom ntfy-Autor). Servernamen und Themen können anonymisiert werden, Benachrichtigungen jedoch nicht.</string>
+    <string name="settings_advanced_export_logs_title">Logs kopieren</string>
+    <string name="settings_advanced_export_logs_summary">Logs in die Zwischenablage kopieren. Servernamen und Themen können anonymisiert werden, Benachrichtigungen jedoch nicht.</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">Die folgenden Themen/Servernamen wurden durch Obstnamen ersetzt, sodass Du die Log-Datei bedenkenlos teilen kannst:
 \n
 \n%1$s

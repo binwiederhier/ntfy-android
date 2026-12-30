@@ -226,7 +226,7 @@
     <string name="settings_notifications_auto_delete_summary_three_months">Автоматически удалять уведомления через 3 месяца</string>
     <string name="settings_advanced_broadcast_summary_enabled">Приложения могут получать входящие уведомления как вещания</string>
     <string name="settings_advanced_record_logs_summary_enabled">Журналирование (макс. 1000 записей) на устройство …</string>
-    <string name="settings_advanced_export_logs_summary">Скопировать журналы в буфер обмена, или загрузить на nopaste.net (под управлением разработчика ntfy). Доменные имена и темы можно скрыть, уведомления - нет.</string>
+    <string name="settings_advanced_export_logs_summary">Скопировать журналы в буфер обмена. Доменные имена и темы можно скрыть, уведомления - нет.</string>
     <string name="settings_advanced_export_logs_entry_copy_original">Скопировать в буфер обмена</string>
     <string name="user_dialog_username_hint">Имя пользователя</string>
     <string name="common_button_save">Сохранить</string>
@@ -237,9 +237,6 @@
     <string name="settings_general_users_prefs_user_not_used">Не использован в каких-либо темах</string>
     <string name="settings_general_users_prefs_user_used_by_one">Использован темой %1$s</string>
     <string name="settings_advanced_export_logs_copied_logs">Журналы скопированы в буфер обмена</string>
-    <string name="settings_advanced_export_logs_uploading">Загрузка журнала…</string>
-    <string name="settings_advanced_export_logs_copied_url">Журналы загружены, и URL скопирован</string>
-    <string name="settings_advanced_export_logs_error_uploading">Не удалось загрузить журналы: %1$s</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">Следующие темы/доменные имена были заменены названиями фруктов, так что вы можете поделиться журналом без беспокойства:
 \n
 \n%1$s
@@ -287,10 +284,8 @@
     <string name="settings_advanced_broadcast_summary_disabled">Приложения не могут получать уведомления как вещания</string>
     <string name="settings_advanced_record_logs_title">Записывать журналы</string>
     <string name="settings_advanced_record_logs_summary_disabled">Включить журналирование, чтобы вы могли поделиться журналами позже для диагностики неполадок.</string>
-    <string name="settings_advanced_export_logs_title">Скопировать/загрузить журналы</string>
+    <string name="settings_advanced_export_logs_title">Скопировать журналы</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">Скопировать в буфер обмена (с цензурой)</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Загрузить и скопировать ссылку</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Загрузить и скопировать ссылку (с цензурой)</string>
     <string name="user_dialog_description_edit">Вы можете изменить имя или пароль выбранного пользователя, или удалить его.</string>
     <string name="common_service_url">Базовый URL службы</string>
     <string name="user_dialog_password_hint_add">Пароль</string>

@@ -175,9 +175,7 @@
     <string name="settings_backup_restore_restore_title">שחזור מקובץ</string>
     <string name="settings_backup_restore_restore_failed">השחזור נכשל: %1$s</string>
     <string name="settings_advanced_header">מתקדם</string>
-    <string name="settings_advanced_export_logs_copied_url">היומנים הועלו והכתובת הועתקה</string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">אישור</string>
-    <string name="settings_advanced_export_logs_error_uploading">לא ניתן להעלות יומנים: %1$s</string>
     <string name="settings_advanced_clear_logs_title">פינוי יומנים</string>
     <string name="detail_settings_appearance_header">מראה</string>
     <string name="detail_settings_appearance_icon_set_title">סמל מינוי</string>
@@ -212,9 +210,7 @@
     <string name="settings_notifications_auto_delete_title">מחיקת התראות</string>
     <string name="settings_notifications_auto_delete_one_week">לאחר שבוע</string>
     <string name="settings_advanced_connection_protocol_title">פרוטוקול חיבור</string>
-    <string name="settings_advanced_export_logs_title">העתקת/העלאת יומנים</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">להעלות ולהעתיק קישור</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">להעלות ולהעתיק קישור (מצונזר)</string>
+    <string name="settings_advanced_export_logs_title">העתקת יומנים</string>
     <string name="detail_settings_appearance_icon_set_summary">נא להגדיר סמל שיוצג בהתראות</string>
     <string name="detail_settings_appearance_icon_remove_summary">סמל שמוצג בהתראות לנושא הזה</string>
     <string name="add_dialog_instant_delivery_description">מוודא שהודעות נמסרות מיידית, אפילו אם המכשיר לא פעיל.</string>
@@ -292,7 +288,6 @@
     <string name="detail_item_download_info_download_failed_expired">ההורדה נכשלה, תוקף הקישור פג</string>
     <string name="detail_menu_notifications_enabled">התראות פעילות</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">העתקה ללוח הגזירים (מצונזר)</string>
-    <string name="settings_advanced_export_logs_uploading">היומן נשלח…</string>
     <string name="settings_advanced_clear_logs_deleted_toast">יומנים נמחקו</string>
     <string name="detail_settings_notifications_open_channels_title">הגדרות תצורת התראות</string>
     <string name="detail_settings_notifications_insistent_max_priority_list_item_disabled">להודיע רק פעם אחת</string>
@@ -317,7 +312,7 @@
     <string name="detail_settings_notifications_instant_summary_on">הודעות נמסרות מיידית. דורש שירות חזית וצורך יותר סוללה.</string>
     <string name="settings_advanced_clear_logs_summary">מחיקת יומנים שתועדו בעבר ולהתחיל מחדש</string>
     <string name="settings_advanced_record_logs_summary_disabled">הפעלת תיעוד כדי לאפשר לך לשתף יומנים לאחר מכן לניתוח תקלות.</string>
-    <string name="settings_advanced_export_logs_summary">העתקת יומנים ללוח הגזירים או העלאתם ל־nopaste.net (בבעלות יוצר ntfy). אפשר לצנזר שמות מארחים ונושאים, התראות לא תצונזרנה אף פעם.</string>
+    <string name="settings_advanced_export_logs_summary">העתקת יומנים ללוח הגזירים. אפשר לצנזר שמות מארחים ונושאים, התראות לא תצונזרנה אף פעם.</string>
     <string name="settings_advanced_unifiedpush_summary_disabled">ntfy לא יתנהג כמו מפיץ UnifiedPush</string>
     <string name="settings_notifications_insistent_max_priority_summary_disabled">עדיפות מרבית להתראות חד־פעמיות</string>
     <string name="detail_settings_global_setting_title">להשתמש בהגדרות הכלליות</string>

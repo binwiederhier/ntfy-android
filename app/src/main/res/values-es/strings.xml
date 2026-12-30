@@ -184,7 +184,7 @@
     <string name="settings_advanced_record_logs_title">Guardar registros (logs)</string>
     <string name="settings_advanced_record_logs_summary_enabled">Almacenando (hasta 1,000 entradas) en el dispositivo …</string>
     <string name="settings_advanced_record_logs_summary_disabled">Active la grabación de registros para poder compartirlos más tarde y diagnosticar problemas.</string>
-    <string name="settings_advanced_export_logs_title">Copiar/subir registros</string>
+    <string name="settings_advanced_export_logs_title">Copiar registros</string>
     <string name="settings_advanced_export_logs_entry_copy_original">Copiar al portapapeles</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">Copiar al portapapeles (censurados)</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">Los tópicos y nombres de host fueron reemplazados con nombres de frutas, para que pueda compartir el registro sin preocupaciones:
@@ -192,12 +192,7 @@
 \n%1$s
 \n
 \nLas contraseñas se borran pero no aparecen aquí.</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Subir y copiar el enlace</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Subir y copiar enlace (censurado)</string>
     <string name="settings_advanced_export_logs_copied_logs">Registros copiados al portapapeles</string>
-    <string name="settings_advanced_export_logs_uploading">Subiendo el registro …</string>
-    <string name="settings_advanced_export_logs_copied_url">Registros subidos y URL copiada</string>
-    <string name="settings_advanced_export_logs_error_uploading">No se pudo subir los registros: %1$s</string>
     <string name="settings_advanced_export_logs_scrub_dialog_empty">No se han censurado los tópicos ni nombres de host. ¿Quizá no tiene ninguna suscripción\?</string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">OK</string>
     <string name="settings_advanced_clear_logs_title">Borrar registros</string>
@@ -239,7 +234,7 @@
     <string name="detail_delete_dialog_cancel">Cancelar</string>
     <string name="detail_test_message">Esta es una notificación de prueba de la aplicación ntfy para Android. Tiene un nivel %1$d de prioridad. Si envía otra, puede tener un aspecto diferente.</string>
     <string name="detail_test_message_error_unauthorized_anon">No se pudo enviar el mensaje: No se permite la publicación anónima.</string>
-    <string name="settings_advanced_export_logs_summary">Copiar los registros al portapapeles o súbalos a nopaste.net (propiedad del autor de ntfy). Los nombres de host y los tópicos pueden ser censurados, las notificaciones nunca lo serán.</string>
+    <string name="settings_advanced_export_logs_summary">Copiar los registros al portapapeles. Los nombres de host y los tópicos pueden ser censurados, las notificaciones nunca lo serán.</string>
     <string name="settings_general_users_prefs_user_used_by_one">Utilizado por el tópico %1$s</string>
     <string name="settings_general_users_prefs_user_not_used">No utilizado por ningún tópico</string>
     <string name="share_topic_title">Compartir con</string>
