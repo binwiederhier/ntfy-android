@@ -452,8 +452,9 @@ class DetailAdapter(private val activity: Activity, private val lifecycleScope: 
                 val resolver = context.contentResolver
                 val values = ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, attachment.name)
-                    if (attachment.type != null) {
-                        put(MediaStore.MediaColumns.MIME_TYPE, attachment.type)
+                    val mimeType = mimeTypeForSavedFile(attachment.name, attachment.type)
+                    if (mimeType != null) {
+                        put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
                     }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                         put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)

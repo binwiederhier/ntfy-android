@@ -195,7 +195,7 @@
     <string name="add_dialog_button_back">Indietro</string>
     <string name="detail_no_notifications_text">Non hai ancora ricevuto notifiche su questo argomento.</string>
     <string name="detail_item_menu_open">Apri file</string>
-    <string name="detail_how_to_example"><![CDATA[" Esempio (tramite curl):<br><tt>$ curl -d \"Hi\" %1$s</tt> "]]></string>
+    <string name="detail_how_to_example"><![CDATA[" Esempio (tramite curl):<br><tt>$ curl -d \"Ciao\" %1$s</tt> "]]></string>
     <string name="detail_instant_delivery_disabled">Consegna istantanea disattivata</string>
     <string name="detail_item_menu_delete">Elimina file</string>
     <string name="detail_item_menu_save_file">Salva il file</string>

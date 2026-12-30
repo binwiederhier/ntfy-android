@@ -106,11 +106,11 @@ class DeviceRegistrarTest {
     }
 
     @Test
-    fun receivedCountsOlderThanADayAreDropped() {
+    fun receivedCountsOlderThanThreeDaysAreDropped() {
         val hours = DeviceRegistrar.countReceived(emptyList(), ReceivedVia.TOPIC, now)
-        assertEquals(Received(1, 0), DeviceRegistrar.sumReceived(hours, now + 23 * hour))
-        assertEquals(Received(0, 0), DeviceRegistrar.sumReceived(hours, now + 24 * hour))
-        assertEquals(listOf(ReceivedHour(hour = (now + 24 * hour) / hour, device = 1)), DeviceRegistrar.countReceived(hours, ReceivedVia.DEVICE, now + 24 * hour))
+        assertEquals(Received(1, 0), DeviceRegistrar.sumReceived(hours, now + 71 * hour))
+        assertEquals(Received(0, 0), DeviceRegistrar.sumReceived(hours, now + 72 * hour))
+        assertEquals(listOf(ReceivedHour(hour = (now + 72 * hour) / hour, device = 1)), DeviceRegistrar.countReceived(hours, ReceivedVia.DEVICE, now + 72 * hour))
     }
 
     @Test

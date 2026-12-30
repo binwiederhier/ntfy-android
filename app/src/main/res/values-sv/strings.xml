@@ -490,4 +490,14 @@
     <string name="connection_alert_snoozed_toast">Varningen om bruten anslutning sköts upp i %1$dh</string>
     <string name="channel_subscriber_notification_no_network_title">Väntar på nätverk</string>
     <string name="channel_subscriber_notification_no_network_text">Aviseringarna återupptas när wifi eller mobildata är tillgängligt</string>
+    <string name="detail_action_mode_menu_select_all">Välj alla</string>
+    <string name="settings_advanced_firebase_delivery_title">Firebase-leverans</string>
+    <string name="settings_advanced_firebase_delivery_summary_auto">Låt servern välja hur Firebase levererar aviseringar till den här enheten</string>
+    <string name="settings_advanced_firebase_delivery_summary_topic">Få aviseringar via Firebase-ämnen, oavsett vad servern säger. Prova detta om aviseringar saknas.</string>
+    <string name="settings_advanced_firebase_delivery_summary_device">Få aviseringar som skickas direkt till den här enheten istället för via Firebase-ämnen, oavsett vad servern säger</string>
+    <string name="settings_advanced_firebase_delivery_entry_auto">Automatisk (rekommenderas)</string>
+    <string name="settings_advanced_firebase_delivery_entry_topic">Firebase-ämnen</string>
+    <string name="settings_advanced_firebase_delivery_entry_device">Direkt till den här enheten</string>
+    <string name="settings_about_support_id_title">Support ID</string>
+    <string name="settings_about_support_id_not_registered">Inte registrerad ännu</string>
 </resources>

@@ -409,7 +409,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
         private const val WORK_NAME_REFRESH = "NtfyDeviceRegistrationRefresh"
         private const val HOUR_MILLIS = 3600 * 1000L
         private const val RESUBSCRIBE_INTERVAL_MILLIS = 30 * 24 * HOUR_MILLIS
-        private const val RECEIVED_WINDOW_HOURS = 24
+        private const val RECEIVED_WINDOW_HOURS = 72
         private const val SUPPORT_ID_LENGTH = 8 // Same prefix as the server logs (maskSecret)
 
         // 4xx worth retrying as is; any other 4xx fails the same way every time
@@ -475,7 +475,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
                 .build()
         }
 
-        /** Adds one message to the current hour, and drops hours that fell out of the last 24. */
+        /** Adds one message to the current hour, and drops hours that fell out of the last 72. */
         fun countReceived(hours: List<ReceivedHour>, via: ReceivedVia, now: Long): List<ReceivedHour> {
             val currentHour = now / HOUR_MILLIS
             val kept = hours.filter { it.hour > currentHour - RECEIVED_WINDOW_HOURS && it.hour != currentHour }
@@ -487,7 +487,7 @@ class DeviceRegistrar private constructor(private val context: Context) {
             return kept + updated
         }
 
-        /** Sums the hours within the last 24, for the registration. */
+        /** Sums the hours within the last 72, for the registration. */
         fun sumReceived(hours: List<ReceivedHour>, now: Long): Received {
             val recent = hours.filter { it.hour > now / HOUR_MILLIS - RECEIVED_WINDOW_HOURS }
             return Received(
