@@ -1,3 +1,6 @@
 Bug fixes + maintenance:
 * Shrink and optimize the app with R8, which makes the download about half as large (ntfy-android#228)
 * Fix ForegroundServiceDidNotStartInTimeException crash when battery usage is set to "Restricted" (ntfy#1520)
+* Fix duplicate notifications when the same message is processed twice at the same time (ntfy-android#190, thanks to @Ben-Daming for the contribution)
+* Fix saved attachments losing their file extension when a file with the same name exists, e.g. "doc.pdf (1)" instead of "doc (1).pdf" (#1854, ntfy-android#227, thanks to @karljuhlthefool for reporting, and @happyx94 for the contribution)
+* Fix broken URLs and mismatched users, headers and certificates when a server URL is entered with a trailing slash (ntfy-android#106, ntfy-android#199, thanks to @mbethke for reporting, and @dastratman for the contribution)
