@@ -62,7 +62,7 @@ class NotificationParser {
             timestamp = message.time,
             sequenceId = sequenceId,
             title = message.title ?: "",
-            message = message.message ?: "",
+            message = (message.message ?: "").take(MESSAGE_MAX_LENGTH),
             contentType = message.contentType ?: "",
             encoding = message.encoding ?: "",
             priority = toPriority(message.priority),
@@ -105,4 +105,10 @@ class NotificationParser {
     }
 
     data class NotificationWithTopic(val topic: String, val notification: Notification)
+
+    companion object {
+        // Self-hosted servers allow messages up to 5 MB. Much longer than this, a message no longer fits into the
+        // broadcast (1 MB Binder limit) or into a database row Android can read (2 MB CursorWindow), see ntfy#2424.
+        const val MESSAGE_MAX_LENGTH = 64 * 1024 // Characters
+    }
 }
