@@ -93,6 +93,8 @@
 
                 </com.google.android.material.textfield.TextInputLayout>
 
+                <!-- The negative margins make this overlap the topic field, which puts it first
+                     in TalkBack order. Keep it after the topic field. -->
                 <CheckBox
                     android:id="@+id/add_dialog_subscribe_use_another_server_checkbox"
                     android:text="@string/add_dialog_use_another_server"
