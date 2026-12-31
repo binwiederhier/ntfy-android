@@ -23,6 +23,7 @@
             android:paddingStart="0dp"
             android:paddingEnd="12dp"
             app:navigationIcon="@drawable/ic_close_white_24dp"
+            app:navigationContentDescription="@string/common_button_close"
             app:navigationIconTint="?attr/colorOnSurface"
             app:title="@string/trusted_certificate_dialog_title"
             app:titleTextColor="?attr/colorOnSurface"

@@ -459,6 +459,7 @@ class AddFragment : DialogFragment(), TrustedCertificateFragment.TrustedCertific
         resetSubscribeView()
         toolbar.setTitle(R.string.add_dialog_title)
         actionMenuItem.setTitle(R.string.add_dialog_button_subscribe)
+        toolbar.setNavigationContentDescription(R.string.common_button_close)
         toolbar.setNavigationOnClickListener {
             dismiss()
         }
@@ -475,6 +476,7 @@ class AddFragment : DialogFragment(), TrustedCertificateFragment.TrustedCertific
         loginProgress.visibility = View.INVISIBLE
         toolbar.setTitle(R.string.add_dialog_login_title)
         actionMenuItem.setTitle(R.string.add_dialog_button_login)
+        toolbar.setNavigationContentDescription(R.string.common_button_back)
         toolbar.setNavigationOnClickListener {
             showSubscribeView()
         }

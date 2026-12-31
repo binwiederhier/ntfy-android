@@ -188,12 +188,14 @@ class ClientCertificateFragment : DialogFragment() {
     private fun setupAddMode() {
         toolbar.setTitle(R.string.client_certificate_dialog_title_add)
         toolbar.setNavigationIcon(R.drawable.ic_close_white_24dp)
+        toolbar.setNavigationContentDescription(R.string.common_button_close)
         showPage1()
     }
 
     private fun setupViewMode() {
         toolbar.setTitle(R.string.client_certificate_dialog_title)
         toolbar.setNavigationIcon(R.drawable.ic_close_white_24dp)
+        toolbar.setNavigationContentDescription(R.string.common_button_close)
         page1Layout.isVisible = false
         page2Layout.isVisible = true
         nextMenuItem.isVisible = false
@@ -235,6 +237,7 @@ class ClientCertificateFragment : DialogFragment() {
         page1Layout.isVisible = true
         page2Layout.isVisible = false
         toolbar.setNavigationIcon(R.drawable.ic_close_white_24dp)
+        toolbar.setNavigationContentDescription(R.string.common_button_close)
         nextMenuItem.isVisible = true
         saveMenuItem.isVisible = false
         deleteMenuItem.isVisible = false
@@ -246,6 +249,7 @@ class ClientCertificateFragment : DialogFragment() {
         page1Layout.isVisible = false
         page2Layout.isVisible = true
         toolbar.setNavigationIcon(R.drawable.ic_arrow_back_white_24dp)
+        toolbar.setNavigationContentDescription(R.string.common_button_back)
         nextMenuItem.isVisible = false
         saveMenuItem.isVisible = true
         deleteMenuItem.isVisible = false

@@ -202,6 +202,7 @@ class TrustedCertificateFragment : DialogFragment() {
         // Go directly to page 2 with details and security warning
         toolbar.setTitle(R.string.trusted_certificate_dialog_title_unknown)
         toolbar.setNavigationIcon(R.drawable.ic_close_white_24dp)
+        toolbar.setNavigationContentDescription(R.string.common_button_close)
         page1Layout.isVisible = false
         page2Layout.isVisible = true
         nextMenuItem.isVisible = false
@@ -221,12 +222,14 @@ class TrustedCertificateFragment : DialogFragment() {
     private fun setupAddMode() {
         toolbar.setTitle(R.string.trusted_certificate_dialog_title_add)
         toolbar.setNavigationIcon(R.drawable.ic_close_white_24dp)
+        toolbar.setNavigationContentDescription(R.string.common_button_close)
         showPage1()
     }
 
     private fun setupViewMode() {
         toolbar.setTitle(R.string.trusted_certificate_dialog_title)
         toolbar.setNavigationIcon(R.drawable.ic_close_white_24dp)
+        toolbar.setNavigationContentDescription(R.string.common_button_close)
         page1Layout.isVisible = false
         page2Layout.isVisible = true
         nextMenuItem.isVisible = false
@@ -267,6 +270,7 @@ class TrustedCertificateFragment : DialogFragment() {
         page1Layout.isVisible = true
         page2Layout.isVisible = false
         toolbar.setNavigationIcon(R.drawable.ic_close_white_24dp)
+        toolbar.setNavigationContentDescription(R.string.common_button_close)
         nextMenuItem.isVisible = true
         trustMenuItem.isVisible = false
         deleteMenuItem.isVisible = false
@@ -278,6 +282,7 @@ class TrustedCertificateFragment : DialogFragment() {
         page1Layout.isVisible = false
         page2Layout.isVisible = true
         toolbar.setNavigationIcon(R.drawable.ic_arrow_back_white_24dp)
+        toolbar.setNavigationContentDescription(R.string.common_button_back)
         nextMenuItem.isVisible = false
         trustMenuItem.isVisible = true
         deleteMenuItem.isVisible = false
