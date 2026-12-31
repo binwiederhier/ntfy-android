@@ -223,6 +223,7 @@
     <string name="detail_menu_search_hint">Search in notifications</string>
 
     <!-- Detail activity: Action mode -->
+    <string name="detail_action_mode_menu_select_all">Select all</string>
     <string name="detail_action_mode_menu_delete">Delete</string>
     <string name="detail_action_mode_delete_dialog_message">
         Delete the selected notification(s) permanently?
@@ -440,6 +441,13 @@
     <string name="settings_advanced_unifiedpush_title">Enable UnifiedPush</string>
     <string name="settings_advanced_unifiedpush_summary_enabled">ntfy will act as a UnifiedPush distributor</string>
     <string name="settings_advanced_unifiedpush_summary_disabled">ntfy will not act as a UnifiedPush distributor</string>
+    <string name="settings_advanced_firebase_delivery_title">Firebase delivery</string>
+    <string name="settings_advanced_firebase_delivery_summary_auto">Let the server choose how Firebase delivers notifications to this device</string>
+    <string name="settings_advanced_firebase_delivery_summary_topic">Receive notifications through Firebase topics, whatever the server says. Try this if notifications are missing.</string>
+    <string name="settings_advanced_firebase_delivery_summary_device">Receive notifications sent to this device directly instead of through Firebase topics, whatever the server says</string>
+    <string name="settings_advanced_firebase_delivery_entry_auto">Automatic (recommended)</string>
+    <string name="settings_advanced_firebase_delivery_entry_topic">Firebase topics</string>
+    <string name="settings_advanced_firebase_delivery_entry_device">Directly to this device</string>
     <string name="settings_advanced_custom_headers_title">Custom headers</string>
     <string name="settings_advanced_custom_headers_summary">Define custom HTTP headers that will be sent along with every request, e.g. if your ntfy server is behind an authenticated proxy or tunnel.</string>
     <string name="settings_advanced_custom_headers_prefs_header_add">Add header</string>
@@ -448,16 +456,11 @@
     <string name="settings_advanced_record_logs_title">Record logs</string>
     <string name="settings_advanced_record_logs_summary_enabled">Logging (up to 1,000 entries) to device …</string>
     <string name="settings_advanced_record_logs_summary_disabled">Turn on logging, so you can share logs later to diagnose issues.</string>
-    <string name="settings_advanced_export_logs_title">Copy/upload logs</string>
-    <string name="settings_advanced_export_logs_summary">Copy logs to the clipboard, or upload to nopaste.net (owned by the ntfy author). Hostnames and topics can be censored, notifications will never be.</string>
+    <string name="settings_advanced_export_logs_title">Copy logs</string>
+    <string name="settings_advanced_export_logs_summary">Copy logs to the clipboard. Hostnames and topics can be censored, notifications will never be.</string>
     <string name="settings_advanced_export_logs_entry_copy_original">Copy to clipboard</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">Copy to clipboard (censored)</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Upload and copy link</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Upload and copy link (censored)</string>
     <string name="settings_advanced_export_logs_copied_logs">Logs copied to clipboard</string>
-    <string name="settings_advanced_export_logs_uploading">Uploading log …</string>
-    <string name="settings_advanced_export_logs_copied_url">Logs uploaded and URL copied</string>
-    <string name="settings_advanced_export_logs_error_uploading">Could not upload logs: %1$s</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">These topics/hostnames were replaced with fruit names, so you can share the log without worry:\n\n%1$s\n\nPasswords are scrubbed, but not listed here.</string>
     <string name="settings_advanced_export_logs_scrub_dialog_empty">No topics/hostnames were redacted. Maybe you don\'t have any subscriptions?</string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">OK</string>
@@ -487,6 +490,8 @@
     <string name="settings_advanced_certificates_error_invalid_cert">Invalid certificate file</string>
     <string name="settings_advanced_certificates_error_invalid_p12">Invalid PKCS#12 file</string>
     <string name="settings_about_header">About</string>
+    <string name="settings_about_support_id_title">Support ID</string>
+    <string name="settings_about_support_id_not_registered">Not registered yet</string>
     <string name="settings_about_version_title">Version</string>
     <string name="settings_about_version_format">ntfy %1$s (%2$s)</string>
 

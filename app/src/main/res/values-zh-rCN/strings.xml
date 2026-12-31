@@ -18,7 +18,7 @@
     <string name="main_action_mode_delete_dialog_cancel">取消</string>
     <string name="main_item_status_reconnecting">正在重新连接……</string>
     <string name="main_item_date_yesterday">昨天</string>
-    <string name="main_item_status_unified_push">%1$s（統一推送）</string>
+    <string name="main_item_status_unified_push">%1$s（统一推送）</string>
     <string name="main_how_to_link">详细的说明请见 ntfy.sh 和帮助文档。</string>
     <string name="main_unified_push_toast">此通知由 %1$s 通过 UnifiedPush 管理</string>
     <string name="main_banner_battery_text">请关闭对本应用的电量优化以避免通知推送问题。</string>
@@ -233,16 +233,16 @@
     <string name="settings_advanced_broadcast_summary_enabled">允许应用以广播的形式收到通知</string>
     <string name="settings_advanced_broadcast_summary_disabled">禁止应用以广播的形式收到通知</string>
     <string name="settings_advanced_record_logs_title">记录日志</string>
-    <string name="settings_advanced_export_logs_summary">复制日志到剪贴板，或上传到 nopaste.net (由 ntfy 作者所有)。域名和主题可以被屏蔽，但通知本身不会。</string>
+    <string name="settings_advanced_export_logs_summary">复制日志到剪贴板。域名和主题可以被屏蔽，但通知本身不会。</string>
     <string name="settings_advanced_export_logs_entry_copy_original">复制到剪贴板</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">复制到剪贴板 (屏蔽敏感信息)</string>
-    <string name="settings_advanced_export_logs_copied_url">日志已上传，URL 已复制到剪贴板</string>
-    <string name="settings_advanced_export_logs_error_uploading">无法上传日志：%1$s</string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">确认</string>
     <string name="settings_advanced_connection_protocol_summary_jsonhttp">使用通过 HTTP 传输的 JSON 数据流来连接至服务器。该方式经过实战检验但可能消耗更多电量。</string>
     <string name="settings_advanced_connection_protocol_summary_ws">使用 WebSockets 连接到服务器。这是推荐的方法，但可能需要在你的代理中进行额外配置。</string>
     <string name="settings_advanced_connection_protocol_entry_jsonhttp">HTTP 传输的 JSON 数据流</string>
     <string name="settings_about_header">关于</string>
+    <string name="settings_about_support_id_title">技术支持 ID</string>
+    <string name="settings_about_support_id_not_registered">尚未注册</string>
     <string name="notification_popup_file_downloading">下载中 %1$s, %2$d%%
 \n%3$s</string>
     <string name="settings_notifications_header">通知</string>
@@ -250,7 +250,6 @@
 \n文件：下载%2$s失败</string>
     <string name="settings_backup_restore_backup_failed">备份失败：%1$s</string>
     <string name="settings_advanced_export_logs_copied_logs">日志已复制到剪贴板</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">上传并复制链接 (屏蔽敏感信息)</string>
     <string name="default_server_dialog_description">请输入你的服务器的 URL 以使用你自己的服务器作为订阅主题和发送消息的默认选项。</string>
     <string name="settings_general_users_prefs_user_not_used">未在任何主题使用</string>
     <string name="settings_general_dark_mode_entry_light">亮色模式</string>
@@ -264,13 +263,11 @@
     <string name="settings_advanced_connection_protocol_title">链接协议</string>
     <string name="settings_backup_restore_backup_successful">备份已创建</string>
     <string name="settings_advanced_record_logs_summary_enabled">正在记录日志 (最多 1000 个条目) 到设备 …</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">上传并复制链接</string>
-    <string name="settings_advanced_export_logs_uploading">正在上传日志…</string>
     <string name="settings_advanced_clear_logs_title">清除日志</string>
     <string name="settings_advanced_clear_logs_deleted_toast">日志已删除</string>
     <string name="settings_advanced_header">高级</string>
     <string name="settings_advanced_record_logs_summary_disabled">记录日志以便稍后分享调试故障。</string>
-    <string name="settings_advanced_export_logs_title">复制 / 上传日志</string>
+    <string name="settings_advanced_export_logs_title">复制日志</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">以下主题/域名已被替换为水果名称，您可以放心分享日志：
 \n
 \n%1$s
@@ -335,6 +332,13 @@
     <string name="settings_notifications_insistent_max_priority_summary_disabled">最高优先级通知，但只提醒一次</string>
     <string name="detail_settings_notifications_open_channels_title">配置通知设置</string>
     <string name="settings_advanced_unifiedpush_summary_disabled">ntfy 不再会作为 UnifiedPush 的一个分发器</string>
+    <string name="settings_advanced_firebase_delivery_title">Firebase 推送方式</string>
+    <string name="settings_advanced_firebase_delivery_summary_auto">由服务器决定 Firebase 如何向此设备推送通知</string>
+    <string name="settings_advanced_firebase_delivery_summary_topic">无论服务器如何设置，都通过 Firebase 主题接收通知。如果通知缺失，请尝试此选项。</string>
+    <string name="settings_advanced_firebase_delivery_summary_device">无论服务器如何设置，都接收直接发送到此设备的通知，而不是通过 Firebase 主题</string>
+    <string name="settings_advanced_firebase_delivery_entry_auto">自动（推荐）</string>
+    <string name="settings_advanced_firebase_delivery_entry_topic">Firebase 主题</string>
+    <string name="settings_advanced_firebase_delivery_entry_device">直接发送到此设备</string>
     <string name="settings_advanced_unifiedpush_title">启用 UnifiedPush</string>
     <string name="settings_advanced_unifiedpush_summary_enabled">ntfy 将作为 UnifiedPush 的一个分发器</string>
     <string name="main_banner_websocket_reconnect_text">为确保 WebSocket 在后台重新连接，请授予 ntfy 闹钟和提醒权限</string>
@@ -469,6 +473,7 @@
     <string name="detail_no_search_results">搜索没有返回结果</string>
     <string name="detail_menu_search">搜索通知</string>
     <string name="detail_menu_search_hint">在通知中搜索</string>
+    <string name="detail_action_mode_menu_select_all">全选</string>
     <string name="common_button_reset_to_default">重置为默认</string>
     <string name="default_server_dialog_url_error_invalid">输入有效的服务 URL，如 https://ntfy.example.com</string>
     <string name="connection_alert_title">连接丢失</string>

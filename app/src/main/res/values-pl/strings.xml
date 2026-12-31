@@ -61,7 +61,7 @@
 \nHasła zostały usunięte, ale nie są tutaj wymienione.</string>
     <string name="settings_advanced_record_logs_summary_disabled">Włącz rejestrowanie, aby móc później udostępnić logi w celu zdiagnozowania problemów.</string>
     <string name="channel_subscriber_notification_instant_text_two">Zasubskrybowano do dwóch tematów z natychmiastową dostawą</string>
-    <string name="settings_advanced_export_logs_summary">Kopiuj logi do schowka, lub prześlij na nopaste.net (własność autora ntfy). Nazwy hostów i tematy mogą być cenzurowane, powiadomienia nigdy nie będą.</string>
+    <string name="settings_advanced_export_logs_summary">Kopiuj logi do schowka. Nazwy hostów i tematy mogą być cenzurowane, powiadomienia nigdy nie będą.</string>
     <string name="channel_subscriber_notification_noinstant_text_six">Zasubskrybowano sześć tematów</string>
     <string name="channel_subscriber_notification_instant_text_more">Zasubskrybowano do %1$d tematów z natychmiastową dostawą</string>
     <string name="detail_settings_notifications_instant_summary_off">Powiadomienia są dostarczane za pomocą Firebase. Dostarczanie może być opóźnione, ale zużywa mniej baterii.</string>
@@ -90,7 +90,6 @@
     <string name="notification_popup_user_action_failed">%1$s nie powiodło się: %2$s</string>
     <string name="settings_backup_restore_header">Kopia zapasowa &amp; Przywracanie</string>
     <string name="settings_backup_restore_backup_summary">Eksportuj konfigurację, powiadomienia i użytkowników</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Prześlij i kopiuj łącze (ocenzurowane)</string>
     <string name="channel_subscriber_notification_noinstant_text">Zasubskrybowane tematy</string>
     <string name="main_how_to_link">Szczegółowe instrukcje są dostępne w ntfy.sh, oraz w dokumentacji.</string>
     <string name="main_banner_battery_text">Optymalizacja baterii powinna być wyłączona dla aplikacji, aby uniknąć problemów z dostarczaniem powiadomień.</string>
@@ -125,6 +124,7 @@
     <string name="detail_menu_test">Wyślij powiadomienie testowe</string>
     <string name="detail_menu_copy_url">Kopiuj adres tematu</string>
     <string name="detail_menu_unsubscribe">Zrezygnuj z subskrypcji</string>
+    <string name="detail_action_mode_menu_select_all">Zaznacz wszystko</string>
     <string name="detail_action_mode_menu_delete">Usuń</string>
     <string name="detail_menu_disable_instant">Wyłącz natychmiastowe dostarczanie</string>
     <string name="detail_item_download_info_download_failed_expired">pobieranie nie powiodło się, łącze wygasło</string>
@@ -139,6 +139,8 @@
     <string name="settings_general_default_base_url_title">Serwer domyślny</string>
     <string name="settings_advanced_broadcast_summary_enabled">Aplikacje mogą odbierać przychodzące powiadomienia jako transmisje</string>
     <string name="settings_about_header">Informacje o</string>
+    <string name="settings_about_support_id_title">ID dla pomocy technicznej</string>
+    <string name="settings_about_support_id_not_registered">Jeszcze nie zarejestrowano</string>
     <string name="user_dialog_button_add">Dodaj użytkownika</string>
     <string name="main_menu_notifications_disabled_forever">Powiadomienia wyciszone</string>
     <string name="main_menu_notifications_enabled">Powiadomienia włączone</string>
@@ -294,18 +296,14 @@
     <string name="settings_advanced_header">Zaawansowane</string>
     <string name="settings_advanced_broadcast_title">Roześlij wiadomości</string>
     <string name="settings_advanced_record_logs_summary_enabled">Rejestrowanie (do 1000 wpisów) do urządzenia …</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Prześlij i kopiuj łącze</string>
     <string name="settings_advanced_record_logs_title">Zapisz logi</string>
-    <string name="settings_advanced_export_logs_title">Kopiuj/wyślij logi</string>
+    <string name="settings_advanced_export_logs_title">Kopiuj logi</string>
     <string name="settings_advanced_export_logs_copied_logs">Logi skopiowane do schowka</string>
-    <string name="settings_advanced_export_logs_uploading">Przesyłanie logów …</string>
-    <string name="settings_advanced_export_logs_copied_url">Logi przesłane i URL skopiowane</string>
     <string name="default_server_dialog_description">Wpisz tutaj główny adres URL swojego serwera, aby używać go jako domyślnego podczas subskrybowania nowych tematów i/lub udostępniania.</string>
     <string name="user_dialog_title_add">Dodaj użytkownika</string>
     <string name="settings_advanced_export_logs_scrub_dialog_empty">Żadne tematy/nazwy hostów nie zostały zredagowane. Może nie masz żadnych subskrypcji\?</string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">OK</string>
     <string name="settings_advanced_clear_logs_summary">Usuń poprzednio zarejestrowane logi i zacznij od nowa</string>
-    <string name="settings_advanced_export_logs_error_uploading">Przesyłanie logów nie powiodło się: %1$s</string>
     <string name="detail_settings_notifications_instant_title">Natychmiastowe dostarczanie</string>
     <string name="settings_advanced_connection_protocol_title">Protokół połączenia</string>
     <string name="settings_advanced_connection_protocol_entry_jsonhttp">Strumień JSON przez HTTP</string>
@@ -337,6 +335,13 @@
     <string name="settings_notifications_insistent_max_priority_summary_disabled">Powiadomienia o najwyższym priorytecie wysyłają powiadomienie tylko raz</string>
     <string name="settings_advanced_unifiedpush_summary_enabled">Ntfy będzie działać jako dystrybutor UnifiedPush</string>
     <string name="settings_advanced_unifiedpush_summary_disabled">Ntfy nie będzie dystrybutorem UnifiedPush</string>
+    <string name="settings_advanced_firebase_delivery_title">Dostarczanie przez Firebase</string>
+    <string name="settings_advanced_firebase_delivery_summary_auto">Pozwól serwerowi wybrać, jak Firebase dostarcza powiadomienia na to urządzenie</string>
+    <string name="settings_advanced_firebase_delivery_summary_topic">Odbieraj powiadomienia przez tematy Firebase, niezależnie od ustawień serwera. Wypróbuj, jeśli brakuje powiadomień.</string>
+    <string name="settings_advanced_firebase_delivery_summary_device">Odbieraj powiadomienia wysyłane bezpośrednio na to urządzenie zamiast przez tematy Firebase, niezależnie od ustawień serwera</string>
+    <string name="settings_advanced_firebase_delivery_entry_auto">Automatycznie (zalecane)</string>
+    <string name="settings_advanced_firebase_delivery_entry_topic">Tematy Firebase</string>
+    <string name="settings_advanced_firebase_delivery_entry_device">Bezpośrednio na to urządzenie</string>
     <string name="detail_settings_notifications_dedicated_channels_summary_off">Używa domyślnych ustawień (dźwięki, nadpisanie trybu nie przeszkadzać, itp.)</string>
     <string name="common_button_next">Następny</string>
     <string name="common_button_add">Dodaj</string>

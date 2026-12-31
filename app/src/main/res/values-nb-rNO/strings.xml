@@ -165,10 +165,7 @@
     <string name="settings_backup_restore_restore_title">Gjenopprett fra fil</string>
     <string name="settings_advanced_header">Avansert</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">Kopier til utklippstavlen (sensurert)</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Last opp og kopier lenke (sensurert)</string>
     <string name="settings_advanced_export_logs_copied_logs">Loggføring kopiert til utklippstavlen</string>
-    <string name="settings_advanced_export_logs_uploading">Laster opp logg …</string>
-    <string name="settings_advanced_export_logs_copied_url">Logger lastet opp og URL kopiert</string>
     <string name="settings_backup_restore_backup_title">Sikkerhetskopier til fil</string>
     <string name="settings_backup_restore_backup_summary">Eksporter konfigurasjon, varsler og brukere</string>
     <string name="settings_backup_restore_backup_entry_everything">Alt</string>
@@ -178,9 +175,8 @@
     <string name="settings_advanced_record_logs_title">Registrer logger</string>
     <string name="settings_advanced_record_logs_summary_enabled">Logger (opptil 1000 oppføringer) til enheten …</string>
     <string name="settings_advanced_record_logs_summary_disabled">Slå på logging, slik at du kan dele logger senere for å diagnostisere problemer.</string>
-    <string name="settings_advanced_export_logs_title">Kopier/last opp logger</string>
+    <string name="settings_advanced_export_logs_title">Kopier logger</string>
     <string name="settings_advanced_export_logs_entry_copy_original">Kopier til utklippstavlen</string>
-    <string name="settings_advanced_export_logs_error_uploading">Kunne ikke laste opp logger: %1$s</string>
     <string name="settings_advanced_connection_protocol_title">Tilkoblingsprotokoll</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">Følgende emner/vertsnavn ble erstattet med fruktnavn, slik at du kan dele loggen uten å uroe deg:
 \n
@@ -270,7 +266,6 @@
     <string name="settings_backup_restore_restore_successful">Gjenoppretting vellykket</string>
     <string name="user_dialog_password_hint_add">Passord</string>
     <string name="settings_backup_restore_restore_failed">Gjenoppretting mislyktes: %1$s</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Last opp og kopier lenke</string>
     <string name="settings_about_version_title">Versjon</string>
     <string name="settings_advanced_broadcast_title">Kringkast meldinger</string>
     <string name="settings_notifications_auto_delete_summary_three_days">Slett varsler automatisk etter tre dager</string>
@@ -284,7 +279,7 @@
     <string name="settings_backup_restore_restore_summary">Importer oppsett, merknader og brukere</string>
     <string name="detail_test_message">Dette er et testvarsel fra ntfy Android-appen. Den har en nivå %1$d prioritet. Hvis du sender en annen, kan den se annerledes ut.</string>
     <string name="settings_backup_restore_backup_successful">Sikkerhetskopiering opprettet</string>
-    <string name="settings_advanced_export_logs_summary">Kopier logger til utklippstavlen, eller last opp til nopaste.net (eid av ntfy-utvikleren). Vertsnavn og emner kan sensureres, men varsler vil aldri bli det.</string>
+    <string name="settings_advanced_export_logs_summary">Kopier logger til utklippstavlen. Vertsnavn og emner kan sensureres, men varsler vil aldri bli det.</string>
     <string name="settings_advanced_connection_protocol_summary_ws">Bruk WebSockets for å koble til serveren. Dette er den anbefalte metoden, men kan kreve ytterligere konfigurasjon i proxyen din.</string>
     <string name="main_how_to_intro">Klikk på + for å opprette eller abonnere på et emne. Etterpå mottar du varsler på enheten din når du sender meldinger via PUT eller POST.</string>
     <string name="main_how_to_link">Detaljerte instruksjoner er tilgjengelig på ntfy.sh, og i dokumentasjonen.</string>

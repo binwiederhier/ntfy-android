@@ -168,12 +168,7 @@
     <string name="settings_advanced_broadcast_title">Transmitir mensagens</string>
     <string name="settings_advanced_record_logs_title">Gravar registros</string>
     <string name="settings_advanced_record_logs_summary_disabled">Ative a coleta de registros para poder compartilhar os registros posteriormente e diagnosticar problemas.</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Fazer upload e copiar link</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Fazer upload e copiar link (censurado)</string>
     <string name="settings_advanced_export_logs_copied_logs">Registros copiados pra área de transferência</string>
-    <string name="settings_advanced_export_logs_uploading">Fazendo upload dos registos …</string>
-    <string name="settings_advanced_export_logs_copied_url">Registros enviados e URL copiada</string>
-    <string name="settings_advanced_export_logs_error_uploading">Não foi possível fazer upload dos registros: %1$s</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">Esses tópicos/nomes de servidores foram substituídos por nomes de frutas, você pode compartilhar os registros sem preocupação:\n\n%1$s \n\nSenhas são limpas, mas não estão listadas aqui.</string>
     <string name="settings_advanced_clear_logs_title">Limpar registros</string>
     <string name="settings_advanced_clear_logs_summary">Apagar registros anteriores, e recomeçar</string>
@@ -182,6 +177,8 @@
     <string name="settings_advanced_connection_protocol_entry_jsonhttp">Stream JSON sobre HTTP</string>
     <string name="settings_advanced_connection_protocol_entry_ws">WebSockets</string>
     <string name="settings_about_header">Sobre</string>
+    <string name="settings_about_support_id_title">ID de suporte</string>
+    <string name="settings_about_support_id_not_registered">Ainda não registrado</string>
     <string name="settings_about_version_title">Versão</string>
     <string name="settings_about_version_format">ntfy %1$s (%2$s)</string>
     <string name="user_dialog_title_add">Adicionar usuário</string>
@@ -234,8 +231,8 @@
     <string name="detail_item_download_info_deleted">apagado</string>
     <string name="detail_item_download_info_download_failed">download falhou</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">Copiar para área de transferência (censurado)</string>
-    <string name="settings_advanced_export_logs_title">Copiar/enviar registros</string>
-    <string name="settings_advanced_export_logs_summary">Copie os registros para a área de transferência ou envie para nopaste.net (propriedade do autor do ntfy). Nomes de servidores e tópicos podem ser censurados, notificações nunca serão.</string>
+    <string name="settings_advanced_export_logs_title">Copiar registros</string>
+    <string name="settings_advanced_export_logs_summary">Copie os registros para a área de transferência. Nomes de servidores e tópicos podem ser censurados, notificações nunca serão.</string>
     <string name="settings_advanced_export_logs_scrub_dialog_empty">Nenhum tópico/nome de servidor foi censurado. Talvez você não tenha inscrições?</string>
     <string name="settings_advanced_clear_logs_deleted_toast">Registros apagados</string>
     <string name="settings_advanced_export_logs_entry_copy_original">Copiar para área de transferência</string>
@@ -324,6 +321,13 @@
     <string name="detail_settings_notifications_open_channels_title">Configurar configurações de notificação</string>
     <string name="detail_settings_notifications_open_channels_summary">Ignorar o Não Perturbe, sons, etc.</string>
     <string name="settings_advanced_unifiedpush_summary_disabled">ntfy não atuará como um distribuidor UnifiedPush</string>
+    <string name="settings_advanced_firebase_delivery_title">Entrega pelo Firebase</string>
+    <string name="settings_advanced_firebase_delivery_summary_auto">Deixar o servidor escolher como o Firebase entrega as notificações a este dispositivo</string>
+    <string name="settings_advanced_firebase_delivery_summary_topic">Receber notificações por meio de tópicos do Firebase, independentemente das configurações do servidor. Experimente esta opção se algumas notificações não chegarem.</string>
+    <string name="settings_advanced_firebase_delivery_summary_device">Receber as notificações enviadas diretamente a este dispositivo em vez de por meio de tópicos do Firebase, independentemente das configurações do servidor</string>
+    <string name="settings_advanced_firebase_delivery_entry_auto">Automático (recomendado)</string>
+    <string name="settings_advanced_firebase_delivery_entry_topic">Tópicos do Firebase</string>
+    <string name="settings_advanced_firebase_delivery_entry_device">Diretamente a este dispositivo</string>
     <string name="detail_settings_notifications_dedicated_channels_title">Configuração de notificações personalizadas</string>
     <string name="detail_settings_notifications_insistent_max_priority_list_item_disabled">Alertar apenas uma vez</string>
     <string name="detail_settings_notifications_dedicated_channels_summary_on">Usando configurações personalizadas para esta inscrição</string>
@@ -363,6 +367,7 @@
     <string name="detail_no_search_results">Sua busca não retornou resultados</string>
     <string name="detail_menu_search">Notificações de pesquisa</string>
     <string name="detail_menu_search_hint">Buscar em notificações</string>
+    <string name="detail_action_mode_menu_select_all">Selecionar tudo</string>
     <string name="publish_dialog_title">Publicar em %1$s</string>
     <string name="publish_dialog_title_hint">Título</string>
     <string name="publish_dialog_title_placeholder">ex. Tem alguém na porta</string>

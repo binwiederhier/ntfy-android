@@ -67,7 +67,7 @@
     <string name="detail_no_notifications_text">Липсват известия в темата</string>
     <string name="default_server_dialog_description">За да използвате по подразбиране собствен сървър при абониране за нови теми и/или споделяне на теми, въведете адрес на сървъра.</string>
     <string name="notification_dialog_muted_until_toast_message">Известията са заглушени до %1$s</string>
-    <string name="settings_advanced_export_logs_summary">Дневниците се копират в междинната памет или се изпращат към nopaste.net (собственост на автора на ntfy). Имената на хостовете и темите могат да бъдат цензурирани, но съдържанието на известията никога.</string>
+    <string name="settings_advanced_export_logs_summary">Дневниците се копират в междинната памет. Имената на хостовете и темите могат да бъдат цензурирани, но съдържанието на известията никога.</string>
     <string name="main_menu_report_bug_title">Доклад за дефект</string>
     <string name="main_menu_docs_title">Документация</string>
     <string name="main_menu_rate_title">Оценяване ⭐</string>
@@ -175,7 +175,7 @@
     <string name="settings_advanced_header">Разширени</string>
     <string name="user_dialog_button_cancel">Отказ</string>
     <string name="settings_advanced_connection_protocol_summary_ws">Използва се WebSockets за свързване със сървъра. Това е препоръчителния метод, но могат да се наложат настройки на сървъра за прокси.</string>
-    <string name="settings_advanced_export_logs_title">Копиране или изпращане на дневник</string>
+    <string name="settings_advanced_export_logs_title">Копиране на дневник</string>
     <string name="settings_advanced_export_logs_entry_copy_original">Копиране в междинната памет</string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">Добре</string>
     <string name="settings_advanced_connection_protocol_entry_jsonhttp">Поток от JSON през HTTP</string>
@@ -263,12 +263,7 @@
     <string name="settings_advanced_record_logs_summary_disabled">Включете дневника, който да споделите при диагностициране на проблем.</string>
     <string name="settings_advanced_clear_logs_title">Изчистване на дневници</string>
     <string name="settings_advanced_clear_logs_deleted_toast">Дневниците са изчистени</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Изпращане и копиране на препратка</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Изпращане и копиране на препратка (цензурирана)</string>
     <string name="settings_advanced_export_logs_copied_logs">Дневникът е копиран в междинната памет</string>
-    <string name="settings_advanced_export_logs_uploading">Изпращане на дневник…</string>
-    <string name="settings_advanced_export_logs_copied_url">Дневникът е изпратен и адресът е копиран</string>
-    <string name="settings_advanced_export_logs_error_uploading">Грешка при качване на дневник: %1$s</string>
     <string name="settings_advanced_clear_logs_summary">Премахване на текущия дневник и създаване на нов</string>
     <string name="detail_item_cannot_open_not_found">Прикаченият файл не може да бъде отворен: Или е премахнат, или липсва приложение, с което да бъде отворен.</string>
     <string name="detail_item_cannot_save">Прикаченият файл не може да бъде запазен: %1$s</string>

@@ -290,8 +290,7 @@
     <string name="settings_advanced_record_logs_title">記錄檔</string>
     <string name="settings_advanced_record_logs_summary_enabled">正在將記錄檔寫入裝置（最多 1,000 筆）…</string>
     <string name="settings_advanced_record_logs_summary_disabled">開啟記錄檔，以便稍後分享並診斷問題。</string>
-    <string name="settings_advanced_export_logs_title">複製/上傳記錄檔</string>
-    <string name="settings_advanced_export_logs_error_uploading">無法上傳記錄檔：%1$s</string>
+    <string name="settings_advanced_export_logs_title">複製記錄檔</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">以下主題/主機名稱已替換成水果名稱，你可以放心分享記錄檔： \n \n%1$s \n \n密碼也已遮蔽，但不會列在這裡。</string>
     <string name="settings_advanced_clear_logs_summary">刪除先前記錄的記錄檔，並重新開始</string>
     <string name="settings_advanced_clear_logs_deleted_toast">記錄檔已刪除</string>
@@ -302,9 +301,6 @@
     <string name="settings_general_dark_mode_entry_dark">深色模式</string>
     <string name="settings_backup_restore_backup_title">備份到檔案</string>
     <string name="settings_backup_restore_backup_summary">匯出設定、通知和使用者</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">上傳並複製連結（遮蔽敏感資訊）</string>
-    <string name="settings_advanced_export_logs_uploading">正在上傳記錄檔…</string>
-    <string name="settings_advanced_export_logs_copied_url">記錄檔已上傳，URL 已複製到剪貼簿</string>
     <string name="settings_advanced_export_logs_scrub_dialog_empty">未找到任何主題/主機名稱。你似乎沒有任何訂閱？</string>
     <string name="detail_settings_notifications_instant_summary_on">通知會立即傳送。這需要前景服務，且會消耗更多電力。</string>
     <string name="detail_settings_notifications_instant_summary_off">通知會使用 Firebase 傳送。傳遞時間可能會延遲，但耗電量較低。</string>
@@ -312,9 +308,8 @@
     <string name="detail_settings_notifications_dedicated_channels_summary_on">此訂閱使用自訂通知設定</string>
     <string name="settings_advanced_unifiedpush_summary_enabled">ntfy 將負責分送 UnifiedPush 通知</string>
     <string name="settings_advanced_unifiedpush_summary_disabled">ntfy 不再負責分送 UnifiedPush 通知</string>
-    <string name="settings_advanced_export_logs_summary">將記錄檔複製到剪貼簿，或上傳到 nopaste.net（ntfy 作者擁有）。主機名稱和主題可以遮蔽，但通知本身不會。</string>
+    <string name="settings_advanced_export_logs_summary">將記錄檔複製到剪貼簿。主機名稱和主題可以遮蔽，但通知本身不會。</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">複製到剪貼簿（遮蔽敏感資訊）</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">上傳並複製連結</string>
     <string name="detail_settings_notifications_dedicated_channels_summary_off">使用預設設定（聲音、「勿擾模式」略過等）</string>
     <string name="detail_settings_appearance_display_name_message">為這個訂閱設定自訂顯示名稱。留空時會使用預設值（%1$s）。</string>
     <string name="user_dialog_button_delete">刪除使用者</string>

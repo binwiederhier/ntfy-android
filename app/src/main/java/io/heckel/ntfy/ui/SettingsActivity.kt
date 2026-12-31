@@ -14,7 +14,6 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.Keep
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.ActivityCompat
@@ -26,19 +25,18 @@ import androidx.lifecycle.lifecycleScope
 import androidx.preference.*
 import androidx.preference.Preference.OnPreferenceClickListener
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.gson.Gson
 import io.heckel.ntfy.BuildConfig
 import io.heckel.ntfy.R
 import io.heckel.ntfy.backup.Backuper
 import io.heckel.ntfy.db.CustomHeader
 import io.heckel.ntfy.db.Repository
 import io.heckel.ntfy.db.User
+import io.heckel.ntfy.firebase.DeviceRegistrar
 import io.heckel.ntfy.service.SubscriberServiceManager
 import io.heckel.ntfy.up.Distributor
 import io.heckel.ntfy.util.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import okhttp3.RequestBody.Companion.toRequestBody
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -388,6 +386,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                 val supportedLocales = listOf(
                     "" to getString(R.string.settings_general_language_system_default),
                     "en" to "English",
+                    "ar" to "العربية",
                     "bg" to "Български",
                     "ca" to "Català",
                     "cs" to "Čeština",
@@ -397,6 +396,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                     "fi" to "Suomi",
                     "fr" to "Français",
                     "gl" to "Galego",
+                    "hu" to "Magyar",
                     "in" to "Bahasa Indonesia",
                     "it" to "Italiano",
                     "iw" to "עברית",
@@ -420,7 +420,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                     "zh-TW" to "繁體中文"
                 )
                 // Set title with 3 random flags to help users find this preference
-                val flags = listOf("🇧🇬", "🇨🇿", "🇩🇪", "🇪🇸", "🇪🇪", "🇫🇮", "🇫🇷", "🇮🇩", "🇮🇱", "🇮🇳", "🇮🇹", "🇯🇵", "🇰🇷", "🇳🇱", "🇳🇴", "🇵🇱", "🇵🇹", "🇧🇷", "🇷🇴", "🇷🇺", "🇸🇪", "🇸🇰", "🇹🇷", "🇹🇼", "🇺🇦", "🇺🇿", "🇻🇳", "🇨🇳")
+                val flags = listOf("🇧🇬", "🇨🇿", "🇩🇪", "🇪🇸", "🇪🇪", "🇫🇮", "🇫🇷", "🇭🇺", "🇮🇩", "🇮🇱", "🇮🇳", "🇮🇹", "🇯🇵", "🇰🇷", "🇳🇱", "🇳🇴", "🇵🇱", "🇵🇹", "🇧🇷", "🇷🇴", "🇷🇺", "🇸🇪", "🇸🇰", "🇹🇷", "🇹🇼", "🇺🇦", "🇺🇿", "🇻🇳", "🇨🇳")
                 val randomFlags = flags.shuffled().take(3).joinToString(" ")
                 language.title = "${getString(R.string.settings_general_language_title)} $randomFlags"
                 language.entries = supportedLocales.map { it.second }.toTypedArray()
@@ -546,6 +546,28 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                 }
             }
 
+            // Firebase delivery: follow the server, or always FCM topics or device (Firebase only)
+            val firebaseDeliveryPrefId = context?.getString(R.string.settings_advanced_firebase_delivery_key) ?: return
+            val firebaseDelivery: ListPreference? = findPreference(firebaseDeliveryPrefId)
+            firebaseDelivery?.isVisible = BuildConfig.FIREBASE_AVAILABLE
+            firebaseDelivery?.value = repository.getFirebaseDelivery()
+            firebaseDelivery?.preferenceDataStore = object : PreferenceDataStore() {
+                override fun putString(key: String?, value: String?) {
+                    repository.setFirebaseDelivery(value ?: Repository.FIREBASE_DELIVERY_AUTO)
+                    context?.let { DeviceRegistrar.getInstance(it).settingsChanged() }
+                }
+                override fun getString(key: String?, defValue: String?): String {
+                    return repository.getFirebaseDelivery()
+                }
+            }
+            firebaseDelivery?.summaryProvider = Preference.SummaryProvider<ListPreference> { pref ->
+                when (pref.value) {
+                    Repository.FIREBASE_DELIVERY_TOPIC -> getString(R.string.settings_advanced_firebase_delivery_summary_topic)
+                    Repository.FIREBASE_DELIVERY_DEVICE -> getString(R.string.settings_advanced_firebase_delivery_summary_device)
+                    else -> getString(R.string.settings_advanced_firebase_delivery_summary_auto)
+                }
+            }
+
             // Enable UnifiedPush
             val unifiedPushEnabledPrefId = context?.getString(R.string.settings_advanced_unifiedpush_key) ?: return
             val unifiedPushEnabled: SwitchPreferenceCompat? = findPreference(unifiedPushEnabledPrefId)
@@ -582,8 +604,6 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                 when (v) {
                     EXPORT_LOGS_COPY_ORIGINAL -> copyLogsToClipboard(scrub = false)
                     EXPORT_LOGS_COPY_SCRUBBED -> copyLogsToClipboard(scrub = true)
-                    EXPORT_LOGS_UPLOAD_ORIGINAL -> uploadLogsToNopaste(scrub = false)
-                    EXPORT_LOGS_UPLOAD_SCRUBBED -> uploadLogsToNopaste(scrub = true)
                 }
                 false
             }
@@ -745,6 +765,20 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
             // Update "Exact alarms" preference to match system setting
             updateExactAlarmsPref()
 
+            // Support ID (prefix of the device id, as in the server logs)
+            val supportIdPrefId = context?.getString(R.string.settings_about_support_id_key) ?: return
+            val supportIdPref: Preference? = findPreference(supportIdPrefId)
+            supportIdPref?.isVisible = BuildConfig.FIREBASE_AVAILABLE
+            lifecycleScope.launch {
+                val supportId = context?.let { DeviceRegistrar.getInstance(it).supportId() }
+                supportIdPref?.summary = supportId ?: getString(R.string.settings_about_support_id_not_registered)
+                supportIdPref?.onPreferenceClickListener = OnPreferenceClickListener {
+                    val context = context ?: return@OnPreferenceClickListener false
+                    supportId?.let { copyToClipboard(context, "ntfy support ID", it) }
+                    supportId != null
+                }
+            }
+
             // Version
             val versionPrefId = context?.getString(R.string.settings_about_version_key) ?: return
             val versionPref: Preference? = findPreference(versionPrefId)
@@ -795,62 +829,6 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                         } else {
                             Toast
                                 .makeText(context, getString(R.string.settings_advanced_export_logs_copied_logs), Toast.LENGTH_LONG)
-                                .show()
-                        }
-                    }
-                }
-            }
-        }
-
-        private fun uploadLogsToNopaste(scrub: Boolean) {
-            lifecycleScope.launch(Dispatchers.IO) {
-                Log.d(TAG, "Uploading log to $EXPORT_LOGS_UPLOAD_URL ...")
-                val context = context ?: return@launch
-                val log = Log.getFormatted(context, scrub = scrub)
-                if (log.length > EXPORT_LOGS_UPLOAD_NOTIFY_SIZE_THRESHOLD) {
-                    activity?.let { act ->
-                        act.runOnUiThread {
-                            Toast
-                                .makeText(context, getString(R.string.settings_advanced_export_logs_uploading), Toast.LENGTH_SHORT)
-                                .show()
-                        }
-                    }
-                }
-                val gson = Gson()
-                val request = HttpUtil.requestBuilder(EXPORT_LOGS_UPLOAD_URL)
-                    .put(log.toRequestBody())
-                    .build()
-                val client = HttpUtil.longCallClient(context, extractBaseUrl(EXPORT_LOGS_UPLOAD_URL))
-                try {
-                    client.newCall(request).execute().use { response ->
-                        if (!response.isSuccessful) {
-                            throw Exception("Unexpected response ${response.code}")
-                        }
-                        val body = response.body.string().trim()
-                        if (body.isEmpty()) throw Exception("Return body is empty")
-                        Log.d(TAG, "Logs uploaded successfully: $body")
-                        val resp = gson.fromJson(body, NopasteResponse::class.java)
-                        activity?.let { act ->
-                            act.runOnUiThread {
-                                val clipboard = context.getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-                                val clip = ClipData.newPlainText("logs URL", resp.url)
-                                clipboard.setPrimaryClip(clip)
-                                if (scrub) {
-                                    showScrubDialog(getString(R.string.settings_advanced_export_logs_copied_url))
-                                } else {
-                                    Toast
-                                        .makeText(context, getString(R.string.settings_advanced_export_logs_copied_url), Toast.LENGTH_LONG)
-                                        .show()
-                                }
-                            }
-                        }
-                    }
-                } catch (e: Exception) {
-                    Log.w(TAG, "Error uploading logs", e)
-                    activity?.let { act ->
-                        act.runOnUiThread {
-                            Toast
-                                .makeText(context, getString(R.string.settings_advanced_export_logs_error_uploading, e.message), Toast.LENGTH_LONG)
                                 .show()
                         }
                     }
@@ -913,9 +891,6 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
             exactAlarmsPref?.isVisible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                     && !isIgnoringBatteryOptimizations(context)
         }
-
-        @Keep
-        data class NopasteResponse(val url: String)
     }
 
     class UserSettingsFragment : BasePreferenceFragment() {
@@ -1168,9 +1143,5 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
         private const val BACKUP_SETTINGS_ONLY = "settings_only"
         private const val EXPORT_LOGS_COPY_ORIGINAL = "copy_original"
         private const val EXPORT_LOGS_COPY_SCRUBBED = "copy_scrubbed"
-        private const val EXPORT_LOGS_UPLOAD_ORIGINAL = "upload_original"
-        private const val EXPORT_LOGS_UPLOAD_SCRUBBED = "upload_scrubbed"
-        private const val EXPORT_LOGS_UPLOAD_URL = "https://nopaste.net/?f=json" // Run by binwiederhier; see https://github.com/binwiederhier/pcopy
-        private const val EXPORT_LOGS_UPLOAD_NOTIFY_SIZE_THRESHOLD = 100 * 1024 // Show "Uploading ..." if log larger than X
     }
 }

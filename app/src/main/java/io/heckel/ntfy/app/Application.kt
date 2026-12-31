@@ -10,8 +10,12 @@ import android.net.ConnectivityManager
 import android.net.Network
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import com.google.android.material.color.DynamicColors
 import io.heckel.ntfy.db.Repository
+import io.heckel.ntfy.firebase.DeviceRegistrar
 import io.heckel.ntfy.service.SubscriberServiceManager
 import io.heckel.ntfy.util.Log
 import kotlinx.coroutines.CoroutineScope
@@ -45,6 +49,7 @@ class Application : Application() {
         AppCompatDelegate.setDefaultNightMode(repository.getDarkMode())
 
         registerNetworkCallback()
+        registerDeviceRegistrar()
         applyManagedConfig()
         // System broadcast, so it still arrives with RECEIVER_NOT_EXPORTED
         ContextCompat.registerReceiver(this, object : BroadcastReceiver() {
@@ -60,6 +65,19 @@ class Application : Application() {
             Log.i(TAG, "Applying managed default server $defaultBaseUrl")
             repository.setDefaultBaseUrl(defaultBaseUrl)
         }
+    }
+
+    private fun registerDeviceRegistrar() {
+        // Subscriptions and users are part of the device registration, and it is refreshed when the app comes
+        // to the foreground (a no-op in the F-Droid flavor, see DeviceRegistrar)
+        val registrar = DeviceRegistrar.getInstance(this)
+        registrar.scheduleRefresh()
+        repository.deviceStateListener = { registrar.stateChanged() }
+        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) {
+                registrar.appBecameActive()
+            }
+        })
     }
 
     private fun registerNetworkCallback() {

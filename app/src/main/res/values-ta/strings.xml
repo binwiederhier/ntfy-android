@@ -79,10 +79,6 @@
     <string name="settings_notifications_auto_delete_one_day">ஒரு நாள் கழித்து</string>
     <string name="settings_advanced_broadcast_summary_enabled">பயன்பாடுகள் உள்வரும் அறிவிப்புகளை ஒளிபரப்புகளாகப் பெறலாம்</string>
     <string name="settings_advanced_broadcast_summary_disabled">பயன்பாடுகள் ஒளிபரப்புகளாக அறிவிப்புகளைப் பெற முடியாது</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">இணைப்பைப் பதிவேற்றி நகலெடுக்கவும்</string>
-    <string name="settings_advanced_export_logs_uploading">பதிவேற்றும் பதிவு…</string>
-    <string name="settings_advanced_export_logs_copied_url">பதிவேற்றப்பட்ட பதிவுகள் மற்றும் முகவரி நகலெடுக்கப்பட்டது</string>
-    <string name="settings_advanced_export_logs_error_uploading">பதிவுகளை பதிவேற்ற முடியவில்லை: %1$s</string>
     <string name="settings_advanced_connection_protocol_summary_ws">சேவையகத்துடன் இணைக்க வெப்சாக்கெட்டுகளைப் பயன்படுத்தவும். இது பரிந்துரைக்கப்பட்ட முறை, ஆனால் உங்கள் ப்ராக்சியில் கூடுதல் கட்டமைப்பு தேவைப்படலாம்.</string>
     <string name="settings_advanced_connection_protocol_entry_ws">வெப்சாக்கெட்டுகள்</string>
     <string name="detail_settings_notifications_dedicated_channels_title">தனிப்பயன் அறிவிப்பு அமைப்புகள்</string>
@@ -298,10 +294,9 @@
     <string name="settings_advanced_unifiedpush_summary_disabled">NTFY ஒரு ஒருங்கிணைந்த புச் விநியோகச்தராக செயல்படாது</string>
     <string name="settings_advanced_record_logs_title">பதிவு பதிவுகள்</string>
     <string name="settings_advanced_record_logs_summary_disabled">உள்நுழைவை இயக்கவும், எனவே சிக்கல்களைக் கண்டறிய பதிவுகளை பின்னர் பகிரலாம்.</string>
-    <string name="settings_advanced_export_logs_title">பதிவுகளை நகலெடுக்கவும்/பதிவேற்றவும்</string>
-    <string name="settings_advanced_export_logs_summary">கிளிப்போர்டில் பதிவுகளை நகலெடுக்கவும் அல்லது nopaste.net இல் பதிவேற்றவும் (NTFY எழுத்தாளருக்கு சொந்தமானது). ஓச்ட்பெயர்கள் மற்றும் தலைப்புகள் தணிக்கை செய்யப்படலாம், அறிவிப்புகள் ஒருபோதும் இருக்காது.</string>
+    <string name="settings_advanced_export_logs_title">பதிவுகளை நகலெடுக்கவும்</string>
+    <string name="settings_advanced_export_logs_summary">கிளிப்போர்டில் பதிவுகளை நகலெடுக்கவும். ஓச்ட்பெயர்கள் மற்றும் தலைப்புகள் தணிக்கை செய்யப்படலாம், அறிவிப்புகள் ஒருபோதும் இருக்காது.</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">இடைநிலைப்பலகைக்கு நகலெடுக்கவும் (தணிக்கை செய்யப்பட்டது)</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">பதிவேற்றவும் நகலெடுக்கவும் (தணிக்கை செய்யப்பட்டது)</string>
     <string name="settings_advanced_export_logs_copied_logs">இடைநிலைப்பலகைக்கு நகலெடுக்கப்பட்ட பதிவுகள்</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">இந்த தலைப்புகள்/ஓச்ட்பெயர்கள் பழ பெயர்களால் மாற்றப்பட்டன, எனவே நீங்கள் கவலையின்றி பதிவைப் பகிரலாம்:\n\n %1$s\n\n கடவுச்சொற்கள் துடைக்கப்படுகின்றன, ஆனால் இங்கே பட்டியலிடப்படவில்லை.</string>
     <string name="settings_advanced_clear_logs_summary">முன்னர் பதிவுசெய்யப்பட்ட பதிவுகளை நீக்கி, மீண்டும் தொடங்கவும்</string>

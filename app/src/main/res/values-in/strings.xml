@@ -183,14 +183,10 @@
     <string name="settings_advanced_broadcast_summary_disabled">Aplikasi tidak dapat menerima notifikasi sebagai siaran</string>
     <string name="settings_advanced_record_logs_title">Rekam catatan</string>
     <string name="settings_advanced_record_logs_summary_enabled">Mencatat (sampai 1.000 entri) ke perangkat …</string>
-    <string name="settings_advanced_export_logs_title">Salin/unggah catatan</string>
+    <string name="settings_advanced_export_logs_title">Salin catatan</string>
     <string name="settings_advanced_export_logs_entry_copy_original">Salin ke papan klip</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">Salin ke papan klip (disensor)</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Unggah dan salin tautan</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Unggah dan salin tautan (disensor)</string>
     <string name="settings_advanced_export_logs_copied_logs">Catatan disalin ke papan klip</string>
-    <string name="settings_advanced_export_logs_uploading">Mengunggah catatan …</string>
-    <string name="settings_advanced_export_logs_copied_url">Catatan terunggah dan URL disalin</string>
     <string name="settings_advanced_export_logs_scrub_dialog_empty">Tidak ada topik/nama host yang dihilangkan. Mungkin Anda tidak memiliki langganan apa pun\?</string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">OKE</string>
     <string name="settings_advanced_clear_logs_title">Hapus catatan</string>
@@ -253,7 +249,6 @@
     <string name="settings_notifications_priority_high">tinggi</string>
     <string name="settings_notifications_auto_download_1m">Jika di bawah 1 MB</string>
     <string name="settings_advanced_record_logs_summary_disabled">Nyalakan pencatatan, supaya Anda dapat membagikan catatan nanti untuk mendiagnosa masalah.</string>
-    <string name="settings_advanced_export_logs_error_uploading">Tidak dapat mengunggah catatan: %1$s</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">Topik/nama host diganti dengan nama-nama buah, jadi Anda dapat membagikan catatan tanpa khawatir:
 \n
 \n%1$s
@@ -286,7 +281,7 @@
     <string name="settings_backup_restore_restore_failed">Pemulihan gagal: %1$s</string>
     <string name="settings_advanced_header">Tingkat lanjut</string>
     <string name="settings_advanced_broadcast_summary_enabled">Aplikasi dapat menerima notifikasi yang datang sebagai siaran</string>
-    <string name="settings_advanced_export_logs_summary">Salin catatan ke papan klip, atau unggah ke nopaste.net (dimiliki oleh penulis ntfy). Nama host dan topik dapat disensor, notifikasi tidak akan disensor.</string>
+    <string name="settings_advanced_export_logs_summary">Salin catatan ke papan klip. Nama host dan topik dapat disensor, notifikasi tidak akan disensor.</string>
     <string name="user_dialog_password_hint_add">Kata Sandi</string>
     <string name="user_dialog_button_delete">Hapus pengguna</string>
     <string name="user_dialog_password_hint_edit">Kata Sandi (tidak diubah jika ditinggalkan kosong)</string>

@@ -156,8 +156,6 @@
     <string name="settings_advanced_broadcast_title">Messaggi broadcast</string>
     <string name="settings_advanced_broadcast_summary_enabled">Le app possono ricevere le notifiche in ingresso come broadcast</string>
     <string name="settings_advanced_record_logs_title">Abilita registrazione dei log</string>
-    <string name="settings_advanced_export_logs_copied_url">Log caricati e URL copiato</string>
-    <string name="settings_advanced_export_logs_error_uploading">Impossibile caricare i log: %1$s</string>
     <string name="settings_advanced_export_logs_scrub_dialog_empty">Nessun argomento/nome di sistema è stato redatto. Forse non hai iscrizioni?</string>
     <string name="settings_advanced_export_logs_scrub_dialog_text">Questi argomenti/nomi di sistema sono stati sostituiti con nomi di frutta, così puoi condividere i log senza preoccupazioni: \n \n%1$s \n \nLe password sono state ripulite, ma non sono elencate qui.</string>
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">Ok</string>
@@ -195,7 +193,7 @@
     <string name="add_dialog_button_back">Indietro</string>
     <string name="detail_no_notifications_text">Non hai ancora ricevuto notifiche su questo argomento.</string>
     <string name="detail_item_menu_open">Apri file</string>
-    <string name="detail_how_to_example"><![CDATA[" Esempio (tramite curl):<br><tt>$ curl -d \"Hi\" %1$s</tt> "]]></string>
+    <string name="detail_how_to_example"><![CDATA[" Esempio (tramite curl):<br><tt>$ curl -d \"Ciao\" %1$s</tt> "]]></string>
     <string name="detail_instant_delivery_disabled">Consegna istantanea disattivata</string>
     <string name="detail_item_menu_delete">Elimina file</string>
     <string name="detail_item_menu_save_file">Salva il file</string>
@@ -259,6 +257,8 @@
     <string name="settings_backup_restore_restore_failed">Ripristino fallito: %1$s</string>
     <string name="settings_advanced_export_logs_copied_logs">Log copiati negli appunti</string>
     <string name="settings_about_header">Informazioni</string>
+    <string name="settings_about_support_id_title">ID di supporto</string>
+    <string name="settings_about_support_id_not_registered">Non ancora registrato</string>
     <string name="settings_backup_restore_backup_summary">Esporta configurazione, notifiche e utenti</string>
     <string name="settings_backup_restore_backup_entry_everything">Tutto</string>
     <string name="settings_backup_restore_backup_successful">Backup creato</string>
@@ -268,15 +268,12 @@
     <string name="settings_advanced_record_logs_summary_enabled">Registrazione (fino a 1.000 voci) sul dispositivo …</string>
     <string name="settings_backup_restore_restore_successful">Ripristino riuscito</string>
     <string name="settings_advanced_broadcast_summary_disabled">Le app non possono ricevere le notifiche come broadcast</string>
-    <string name="settings_advanced_export_logs_entry_upload_original">Carica e copia collegamento</string>
     <string name="settings_advanced_record_logs_summary_disabled">Attiva la registrazione, così potrai condividere i registri in un secondo momento per diagnosticare i problemi.</string>
     <string name="settings_advanced_export_logs_entry_copy_scrubbed">Copia negli appunti (censurato)</string>
     <string name="settings_about_version_title">Versione</string>
     <string name="settings_about_version_format">ntfy %1$s (%2$s)</string>
-    <string name="settings_advanced_export_logs_title">Copia/upload file di log</string>
+    <string name="settings_advanced_export_logs_title">Copia file di log</string>
     <string name="settings_advanced_export_logs_entry_copy_original">Copia negli appunti</string>
-    <string name="settings_advanced_export_logs_entry_upload_scrubbed">Carica e copia collegamento (censurato)</string>
-    <string name="settings_advanced_export_logs_uploading">Caricando registri …</string>
     <string name="settings_advanced_clear_logs_summary">Elimina i log precedentemente salvati, e ricomincia</string>
     <string name="settings_advanced_connection_protocol_title">Protocollo di connessione</string>
     <string name="settings_advanced_connection_protocol_summary_ws">Usa WebSockets per collegarti al server. Questo è il metodo consigliato, ma potrebbe richiedere una configurazione aggiuntiva del proxy.</string>
@@ -285,7 +282,7 @@
     <string name="user_dialog_title_edit">Modifica utente</string>
     <string name="channel_subscriber_notification_title">In attesa di notifiche in ingresso</string>
     <string name="detail_test_message">Questa è una notifica test dall\'app Android ntfy. Ha livello di priorità %1$d. Se ne invii un\'altra, potrebbe avere contenuti differenti.</string>
-    <string name="settings_advanced_export_logs_summary">Copia i log negli appunti, o carica su nopaste.net (in possesso dell\'autore di ntfy). I nomi di sistema e gli argomenti possono essere censurati, le notifiche non lo saranno mai.</string>
+    <string name="settings_advanced_export_logs_summary">Copia i log negli appunti. I nomi di sistema e gli argomenti possono essere censurati, le notifiche non lo saranno mai.</string>
     <string name="settings_notifications_priority_default">predefinita</string>
     <string name="settings_notifications_priority_max">massima</string>
     <string name="settings_notifications_priority_high">alta</string>
@@ -326,6 +323,13 @@
     <string name="detail_settings_notifications_open_channels_summary">Esclusione Non disturbare (DND), suoni, ecc.</string>
     <string name="detail_settings_notifications_insistent_max_priority_list_item_enabled">Continua ad inviare notifiche</string>
     <string name="settings_advanced_unifiedpush_summary_disabled">ntfy non si comporterà come un distributore UnifiedPus</string>
+    <string name="settings_advanced_firebase_delivery_title">Consegna Firebase</string>
+    <string name="settings_advanced_firebase_delivery_summary_auto">Lascia che il server scelga come Firebase consegna le notifiche a questo dispositivo</string>
+    <string name="settings_advanced_firebase_delivery_summary_topic">Ricevi le notifiche tramite gli argomenti di Firebase, indipendentemente dalle impostazioni del server. Prova questa opzione se mancano notifiche.</string>
+    <string name="settings_advanced_firebase_delivery_summary_device">Ricevi le notifiche inviate direttamente a questo dispositivo invece che tramite gli argomenti di Firebase, indipendentemente dalle impostazioni del server</string>
+    <string name="settings_advanced_firebase_delivery_entry_auto">Automatico (consigliato)</string>
+    <string name="settings_advanced_firebase_delivery_entry_topic">Argomenti di Firebase</string>
+    <string name="settings_advanced_firebase_delivery_entry_device">Direttamente a questo dispositivo</string>
     <string name="settings_advanced_unifiedpush_summary_enabled">ntfy si comporterà come un distributore UnifiedPush</string>
     <string name="detail_settings_notifications_dedicated_channels_title">Impostazioni di notifica personalizzate</string>
     <string name="detail_settings_notifications_dedicated_channels_summary_on">Usa impostazioni personalizzate per questa iscrizione</string>
@@ -369,6 +373,7 @@
     <string name="detail_no_search_results">La tua ricerca non ha prodotto risultati</string>
     <string name="detail_menu_search">Cerca notifiche</string>
     <string name="detail_menu_search_hint">Cerca nelle notifiche</string>
+    <string name="detail_action_mode_menu_select_all">Seleziona tutto</string>
     <string name="publish_dialog_title">Pubblica su %1$s</string>
     <string name="publish_dialog_title_hint">Titolo</string>
     <string name="publish_dialog_title_placeholder">es. C\'è qualcuno alla porta</string>
