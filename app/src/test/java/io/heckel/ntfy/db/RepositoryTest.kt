@@ -16,6 +16,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 import kotlin.random.Random
 
@@ -61,12 +63,19 @@ class RepositoryTest {
             database.notificationDao().add(newNotification(id = "n$i", subscriptionId = 1, timestamp = i.toLong()).copy(message = text))
         }
         val done = AtomicBoolean(false)
+        val writes = AtomicInteger(0)
+        val writerError = AtomicReference<Throwable?>(null)
         val writer = thread {
-            val random = Random(1)
-            while (!done.get()) {
-                val db = database.openHelper.writableDatabase
-                db.execSQL("UPDATE notification SET deleted = 1 WHERE timestamp < ${random.nextInt(4000)}")
-                db.execSQL("UPDATE notification SET deleted = 0")
+            try {
+                val random = Random(1)
+                while (!done.get()) {
+                    val db = database.openHelper.writableDatabase
+                    db.execSQL("UPDATE notification SET deleted = 1 WHERE timestamp < ${random.nextInt(4000)}")
+                    db.execSQL("UPDATE notification SET deleted = 0")
+                    writes.incrementAndGet()
+                }
+            } catch (e: Throwable) {
+                writerError.set(e)
             }
         }
         try {
@@ -76,8 +85,10 @@ class RepositoryTest {
             }
         } finally {
             done.set(true)
-            writer.join()
+            writer.join(10_000)
         }
+        writerError.get()?.let { throw it }
+        assertTrue(writes.get() > 0)
     }
 
     @Test
