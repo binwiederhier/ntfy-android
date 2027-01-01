@@ -165,6 +165,7 @@
     <string name="notification_popup_action_open">Ouvrir</string>
     <string name="notification_popup_action_browse">Parcourir</string>
     <string name="notification_popup_action_cancel">Annuler</string>
+    <string name="notification_popup_action_mark_as_read">Marquer comme lu</string>
     <string name="notification_popup_file">%1$s
 \nFichier : %2$s</string>
     <string name="notification_popup_file_download_successful">%1$s

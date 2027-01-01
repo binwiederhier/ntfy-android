@@ -173,6 +173,7 @@
     <string name="notification_dialog_muted_until_toast_message">通知を %1$s までミュートします</string>
     <string name="notification_dialog_2h">2時間</string>
     <string name="notification_popup_action_cancel">キャンセル</string>
+    <string name="notification_popup_action_mark_as_read">既読にする</string>
     <string name="notification_popup_file_downloading">%1$sをダウンロード中、%2$d%%
 \n%3$s</string>
     <string name="main_menu_notifications_disabled_forever">通知をミュート</string>

@@ -100,6 +100,7 @@
     <string name="notification_popup_action_browse">Snirem</string>
     <string name="notification_popup_action_download">Asider</string>
     <string name="notification_popup_action_cancel">Semmet</string>
+    <string name="notification_popup_action_mark_as_read">Creḍ yettwaɣṛa</string>
     <string name="notification_popup_user_action_failed">%1$s yecceḍ: %2$s</string>
     <string name="settings_title">Iɣewwaren</string>
     <string name="settings_notifications_header">Alɣu</string>

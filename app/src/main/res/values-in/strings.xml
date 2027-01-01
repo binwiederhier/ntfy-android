@@ -261,6 +261,7 @@
     <string name="notification_popup_action_browse">Telusuri</string>
     <string name="notification_popup_action_download">Unduh</string>
     <string name="notification_popup_action_cancel">Batal</string>
+    <string name="notification_popup_action_mark_as_read">Tandai sebagai dibaca</string>
     <string name="notification_popup_file">%1$s
 \nFile: %2$s</string>
     <string name="notification_popup_file_downloading">Mengunduh %1$s, %2$d%%

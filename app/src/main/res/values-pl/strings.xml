@@ -83,6 +83,7 @@
     <string name="notification_dialog_2h">2 godziny</string>
     <string name="notification_dialog_tomorrow">Do jutra</string>
     <string name="notification_popup_action_cancel">Anuluj</string>
+    <string name="notification_popup_action_mark_as_read">Oznacz jako przeczytane</string>
     <string name="settings_notifications_auto_delete_summary_one_day">Automatycznie usuń powiadomienia po jednym dniu</string>
     <string name="settings_notifications_auto_delete_summary_three_days">Automatycznie usuń powiadomienia po 3 dniach</string>
     <string name="settings_notifications_auto_delete_one_month">Po miesiącu</string>

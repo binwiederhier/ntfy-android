@@ -234,6 +234,7 @@
     <string name="detail_item_cannot_save">Kan ikke lagre vedlegg: %1$s</string>
     <string name="common_button_copy">Kopier</string>
     <string name="notification_popup_action_cancel">Avbryt</string>
+    <string name="notification_popup_action_mark_as_read">Merk som lest</string>
     <string name="notification_popup_file">%1$s
 \nFil: %2$s</string>
     <string name="notification_popup_file_downloading">Laster ned %1$s, %2$d%%

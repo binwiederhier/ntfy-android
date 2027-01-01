@@ -135,6 +135,7 @@
     <string name="notification_popup_action_browse">Избиране</string>
     <string name="notification_popup_action_download">Изтегляне</string>
     <string name="notification_popup_action_cancel">Отказ</string>
+    <string name="notification_popup_action_mark_as_read">Отбелязване като прочетено</string>
     <string name="notification_popup_file">%1$s
 \nФайл: %2$s</string>
     <string name="notification_popup_file_downloading">Изтегля се %1$s, %2$d%%

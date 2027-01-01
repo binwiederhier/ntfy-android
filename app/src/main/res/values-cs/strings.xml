@@ -126,6 +126,7 @@
     <string name="notification_dialog_8h">8 hodin</string>
     <string name="notification_dialog_forever">Do obnovení</string>
     <string name="notification_popup_action_cancel">Zrušit</string>
+    <string name="notification_popup_action_mark_as_read">Označit jako přečtené</string>
     <string name="notification_popup_file">%1$s
 \nSoubor: %2$s</string>
     <string name="notification_popup_file_downloading">Stahování %1$s, %2$d%%

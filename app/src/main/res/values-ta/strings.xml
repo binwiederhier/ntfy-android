@@ -67,6 +67,7 @@
     <string name="notification_dialog_tomorrow">நாளை வரை</string>
     <string name="notification_popup_action_download">பதிவிறக்கம்</string>
     <string name="notification_popup_action_cancel">ரத்துசெய்</string>
+    <string name="notification_popup_action_mark_as_read">படித்தபடி குறி</string>
     <string name="notification_popup_file_downloading">%1$s, %2$d %% பதிவிறக்குகிறது\n %3$s</string>
     <string name="notification_popup_user_action_failed">%1$s தோல்வியுற்றது: %2$s</string>
     <string name="settings_title">அமைப்புகள்</string>

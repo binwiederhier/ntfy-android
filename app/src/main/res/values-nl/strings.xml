@@ -212,6 +212,7 @@
     <string name="detail_item_tags">Tags: %1$s</string>
     <string name="detail_item_snack_deleted">Notificatie verwijderd</string>
     <string name="notification_popup_action_cancel">Annuleren</string>
+    <string name="notification_popup_action_mark_as_read">Markeer als gelezen</string>
     <string name="notification_popup_file">%1$s
 \nBestand: %2$s</string>
     <string name="notification_popup_file_downloading">Downloaden %1$s, %2$d%%

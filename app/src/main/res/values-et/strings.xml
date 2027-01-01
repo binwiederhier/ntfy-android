@@ -189,6 +189,7 @@
     <string name="notification_popup_action_browse">Sirvi</string>
     <string name="notification_popup_action_download">Laadi alla</string>
     <string name="notification_popup_action_cancel">Katkesta</string>
+    <string name="notification_popup_action_mark_as_read">Märgi loetuks</string>
     <string name="notification_popup_file">%1$s\nFail: %2$s</string>
     <string name="notification_popup_file_downloading">Laadin alla: %1$s, %2$d%%\n%3$s</string>
     <string name="notification_popup_file_download_successful">%1$s\nFail: %2$s, alla laaditud</string>

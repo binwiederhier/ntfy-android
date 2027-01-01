@@ -90,6 +90,7 @@
     <string name="detail_item_cannot_open_url">URL-адрес не открывается: %1$s</string>
     <string name="notification_popup_action_browse">Выбрать</string>
     <string name="notification_popup_action_cancel">Отмена</string>
+    <string name="notification_popup_action_mark_as_read">Пометить как прочитанное</string>
     <string name="settings_notifications_header">Уведомления</string>
     <string name="add_dialog_login_username_hint">Имя пользователя</string>
     <string name="add_dialog_topic_name_hint">Название темы, например phils_alerts</string>

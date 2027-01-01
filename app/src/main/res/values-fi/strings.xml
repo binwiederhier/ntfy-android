@@ -237,6 +237,7 @@
     <string name="settings_advanced_export_logs_scrub_dialog_button_ok">OK</string>
     <string name="settings_advanced_connection_protocol_title">Yhteys protokolla</string>
     <string name="notification_popup_action_cancel">Peruuta</string>
+    <string name="notification_popup_action_mark_as_read">Merkitse luetuksi</string>
     <string name="settings_backup_restore_restore_title">Palauta tiedostosta</string>
     <string name="share_content_image_error">Kuvaa ei voi lukea %1$s</string>
     <string name="notification_dialog_cancel">Peruuta</string>

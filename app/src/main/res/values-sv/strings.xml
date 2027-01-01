@@ -140,6 +140,7 @@
     <string name="share_content_file_text">En fil har delats med dig</string>
     <string name="notification_dialog_2h">2 timmar</string>
     <string name="notification_popup_action_cancel">Avbryt</string>
+    <string name="notification_popup_action_mark_as_read">Markera som läst</string>
     <string name="notification_popup_file">%1$s
 \nFil:%2$s</string>
     <string name="notification_popup_file_downloading">Laddar ner %1$s,%2$d%%
