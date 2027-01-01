@@ -108,7 +108,7 @@ class NotificationParser {
 
     companion object {
         // Self-hosted servers allow messages up to 5 MB. Much longer than this, a message no longer fits into the
-        // broadcast (1 MB Binder limit) or into a database row Android can read (2 MB CursorWindow), see ntfy#2424.
-        const val MESSAGE_MAX_LENGTH = 64 * 1024 // Characters
+        // broadcast (1 MB Binder limit) or into a database row Android can read (2 MB CursorWindow).
+        const val MESSAGE_MAX_LENGTH = 128 * 1024 // Characters
     }
 }

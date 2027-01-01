@@ -51,7 +51,7 @@ class RepositoryTest {
     @Test
     fun migrationCutsLongMessages() = runBlocking {
         // A row larger than Android's CursorWindow (2 MB) can't be read, so a topic with such a message crashed
-        // as soon as its message list was opened (ntfy#2424). The migration cuts messages stored before the fix.
+        // as soon as its message list was opened. The migration cuts messages stored before the fix.
         repository.addSubscription(newSubscription(id = 1, lastNotificationId = null))
         database.notificationDao().add(newNotification(id = "a", subscriptionId = 1).copy(message = "a".repeat(3_000_000)))
         Database.MIGRATION_18_19.migrate(database.openHelper.writableDatabase)
