@@ -1,6 +1,7 @@
 package io.heckel.ntfy.util
 
 import android.content.Context
+import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -26,12 +27,13 @@ class UtilTest {
     @Test
     fun readBitmapFromUriOrNull_existingImageReturnsBitmap() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val dir = File(context.filesDir, "subscription_icons")
+        val dir = File(context.filesDir, SUBSCRIPTION_ICONS)
         dir.mkdirs()
         val file = File(dir, "restored.png")
         // Minimal 1x1 PNG
         val png = Base64.decode(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg=="
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==",
+            Base64.DEFAULT
         )
         file.writeBytes(png)
         val uri = FileProvider.getUriForFile(context, DownloadAttachmentWorker.FILE_PROVIDER_AUTHORITY, file)
