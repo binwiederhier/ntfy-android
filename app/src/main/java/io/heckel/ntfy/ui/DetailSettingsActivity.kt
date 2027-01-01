@@ -121,15 +121,12 @@ class DetailSettingsActivity : AppCompatActivity() {
             // Create result launcher for custom icon (must be created in onCreatePreferences() directly)
             iconSetLauncher = createIconPickLauncher()
 
-            // Load subscription and users
+            // Load subscription and users; not blocking the UI thread, since the read can wait for the
+            // message list's transaction on devices without WAL (see NotificationDao.listFlow)
             val subscriptionId = arguments?.getLong(DetailActivity.EXTRA_SUBSCRIPTION_ID) ?: return
-            runBlocking {
-                withContext(Dispatchers.IO) {
-                    subscription = repository.getSubscription(subscriptionId) ?: return@withContext
-                    activity?.runOnUiThread {
-                        loadView()
-                    }
-                }
+            lifecycleScope.launch {
+                subscription = withContext(Dispatchers.IO) { repository.getSubscription(subscriptionId) } ?: return@launch
+                loadView()
             }
         }
 
