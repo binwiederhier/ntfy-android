@@ -110,6 +110,7 @@ class NotificationService(val context: Context) {
         maybeAddDownloadAction(builder, notification)
         maybeAddCancelAction(builder, notification)
         maybeAddUserActions(builder, notification)
+        addMarkAsReadAction(builder, notification) // Must be last, see below
 
         maybeCreateNotificationGroup(groupId, subscriptionGroupName(subscription))
         maybeCreateNotificationChannel(groupId, notification.priority)
@@ -327,11 +328,28 @@ class NotificationService(val context: Context) {
     }
 
     /**
+     * Android only shows the first three action buttons, so this must be added last. That way, it never takes the
+     * place of an attachment button or a user action.
+     */
+    private fun addMarkAsReadAction(builder: NotificationCompat.Builder, notification: Notification) {
+        val intent = Intent(context, UserActionBroadcastReceiver::class.java).apply {
+            putExtra(BROADCAST_EXTRA_TYPE, BROADCAST_TYPE_MARK_AS_READ)
+            putExtra(BROADCAST_EXTRA_NOTIFICATION_ID, notification.id)
+        }
+        val pendingIntent = PendingIntent.getBroadcast(context, Random().nextInt(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        builder.addAction(NotificationCompat.Action.Builder(0, context.getString(R.string.notification_popup_action_mark_as_read), pendingIntent)
+            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
+            .build())
+    }
+
+    /**
      * Receives the broadcast from
      * - the "http", "broadcast", and "copy" action button (the "view" action is handled differently)
      * - the "download"/"cancel" action button
+     * - the "mark as read" action button
      *
-     * Then queues a Worker via WorkManager to execute the action in the background
+     * Then queues a Worker via WorkManager to execute the action in the background, except for "mark as read",
+     * which is quick enough to be done right away
      */
     class UserActionBroadcastReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -340,9 +358,24 @@ class NotificationService(val context: Context) {
             when (type) {
                 BROADCAST_TYPE_DOWNLOAD_START -> DownloadManager.enqueue(context, notificationId, userAction = true, DownloadType.ATTACHMENT)
                 BROADCAST_TYPE_DOWNLOAD_CANCEL -> DownloadManager.cancel(context, notificationId)
+                BROADCAST_TYPE_MARK_AS_READ -> markAsRead(context, notificationId)
                 BROADCAST_TYPE_USER_ACTION -> {
                     val actionId = intent.getStringExtra(BROADCAST_EXTRA_ACTION_ID) ?: return
                     UserActionManager.enqueue(context, notificationId, actionId)
+                }
+            }
+        }
+
+        private fun markAsRead(context: Context, notificationId: String) {
+            val app = context.applicationContext as io.heckel.ntfy.app.Application
+            val pendingResult = goAsync() // Keeps the process alive until we are done
+            app.ioScope.launch {
+                try {
+                    val notification = app.repository.getNotification(notificationId) ?: return@launch
+                    NotificationService(app).cancel(notification)
+                    app.repository.markAsReadBySequenceId(notification.subscriptionId, notification.sequenceId)
+                } finally {
+                    pendingResult.finish()
                 }
             }
         }
@@ -548,6 +581,7 @@ class NotificationService(val context: Context) {
 
         const val BROADCAST_TYPE_DOWNLOAD_START = "io.heckel.ntfy.DOWNLOAD_ACTION_START"
         const val BROADCAST_TYPE_DOWNLOAD_CANCEL = "io.heckel.ntfy.DOWNLOAD_ACTION_CANCEL"
+        const val BROADCAST_TYPE_MARK_AS_READ = "io.heckel.ntfy.MARK_AS_READ"
         const val BROADCAST_TYPE_USER_ACTION = "io.heckel.ntfy.USER_ACTION_RUN"
 
         private const val TAG = "NtfyNotifService"
