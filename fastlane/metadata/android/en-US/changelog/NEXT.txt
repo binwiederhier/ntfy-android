@@ -1,8 +1,9 @@
 Bug fixes + maintenance:
 * Shrink and optimize the app with R8, which makes the download about half as large (ntfy-android#228)
-* Fix ForegroundServiceDidNotStartInTimeException crash when battery usage is set to "Restricted" (ntfy#1520)
+* Fix ForegroundServiceDidNotStartInTimeException crash when battery usage is set to "Restricted" (ntfy#1520, ntfy-android#229, thanks to @iamweasel89 and @Syer10 for reporting)
 * Fix duplicate notifications when the same message is processed twice at the same time (ntfy-android#190, thanks to @Ben-Daming for the contribution)
 * Fix saved attachments losing their file extension when a file with the same name exists, e.g. "doc.pdf (1)" instead of "doc (1).pdf" (#1854, ntfy-android#227, thanks to @karljuhlthefool for reporting, and @happyx94 for the contribution)
 * Fix broken URLs and mismatched users, headers and certificates when a server URL is entered with a trailing slash (ntfy-android#106, ntfy-android#199, thanks to @mbethke for reporting, and @dastratman for the contribution)
 * Remove uploading logs to nopaste.net, which was shut down; copying logs to the clipboard still works (ntfy-android#233)
-* Fix crash in topics with many messages when messages are deleted while the list is loading (ntfy#2424)
+* Fix crash in topics with many messages when messages are deleted while the list is loading (ntfy#1570, ntfy#2424, ntfy-android#236)
+* Fix rare crashes when closing the publish dialog quickly, leaving the user settings, loading emojis, and backing up many notifications (ntfy#1528, ntfy#2423, ntfy-android#237)
