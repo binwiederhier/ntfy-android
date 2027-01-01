@@ -1,15 +1,43 @@
 package io.heckel.ntfy.util
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import android.util.Base64
+import io.heckel.ntfy.msg.DownloadAttachmentWorker
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class)
 class UtilTest {
+    @Test
+    fun readBitmapFromUriOrNull_missingFileReturnsNull() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val missingUri = "content://io.heckel.ntfy.provider/subscription_icons/does-not-exist.png"
+        assertNull(missingUri.readBitmapFromUriOrNull(context))
+    }
+
+    @Test
+    fun readBitmapFromUriOrNull_existingImageReturnsBitmap() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val dir = File(context.filesDir, "subscription_icons")
+        dir.mkdirs()
+        val file = File(dir, "restored.png")
+        // Minimal 1x1 PNG
+        val png = Base64.decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg=="
+        )
+        file.writeBytes(png)
+        val uri = FileProvider.getUriForFile(context, DownloadAttachmentWorker.FILE_PROVIDER_AUTHORITY, file)
+        assertNotNull(uri.toString().readBitmapFromUriOrNull(context))
+    }
+
     @Test
     fun mimeTypeForSavedFile_usesTypeOfExtension() {
         assertEquals("application/pdf", mimeTypeForSavedFile("document.pdf", "application/octet-stream"))
