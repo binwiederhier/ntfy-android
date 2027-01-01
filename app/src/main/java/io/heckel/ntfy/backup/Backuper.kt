@@ -12,6 +12,7 @@ import io.heckel.ntfy.firebase.DeviceRegistrar
 import io.heckel.ntfy.msg.NotificationService
 import io.heckel.ntfy.util.CertUtil
 import io.heckel.ntfy.util.Log
+import io.heckel.ntfy.util.readBitmapFromUriOrNull
 import io.heckel.ntfy.util.topicUrl
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
@@ -117,7 +118,8 @@ class Backuper(val context: Context) {
                     autoDelete = s.autoDelete ?: Repository.AUTO_DELETE_USE_GLOBAL,
                     insistent = s.insistent ?: Repository.INSISTENT_MAX_PRIORITY_USE_GLOBAL,
                     lastNotificationId = s.lastNotificationId,
-                    icon = s.icon,
+                    // An icon URI from a backup points to a file on the old install; drop it if unreadable
+                    icon = s.icon?.takeIf { it.readBitmapFromUriOrNull(context) != null },
                     upAppId = s.upAppId,
                     upConnectorToken = s.upConnectorToken,
                     displayName = s.displayName,
