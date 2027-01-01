@@ -32,7 +32,7 @@ class UtilTest {
         val file = File(dir, "restored.png")
         // Minimal 1x1 PNG
         val png = Base64.decode(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==",
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==",
             Base64.DEFAULT
         )
         file.writeBytes(png)
