@@ -23,6 +23,7 @@
             android:paddingStart="0dp"
             android:paddingEnd="12dp"
             app:navigationIcon="@drawable/ic_close_white_24dp"
+            app:navigationContentDescription="@string/common_button_close"
             app:navigationIconTint="?attr/colorOnSurface"
             app:titleTextColor="?attr/colorOnSurface"
             app:menu="@menu/menu_publish_dialog" />

@@ -7,6 +7,8 @@
     <string name="common_button_save">Save</string>
     <string name="common_button_delete">Delete</string>
     <string name="common_button_copy">Copy</string>
+    <string name="common_button_close">Close</string>
+    <string name="common_button_back">Back</string>
     <string name="common_button_reset_to_default">Reset to default</string>
     <string name="common_copied_to_clipboard">Copied to clipboard</string>
     <string name="common_service_url">Service URL</string>
