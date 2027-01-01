@@ -388,6 +388,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                     "" to getString(R.string.settings_general_language_system_default),
                     "en" to "English",
                     "ar" to "العربية",
+                    "kab" to "Taqbaylit",
                     "bg" to "Български",
                     "ca" to "Català",
                     "cs" to "Čeština",

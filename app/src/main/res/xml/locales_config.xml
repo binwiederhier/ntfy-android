@@ -11,6 +11,7 @@
     -->
     <locale android:name="en"/> <!-- English (default) -->
     <locale android:name="ar"/> <!-- Arabic -->
+    <locale android:name="kab"/> <!-- Kabyle -->
     <locale android:name="bg"/> <!-- Bulgarian -->
     <locale android:name="ca"/> <!-- Catalan -->
     <locale android:name="cs"/> <!-- Czech -->
