@@ -247,6 +247,7 @@
     <string name="notification_dialog_8h">8 horas</string>
     <string name="notification_dialog_tomorrow">Até amanhã</string>
     <string name="notification_popup_action_cancel">Cancelar</string>
+    <string name="notification_popup_action_mark_as_read">Marcar como lido</string>
     <string name="notification_popup_file_download_successful">%1$s
 \nArquivo: %2$s, baixado</string>
     <string name="settings_notifications_muted_until_x">Notificações silenciadas até %1$s</string>

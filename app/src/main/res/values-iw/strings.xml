@@ -145,6 +145,7 @@
     <string name="notification_popup_action_browse">עיון</string>
     <string name="notification_popup_action_download">הורדה</string>
     <string name="notification_popup_action_cancel">ביטול</string>
+    <string name="notification_popup_action_mark_as_read">סימון כנקראה</string>
     <string name="notification_popup_file">%1$s
 \nקובץ: %2$s</string>
     <string name="settings_title">הגדרות</string>

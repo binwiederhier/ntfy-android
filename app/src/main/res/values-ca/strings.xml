@@ -272,6 +272,7 @@
     <string name="notification_popup_action_browse">Explora</string>
     <string name="notification_popup_action_download">Descarrega</string>
     <string name="notification_popup_action_cancel">Cancel·la</string>
+    <string name="notification_popup_action_mark_as_read">Marca com a llegit</string>
     <string name="notification_popup_file">\'%1$s\nFitxer: %2$s\'</string>
     <string name="notification_popup_file_download_successful">\'%1$s\nFitxer: %2$s, descarregat\'</string>
     <string name="notification_popup_file_download_failed">\'%1$s\nFitxer: %2$s, descàrrega fallida\'</string>

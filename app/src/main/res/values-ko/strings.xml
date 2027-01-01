@@ -83,6 +83,7 @@
     <string name="notification_popup_action_browse">탐색</string>
     <string name="notification_popup_action_download">다운로드</string>
     <string name="notification_popup_action_cancel">취소</string>
+    <string name="notification_popup_action_mark_as_read">읽음으로 표시</string>
     <string name="notification_popup_file">%1$s 
 \n파일: %2$s</string>
     <string name="notification_popup_file_downloading">%1$s 다운로드중, %2$d%% 

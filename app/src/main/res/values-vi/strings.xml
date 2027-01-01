@@ -57,6 +57,7 @@
     <string name="detail_action_mode_delete_dialog_cancel">Huỷ</string>
     <string name="notification_dialog_cancel">Huỷ</string>
     <string name="notification_popup_action_cancel">Huỷ</string>
+    <string name="notification_popup_action_mark_as_read">Đánh dấu đã đọc</string>
     <string name="channel_subscriber_notification_instant_text">Đã đăng kí nhận thông báo thời gian thực</string>
     <string name="channel_subscriber_notification_instant_text_one">Đã đăng kí một chủ đề nhận thông báo thời gian thực</string>
     <string name="channel_subscriber_notification_instant_text_two">Đã đăng kí hai chủ đề nhận thông báo thời gian thực</string>

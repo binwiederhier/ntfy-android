@@ -113,6 +113,7 @@
     <string name="notification_popup_action_browse">Göz at</string>
     <string name="notification_popup_action_download">İndir</string>
     <string name="notification_popup_action_cancel">İptal</string>
+    <string name="notification_popup_action_mark_as_read">Okundu olarak işaretle</string>
     <string name="notification_popup_file">%1$s
 \nDosya: %2$s</string>
     <string name="notification_popup_file_downloading">İndiriliyor: %1$s, %%%2$d

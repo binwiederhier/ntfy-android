@@ -115,6 +115,7 @@
     <string name="notification_dialog_2h">2 hodiny</string>
     <string name="notification_dialog_8h">8 hodín</string>
     <string name="notification_popup_action_cancel">Zrušiť</string>
+    <string name="notification_popup_action_mark_as_read">Označiť ako prečítané</string>
     <string name="settings_title">Nastavenia</string>
     <string name="notification_dialog_tomorrow">Do zajtra</string>
     <string name="notification_dialog_forever">Do obnovenia</string>

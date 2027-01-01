@@ -146,6 +146,7 @@
     <string name="notification_popup_action_browse">Layari</string>
     <string name="notification_popup_action_download">Muat turun</string>
     <string name="notification_popup_action_cancel">Batalkan</string>
+    <string name="notification_popup_action_mark_as_read">Tanda sebagai telah dibaca</string>
     <string name="settings_title">Tetapan</string>
     <string name="settings_notifications_header">Pemberitahuan</string>
     <string name="settings_notifications_priority_low">rendah</string>

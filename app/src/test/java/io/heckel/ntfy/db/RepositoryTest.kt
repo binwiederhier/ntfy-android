@@ -163,6 +163,25 @@ class RepositoryTest {
         assertEquals("c:\\\\temp\\\\\\%", Repository.escapeLike("c:\\temp\\%"))
     }
 
+    @Test
+    fun updateNotificationKeepsReadAndDeletedState() = runBlocking {
+        // A worker loads the notification, and the user reads or deletes it before the worker saves its result
+        repository.addSubscription(newSubscription(id = 1, lastNotificationId = null))
+        listOf("read", "deleted", "untouched").forEach { id ->
+            repository.addNotification(newNotification(id = id, subscriptionId = 1).copy(notificationId = 42))
+        }
+        val loadedByWorker = listOf("read", "deleted", "untouched").map { repository.getNotification(it)!! }
+        repository.markAsReadBySequenceId(1, "read")
+        repository.markAsDeleted("deleted")
+
+        loadedByWorker.forEach { repository.updateNotification(it.copy(message = "updated")) }
+
+        val saved = loadedByWorker.map { repository.getNotification(it.id)!! }
+        assertEquals(listOf("updated", "updated", "updated"), saved.map { it.message })
+        assertEquals(listOf(0, 42, 42), saved.map { it.notificationId })
+        assertEquals(listOf(false, true, false), saved.map { it.deleted })
+    }
+
     private suspend fun search(subscriptionId: Long, query: String): List<String> {
         return repository.getNotificationsFilteredFlow(subscriptionId, query).first().map { it.id }
     }

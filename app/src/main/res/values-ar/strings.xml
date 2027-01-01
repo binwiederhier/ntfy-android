@@ -90,6 +90,7 @@
     <string name="notification_popup_action_open">فتح</string>
     <string name="notification_popup_action_download">تنزيل</string>
     <string name="notification_popup_action_cancel">ألغِ</string>
+    <string name="notification_popup_action_mark_as_read">وضع علامة كمقروء</string>
     <string name="detail_item_download_info_deleted">حُذف</string>
     <string name="common_button_next">التالي</string>
     <string name="common_button_add">أضف</string>

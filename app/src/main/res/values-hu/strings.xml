@@ -116,6 +116,7 @@
     <string name="notification_dialog_30min">30 perc</string>
     <string name="notification_dialog_1h">1 óra</string>
     <string name="notification_popup_action_cancel">Mégse</string>
+    <string name="notification_popup_action_mark_as_read">Olvasottként jelölés</string>
     <string name="detail_action_mode_delete_dialog_cancel">Mégse</string>
     <string name="notification_dialog_show_all">Minden értesítés megjelenítése</string>
     <string name="notification_dialog_muted_forever_toast_message">Értesítések elnémítva</string>

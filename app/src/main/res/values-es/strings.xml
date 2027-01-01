@@ -116,6 +116,7 @@
     <string name="notification_popup_action_browse">Explorar</string>
     <string name="notification_popup_action_download">Descargar</string>
     <string name="notification_popup_action_cancel">Cancelar</string>
+    <string name="notification_popup_action_mark_as_read">Marcar como leído</string>
     <string name="notification_popup_file">%1$s
 \nArchivo: %2$s</string>
     <string name="notification_popup_file_downloading">Descargando %1$s, %2$d%%

@@ -224,6 +224,7 @@
     <string name="detail_item_menu_download">Scarica file</string>
     <string name="notification_popup_action_download">Scarica</string>
     <string name="notification_popup_action_cancel">Annulla</string>
+    <string name="notification_popup_action_mark_as_read">Segna come letto</string>
     <string name="settings_notifications_auto_download_always">Scarica tutto automaticamente</string>
     <string name="settings_notifications_auto_download_1m">Se sotto 1 MB</string>
     <string name="settings_notifications_auto_download_10m">Se sotto 10 MB</string>

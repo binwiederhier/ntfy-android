@@ -259,6 +259,7 @@
     <string name="notification_popup_action_open">Відчинено</string>
     <string name="notification_popup_action_download">Завантажити</string>
     <string name="notification_popup_action_cancel">Скасувати</string>
+    <string name="notification_popup_action_mark_as_read">Позначити як прочитане</string>
     <string name="notification_popup_file_download_successful">%1$s
 \nФайл: %2$s, завантажено</string>
     <string name="settings_title">Налаштування</string>

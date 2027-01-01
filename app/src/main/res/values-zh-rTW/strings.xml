@@ -128,6 +128,7 @@
     <string name="notification_popup_action_browse">瀏覽</string>
     <string name="notification_popup_action_download">下載</string>
     <string name="notification_popup_action_cancel">取消</string>
+    <string name="notification_popup_action_mark_as_read">標記為已讀</string>
     <string name="notification_popup_file">%1$s \n檔案：%2$s</string>
     <string name="notification_popup_file_downloading">下載中 %1$s，%2$d%% \n%3$s</string>
     <string name="notification_popup_file_download_successful">%1$s \n檔案下載已完成：%2$s</string>

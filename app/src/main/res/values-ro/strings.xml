@@ -216,6 +216,7 @@
     <string name="notification_popup_file_downloading">Se descarcă %1$s, %2$d%%
 \n%3$s</string>
     <string name="notification_popup_action_cancel">Anulează</string>
+    <string name="notification_popup_action_mark_as_read">Marchează ca citit</string>
     <string name="notification_popup_user_action_failed">%1$s eșuat: %2$s</string>
     <string name="settings_notifications_muted_until_title">Oprire notificări</string>
     <string name="settings_notifications_muted_until_forever">Notificări oprite până la reluare</string>

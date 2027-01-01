@@ -125,6 +125,7 @@
     <string name="notification_popup_action_browse">Navegar</string>
     <string name="notification_popup_action_download">Descarregar</string>
     <string name="notification_popup_action_cancel">Cancelar</string>
+    <string name="notification_popup_action_mark_as_read">Marcar como lido</string>
     <string name="notification_popup_file">%1$s
 \nFicheiro: %2$s</string>
     <string name="notification_popup_file_downloading">A descarregar %1$s, %2$d%%
