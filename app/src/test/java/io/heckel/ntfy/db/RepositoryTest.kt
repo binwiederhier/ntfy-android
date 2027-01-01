@@ -15,6 +15,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
+import kotlin.random.Random
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class)
@@ -45,6 +48,36 @@ class RepositoryTest {
         val added = repository.addNotification(newNotification(id = "b", subscriptionId = 1))
         assertTrue(added)
         assertEquals("a", repository.getSubscription(1)?.lastNotificationId)
+    }
+
+    @Test
+    fun listFlowReadsConsistentlyWhileRowsAreDeleted() = runBlocking {
+        // Android reads a large result one 2 MB CursorWindow at a time and runs the query again for every window.
+        // If rows are deleted between two windows, the read ends on a row that is no longer there and crashes
+        // with "Couldn't read row ... from CursorWindow" (ntfy#2424). About 4 MB of messages need several windows.
+        repository.addSubscription(newSubscription(id = 1, lastNotificationId = null))
+        val text = "a".repeat(1000)
+        for (i in 1..4000) {
+            database.notificationDao().add(newNotification(id = "n$i", subscriptionId = 1, timestamp = i.toLong()).copy(message = text))
+        }
+        val done = AtomicBoolean(false)
+        val writer = thread {
+            val random = Random(1)
+            while (!done.get()) {
+                val db = database.openHelper.writableDatabase
+                db.execSQL("UPDATE notification SET deleted = 1 WHERE timestamp < ${random.nextInt(4000)}")
+                db.execSQL("UPDATE notification SET deleted = 0")
+            }
+        }
+        try {
+            repeat(25) {
+                database.notificationDao().listFlow(1).first()
+                database.notificationDao().listFlowFiltered(1, "a").first()
+            }
+        } finally {
+            done.set(true)
+            writer.join()
+        }
     }
 
     @Test

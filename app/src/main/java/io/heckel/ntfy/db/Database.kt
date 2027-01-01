@@ -13,6 +13,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.room.Update
@@ -587,9 +588,13 @@ interface NotificationDao {
     @Query("SELECT * FROM notification")
     suspend fun list(): List<Notification>
 
+    // A topic's messages can be larger than one CursorWindow (2 MB), which Android fills by running the query again.
+    // The transaction makes every window see the same rows, even if rows are deleted in between (ntfy#2424).
+    @Transaction
     @Query("SELECT * FROM notification WHERE subscriptionId = :subscriptionId AND deleted != 1 ORDER BY timestamp DESC")
     fun listFlow(subscriptionId: Long): Flow<List<Notification>>
 
+    @Transaction // See listFlow
     @Query("""
         SELECT * FROM notification
         WHERE subscriptionId = :subscriptionId
