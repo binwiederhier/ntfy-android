@@ -162,8 +162,13 @@ class Repository(private val sharedPrefs: SharedPreferences, private val databas
         true
     }
 
-    fun updateNotification(notification: Notification) {
-        notificationDao.update(notification)
+    /**
+     * Updates the notification, but keeps its current read and deleted state. Workers hold on to a notification while
+     * they download a file or run an action, and it may have been read or deleted in the meantime.
+     */
+    fun updateNotification(notification: Notification) = database.runInTransaction {
+        val current = notificationDao.get(notification.id) ?: return@runInTransaction
+        notificationDao.update(notification.copy(notificationId = current.notificationId, deleted = current.deleted))
     }
 
     fun undeleteNotification(notificationId: String) {
