@@ -23,6 +23,10 @@ import java.util.List;
  */
 public class EmojiLoader {
   public static List<Emoji> loadEmojis(InputStream stream) throws IOException, JSONException {
+    if (stream == null) {
+      // Class.getResourceAsStream() sometimes returns null on Android; emojis are not worth a crash
+      return new ArrayList<Emoji>();
+    }
     JSONArray emojisJSON = new JSONArray(inputStreamToString(stream));
     List<Emoji> emojis = new ArrayList<Emoji>(emojisJSON.length());
     for (int i = 0; i < emojisJSON.length(); i++) {

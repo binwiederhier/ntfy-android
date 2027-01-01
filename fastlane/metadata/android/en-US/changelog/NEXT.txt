@@ -5,3 +5,4 @@ Bug fixes + maintenance:
 * Fix saved attachments losing their file extension when a file with the same name exists, e.g. "doc.pdf (1)" instead of "doc (1).pdf" (#1854, ntfy-android#227, thanks to @karljuhlthefool for reporting, and @happyx94 for the contribution)
 * Fix broken URLs and mismatched users, headers and certificates when a server URL is entered with a trailing slash (ntfy-android#106, ntfy-android#199, thanks to @mbethke for reporting, and @dastratman for the contribution)
 * Remove uploading logs to nopaste.net, which was shut down; copying logs to the clipboard still works (ntfy-android#233)
+* Fix rare crashes when closing the publish dialog quickly, leaving the user settings, loading emojis, and backing up many notifications

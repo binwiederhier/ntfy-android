@@ -37,6 +37,7 @@ import io.heckel.ntfy.up.Distributor
 import io.heckel.ntfy.util.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -919,7 +920,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                         UserWithMetadata(user, topics)
                     }
                     .groupBy { it.user.baseUrl }
-                activity?.runOnUiThread {
+                withContext(Dispatchers.Main) { // Cancelled if the fragment is destroyed by now
                     addUserPreferences(usersByBaseUrl)
                 }
             }

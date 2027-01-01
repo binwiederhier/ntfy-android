@@ -485,8 +485,9 @@ class PublishFragment : DialogFragment() {
         super.onResume()
         // Show keyboard after the dialog is fully visible
         messageText.postDelayed({
+            val context = context ?: return@postDelayed // Dialog may be closed by now
             messageText.requestFocus()
-            val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
             imm?.showSoftInput(messageText, InputMethodManager.SHOW_IMPLICIT)
         }, 200)
     }

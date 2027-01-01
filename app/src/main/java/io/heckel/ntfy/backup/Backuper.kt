@@ -14,6 +14,7 @@ import io.heckel.ntfy.util.CertUtil
 import io.heckel.ntfy.util.Log
 import io.heckel.ntfy.util.topicUrl
 import java.io.InputStreamReader
+import java.io.OutputStreamWriter
 
 class Backuper(val context: Context) {
     private val gson = Gson()
@@ -24,9 +25,10 @@ class Backuper(val context: Context) {
 
     suspend fun backup(uri: Uri, withSettings: Boolean = true, withSubscriptions: Boolean = true, withUsers: Boolean = true) {
         Log.d(TAG, "Backing up settings to file $uri")
-        val json = gson.toJson(createBackupFile(withSettings, withSubscriptions, withUsers))
+        val backupFile = createBackupFile(withSettings, withSubscriptions, withUsers)
         val outputStream = resolver.openOutputStream(uri) ?: throw Exception("Cannot open output stream")
-        outputStream.use { it.write(json.toByteArray()) }
+        // Write straight to the file: holding the whole JSON string and its bytes ran out of memory with many notifications
+        OutputStreamWriter(outputStream, Charsets.UTF_8).buffered().use { gson.toJson(backupFile, it) }
         Log.d(TAG, "Backup done")
     }
 
