@@ -408,7 +408,7 @@
     <string name="settings_advanced_certificates_error_invalid_p12">Érvénytelen PKCS#12 fájl</string>
     <string name="settings_about_header">Rólunk</string>
     <string name="settings_about_version_title">Verzió</string>
-    <string name="settings_about_version_format">Értesítés: %1$s (%2$s)</string>
+    <string name="settings_about_version_format">ntfy %1$s (%2$s)</string>
     <string name="detail_settings_notifications_instant_title">Azonnali kiszállítás</string>
     <string name="detail_settings_notifications_instant_summary_on">Az értesítések azonnal megjelennek. Ehhez előtérbeli szolgáltatásra van szükség, és több akkumulátort fogyaszt.</string>
     <string name="detail_settings_notifications_instant_summary_off">Az értesítések a Firebase segítségével kerülnek kézbesítésre. A kézbesítés késhet, de kevesebb akkumulátort fogyaszt.</string>
