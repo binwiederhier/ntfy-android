@@ -156,6 +156,19 @@ class RepositoryTest {
     }
 
     @Test
+    fun messagesOfTheSameSecondAreSortedNewestFirst() = runBlocking {
+        // Timestamps only have second resolution. The IDs are random, so they are not in alphabetical order here.
+        repository.addSubscription(newSubscription(id = 1, lastNotificationId = null))
+        repository.addNotification(newNotification(id = "c", subscriptionId = 1, timestamp = 1000))
+        repository.addNotification(newNotification(id = "a", subscriptionId = 1, timestamp = 1000))
+        repository.addNotification(newNotification(id = "d", subscriptionId = 1, timestamp = 1000))
+        repository.addNotification(newNotification(id = "b", subscriptionId = 1, timestamp = 999))
+
+        assertEquals(listOf("d", "a", "c", "b"), database.notificationDao().listFlow(1).first().map { it.id })
+        assertEquals(listOf("d", "a", "c", "b"), search(1, "message"))
+    }
+
+    @Test
     fun escapeLikeEscapesWildcardsAndEscapeCharacter() {
         assertEquals("plain text", Repository.escapeLike("plain text"))
         assertEquals("100\\%", Repository.escapeLike("100%"))

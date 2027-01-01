@@ -591,7 +591,7 @@ interface NotificationDao {
     // A topic's messages can be larger than one CursorWindow (2 MB), which Android fills by running the query again.
     // The transaction makes every window see the same rows, even if rows are deleted in between (ntfy#2424).
     @Transaction
-    @Query("SELECT * FROM notification WHERE subscriptionId = :subscriptionId AND deleted != 1 ORDER BY timestamp DESC")
+    @Query("SELECT * FROM notification WHERE subscriptionId = :subscriptionId AND deleted != 1 ORDER BY timestamp DESC, rowid DESC")
     fun listFlow(subscriptionId: Long): Flow<List<Notification>>
 
     @Transaction // See listFlow
@@ -604,7 +604,7 @@ interface NotificationDao {
             OR message LIKE '%' || :query || '%' ESCAPE '\' COLLATE NOCASE
             OR tags LIKE '%' || :query || '%' ESCAPE '\' COLLATE NOCASE
         )
-        ORDER BY timestamp DESC
+        ORDER BY timestamp DESC, rowid DESC
     """)
     // The query must be escaped with Repository.escapeLike, so % and _ match literally
     fun listFlowFiltered(subscriptionId: Long, query: String): Flow<List<Notification>>
