@@ -55,6 +55,7 @@ class Backuper(val context: Context) {
         applyUsers(backupFile.users)
         applyTrustedCertificates(backupFile.trustedCertificates)
         applyClientCertificates(backupFile.clientCertificates)
+        applyCustomHeaders(backupFile.customHeaders)
     }
 
     private fun applySettings(settings: Settings?) {
@@ -254,6 +255,23 @@ class Backuper(val context: Context) {
         }
     }
 
+    private suspend fun applyCustomHeaders(headers: List<CustomHeaderBackup>?) {
+        if (headers == null) {
+            return
+        }
+        headers.forEach { h ->
+            try {
+                repository.addCustomHeader(io.heckel.ntfy.db.CustomHeader(
+                    baseUrl = h.baseUrl,
+                    name = h.name,
+                    value = h.value
+                ))
+            } catch (e: Exception) {
+                Log.w(TAG, "Unable to restore custom header ${h.name} for ${h.baseUrl}: ${e.message}. Ignoring.", e)
+            }
+        }
+    }
+
     private suspend fun createBackupFile(withSettings: Boolean, withSubscriptions: Boolean, withUsers: Boolean): BackupFile {
         return BackupFile(
             magic = FILE_MAGIC,
@@ -263,7 +281,8 @@ class Backuper(val context: Context) {
             notifications = if (withSubscriptions) createNotificationList() else null,
             users = if (withUsers) createUserList() else null,
             trustedCertificates = if (withSettings) createTrustedCertificateList() else null,
-            clientCertificates = if (withSettings) createClientCertificateList() else null
+            clientCertificates = if (withSettings) createClientCertificateList() else null,
+            customHeaders = if (withUsers) createCustomHeaderList() else null // May contain credentials, e.g. "Authorization"
         )
     }
 
@@ -394,6 +413,16 @@ class Backuper(val context: Context) {
         }
     }
 
+    private suspend fun createCustomHeaderList(): List<CustomHeaderBackup> {
+        return repository.getCustomHeaders().map { h ->
+            CustomHeaderBackup(
+                baseUrl = h.baseUrl,
+                name = h.name,
+                value = h.value
+            )
+        }
+    }
+
     companion object {
         private const val FILE_MAGIC = "ntfy2586"
         private const val FILE_VERSION = 1
@@ -409,7 +438,8 @@ data class BackupFile(
     val notifications: List<Notification>?,
     val users: List<User>?,
     val trustedCertificates: List<TrustedCertificateBackup>? = null,
-    val clientCertificates: List<ClientCertificateBackup>? = null
+    val clientCertificates: List<ClientCertificateBackup>? = null,
+    val customHeaders: List<CustomHeaderBackup>? = null
 )
 
 data class Settings(
@@ -508,6 +538,12 @@ data class ClientCertificateBackup(
     val baseUrl: String,
     val p12Base64: String,
     val password: String
+)
+
+data class CustomHeaderBackup(
+    val baseUrl: String,
+    val name: String,
+    val value: String
 )
 
 class InvalidBackupFileException : Exception("Invalid backup file format")
