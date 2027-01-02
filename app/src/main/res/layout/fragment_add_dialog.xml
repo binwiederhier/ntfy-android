@@ -151,6 +151,26 @@
 
                 </com.google.android.material.textfield.TextInputLayout>
 
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox.Dense.ExposedDropdownMenu"
+                    android:id="@+id/add_dialog_subscribe_group_layout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:hint="@string/add_dialog_group_hint"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/add_dialog_subscribe_base_url_layout">
+
+                    <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                        android:id="@+id/add_dialog_subscribe_group_text"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="none"
+                        android:maxLines="1" />
+
+                </com.google.android.material.textfield.TextInputLayout>
+
                 <LinearLayout
                     android:id="@+id/add_dialog_subscribe_instant_delivery_box"
                     android:orientation="horizontal"
@@ -159,7 +179,7 @@
                     android:layout_marginTop="-3dp"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/add_dialog_subscribe_base_url_layout">
+                    app:layout_constraintTop_toBottomOf="@id/add_dialog_subscribe_group_layout">
 
                     <CheckBox
                         android:id="@+id/add_dialog_subscribe_instant_delivery_checkbox"
