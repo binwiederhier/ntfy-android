@@ -7,3 +7,4 @@ Bug fixes + maintenance:
 * Remove uploading logs to nopaste.net, which was shut down; copying logs to the clipboard still works (ntfy-android#233)
 * Fix crash in topics with many messages when messages are deleted while the list is loading (ntfy#1570, ntfy#2424, ntfy-android#236)
 * Fix rare crashes when closing the publish dialog quickly, leaving the user settings, loading emojis, and backing up many notifications (ntfy#1528, ntfy#2423, ntfy-android#237)
+* Fix lost connections (no notifications for instant delivery topics) after Android restarts the app in the background, e.g. after removing it from recents on some phones or after a backup (ntfy#1829, ntfy-android#203, thanks to @LinFei83 for reporting, @letalumil and @jpcshka for testing, and @kairusds for the contribution)

@@ -1,9 +1,16 @@
 package io.heckel.ntfy.service
 
+import android.app.AlarmManager
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.net.ConnectivityManager
+import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -12,6 +19,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowPowerManager
 import org.robolectric.shadows.ShadowService
 
 /**
@@ -20,7 +28,8 @@ import org.robolectric.shadows.ShadowService
  * by Service.startForeground(), and that applies to every call that finds the service outside of the
  * foreground, not only to the call that creates it (see binwiederhier/ntfy#1520).
  *
- * The starts in these tests have a null intent (as in a restart by the system), so that no connections are opened.
+ * Most starts in these tests have a null intent, as in a restart by the system. The device is offline, so that the
+ * service opens no connections (and doesn't need the database).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class)
@@ -30,6 +39,8 @@ class SubscriberServiceTest {
 
     @Before
     fun setUp() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        shadowOf(context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).setDefaultNetworkActive(false)
         service = Robolectric.buildService(SubscriberService::class.java).create().get()
         shadow = shadowOf(service)
     }
@@ -78,5 +89,26 @@ class SubscriberServiceTest {
 
         assertFalse(shadow.isStoppedBySelf)
         assertEquals(Service.START_STICKY, result)
+    }
+
+    @Test
+    fun restartBySystemStartsTheService() {
+        // Android restarts the sticky service with a null intent after it killed the process (task removed on some
+        // OEM Android versions, the backup agent after a full backup). Before, the service then stayed in the
+        // foreground without any connections (ntfy#1829).
+        assertNull(ShadowPowerManager.getLatestWakeLock())
+
+        service.onStartCommand(null, 0, 1)
+
+        assertNotNull(ShadowPowerManager.getLatestWakeLock()) // Created by startService(), which opens the connections
+    }
+
+    @Test
+    fun taskRemovedSchedulesAStart() {
+        service.onTaskRemoved(Intent())
+
+        val alarm = shadowOf(service.getSystemService(Context.ALARM_SERVICE) as AlarmManager).peekNextScheduledAlarm()
+        assertNotNull(alarm)
+        assertEquals(SubscriberService.Action.START.name, shadowOf(alarm!!.operation).savedIntent.action)
     }
 }
